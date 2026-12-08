@@ -14,7 +14,7 @@ public sealed class MySqlConnectionTests
 
     [Fact(Skip = "An isolated MySQL 8.4 instance and RAWNAQ_TEST_MYSQL are required.",
         SkipUnless = nameof(MySqlConfigured))]
-    public async Task ProviderConnectsToIsolatedMySqlWithoutBusinessTables()
+    public async Task ProviderConnectsToIsolatedMySql()
     {
         await using var services = new ServiceCollection().AddLogging()
             .AddInfrastructure(Environment.GetEnvironmentVariable(ConnectionVariable))
@@ -22,7 +22,6 @@ public sealed class MySqlConnectionTests
         await using var scope = services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
 
-        Assert.Empty(database.Model.GetEntityTypes());
         Assert.True(await database.Database.CanConnectAsync(TestContext.Current.CancellationToken));
     }
 }

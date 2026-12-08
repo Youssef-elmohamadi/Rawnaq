@@ -12,7 +12,7 @@ internal sealed class MySqlReadinessCheck(IServiceScopeFactory scopeFactory) : I
         await using var scope = scopeFactory.CreateAsyncScope();
         var database = scope.ServiceProvider.GetService<RawnaqDbContext>();
 
-        if (database is null)
+        if (database is null || string.IsNullOrWhiteSpace(database.Database.GetConnectionString()))
             return HealthCheckResult.Unhealthy("MySQL is not configured.");
 
         return await database.Database.CanConnectAsync(cancellationToken)

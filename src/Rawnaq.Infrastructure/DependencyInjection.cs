@@ -1,4 +1,9 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Rawnaq.Infrastructure.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 using Rawnaq.Infrastructure.Persistence;
 
@@ -7,9 +12,52 @@ namespace Rawnaq.Infrastructure;
 public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string? connectionString)
+        => services.AddInfrastructure(_ => connectionString);
+
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, Func<IServiceProvider, string?> getConnectionString)
     {
-        if (!string.IsNullOrWhiteSpace(connectionString))
-            services.AddDbContext<RawnaqDbContext>(options => options.UseMySQL(connectionString));
+        services.AddDbContext<RawnaqDbContext>((provider, options) =>
+        {
+            var connectionString = getConnectionString(provider);
+            if (string.IsNullOrWhiteSpace(connectionString))
+                options.UseMySQL();
+            else
+                options.UseMySQL(connectionString);
+        });
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddIdentity<RawnaqUser, IdentityRole<long>>(options =>
+        {
+            options.User.RequireUniqueEmail = true;
+            options.SignIn.RequireConfirmedEmail = true;
+            options.Password.RequiredLength = 12;
+            options.Password.RequireDigit = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequiredUniqueChars = 1;
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        })
+        .AddEntityFrameworkStores<RawnaqDbContext>()
+        .AddClaimsPrincipalFactory<RawnaqClaimsPrincipalFactory>()
+        .AddDefaultTokenProviders();
+
+        services.AddScoped<IdentitySessionEvents>();
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .Configure<TimeProvider>((options, time) => options.TimeProvider = time);
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.Name = "__Host-Rawnaq.Identity";
+            options.Cookie.Path = "/";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            options.SlidingExpiration = false;
+            options.EventsType = typeof(IdentitySessionEvents);
+        });
 
         services.AddHealthChecks()
             .AddCheck<MySqlReadinessCheck>("mysql", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));

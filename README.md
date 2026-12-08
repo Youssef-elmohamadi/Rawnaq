@@ -36,3 +36,11 @@ Install Playwright Chromium with the generated script after the first build and 
 An installed Microsoft Edge or Google Chrome can also run the browser suite. Set RAWNAQ_TEST_BROWSER to msedge or chrome in the test environment.
 
 Supply RAWNAQ_TEST_MYSQL through the test environment to run the connection integration check against disposable MySQL. The suite reports unavailable external prerequisites as skipped tests.
+
+## Identity foundation
+
+Use a separate rawnaq_dev database for development and rawnaq_identity_test for the identity integration suite. Keep rawnaq_test available for the Phase 1 connection probe. Give the runtime account data privileges scoped to its database and use a distinct account for migration DDL.
+
+Restore the pinned local tooling with `dotnet tool restore`. The web host never applies migrations automatically. To review InitialIdentity without connecting, generate its SQL with `dotnet ef migrations script 0 InitialIdentity --project src/Rawnaq.Infrastructure --startup-project src/Rawnaq.Web`.
+
+Set RAWNAQ_IDENTITY_MIGRATION_MYSQL and RAWNAQ_IDENTITY_TEST_MYSQL only in the verification process for an isolated rawnaq_identity_test database on 127.0.0.1:3307. The database integration test applies, rolls back and reapplies InitialIdentity. Use a disposable database because the rollback removes its Identity tables. Keep all three connection settings outside the repository. Registration, sign-in and MFA enrollment screens are outside this foundation.

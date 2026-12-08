@@ -1,4 +1,9 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
+using Rawnaq.Application.Accounts;
+using Rawnaq.Web.Accounts;
 using Rawnaq.Infrastructure;
 using Rawnaq.Web.Localization;
 
@@ -16,13 +21,44 @@ builder.Services.Configure<RequestLocalizationOptions>(options => options
     .AddSupportedCultures(SiteLanguage.English, SiteLanguage.Arabic)
     .AddSupportedUICultures(SiteLanguage.English, SiteLanguage.Arabic));
 
-builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Rawnaq"));
+builder.Services.AddInfrastructure(provider =>
+    provider.GetRequiredService<IConfiguration>().GetConnectionString("Rawnaq"));
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentTenant, CurrentTenant>();
+builder.Services.AddScoped<IdentityErrorDescriber, LocalizedIdentityErrors>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(IdentityAccess.StaffMfaPolicy, policy => policy
+        .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
+        .RequireAuthenticatedUser().RequireClaim(IdentityAccess.StaffMfaClaim, "true"));
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(IdentityAccess.AccountAttemptPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+    options.OnRejected = async (context, token) =>
+    {
+        var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
+        await context.HttpContext.Response.WriteAsync(text["Identity.TooManyRequests"].Value, token);
+    };
+});
 
 var app = builder.Build();
 
 app.UseExceptionHandler("/Error");
 app.UseRequestLocalization();
 app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapRazorPages();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions

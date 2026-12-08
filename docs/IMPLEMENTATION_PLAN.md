@@ -21,6 +21,12 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 - Staff roles and granular policies, last-super-admin protection, audit foundation; account suspension and deletion request/cancellation workflow.
 - Gate: cross-tenant and unauthorized handler/download/hub access denied; session revocation and MFA tested.
 
+### Phase 2.1 — Identity Foundation
+
+- Verified Identity storage, merchant and staff separation, request-time tenant resolution, session controls, localized Identity errors and an account-attempt rate-limit policy on MySQL 8.4.13 LTS.
+- Reviewed InitialIdentity SQL and applied, rolled back and reapplied the migration on rawnaq_identity_test with a dedicated migration account. The runtime test account was denied schema changes. The release check confirmed that rawnaq_dev has zero tables and remains unmigrated. The rawnaq_test database was left available for the Phase 1 connection probe.
+- Restore and build succeeded. All 15 tests passed, including the real MySQL checks for constraints, tenant isolation, revocation, suspension, session expiration and the staff MFA gate. Registration, login and MFA enrollment flows remain future work.
+
 ## Phase 3 — Shared UI and public shell
 - Set up Node.js and Tailwind CSS for frontend asset builds.
 - Implement central design tokens, shared components, responsive navigation, Arabic RTL/Cairo and English LTR/Inter, light/dark/system, accessible focus and reduced motion.

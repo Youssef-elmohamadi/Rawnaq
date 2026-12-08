@@ -39,4 +39,73 @@
   <data name="Error.Home" xml:space="preserve">
     <value>العودة إلى الرئيسية</value>
   </data>
+  <data name="Identity.DefaultError" xml:space="preserve">
+    <value>تعذر إكمال الطلب.</value>
+  </data>
+  <data name="Identity.ConcurrencyFailure" xml:space="preserve">
+    <value>تغيّر السجل. حاول مرة أخرى.</value>
+  </data>
+  <data name="Identity.PasswordMismatch" xml:space="preserve">
+    <value>تعذر التحقق من بيانات الدخول.</value>
+  </data>
+  <data name="Identity.InvalidToken" xml:space="preserve">
+    <value>طلب التحقق غير صالح أو منتهي الصلاحية.</value>
+  </data>
+  <data name="Identity.RecoveryCodeRedemptionFailed" xml:space="preserve">
+    <value>تعذر التحقق من رمز الاسترداد.</value>
+  </data>
+  <data name="Identity.LoginAlreadyAssociated" xml:space="preserve">
+    <value>تعذر إكمال الطلب.</value>
+  </data>
+  <data name="Identity.InvalidUserName" xml:space="preserve">
+    <value>أدخل اسم مستخدم صالحًا.</value>
+  </data>
+  <data name="Identity.InvalidEmail" xml:space="preserve">
+    <value>أدخل بريدًا إلكترونيًا صالحًا.</value>
+  </data>
+  <data name="Identity.DuplicateUserName" xml:space="preserve">
+    <value>تعذر إكمال الطلب.</value>
+  </data>
+  <data name="Identity.DuplicateEmail" xml:space="preserve">
+    <value>تعذر إكمال الطلب.</value>
+  </data>
+  <data name="Identity.InvalidRoleName" xml:space="preserve">
+    <value>أدخل اسم دور صالحًا.</value>
+  </data>
+  <data name="Identity.DuplicateRoleName" xml:space="preserve">
+    <value>اسم الدور مستخدم بالفعل.</value>
+  </data>
+  <data name="Identity.UserAlreadyHasPassword" xml:space="preserve">
+    <value>تعذر إكمال الطلب.</value>
+  </data>
+  <data name="Identity.UserLockoutNotEnabled" xml:space="preserve">
+    <value>القفل المؤقت غير متاح.</value>
+  </data>
+  <data name="Identity.UserAlreadyInRole" xml:space="preserve">
+    <value>الدور مسند بالفعل.</value>
+  </data>
+  <data name="Identity.UserNotInRole" xml:space="preserve">
+    <value>الدور غير مسند.</value>
+  </data>
+  <data name="Identity.PasswordTooShort" xml:space="preserve">
+    <value>استخدم {0} حرفًا على الأقل.</value>
+  </data>
+  <data name="Identity.PasswordRequiresUniqueChars" xml:space="preserve">
+    <value>استخدم {0} من الأحرف المختلفة على الأقل.</value>
+  </data>
+  <data name="Identity.PasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>أضف رمزًا خاصًا.</value>
+  </data>
+  <data name="Identity.PasswordRequiresDigit" xml:space="preserve">
+    <value>أضف رقمًا.</value>
+  </data>
+  <data name="Identity.PasswordRequiresLower" xml:space="preserve">
+    <value>أضف حرفًا صغيرًا.</value>
+  </data>
+  <data name="Identity.PasswordRequiresUpper" xml:space="preserve">
+    <value>أضف حرفًا كبيرًا.</value>
+  </data>
+  <data name="Identity.TooManyRequests" xml:space="preserve">
+    <value>محاولات كثيرة. حاول مرة أخرى لاحقًا.</value>
+  </data>
 </root>

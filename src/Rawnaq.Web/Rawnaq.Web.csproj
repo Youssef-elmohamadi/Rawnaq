@@ -3,6 +3,7 @@
     <UserSecretsId>Rawnaq.Web-Development</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <ProjectReference Include="../Rawnaq.Application/Rawnaq.Application.csproj" />
     <ProjectReference Include="../Rawnaq.Infrastructure/Rawnaq.Infrastructure.csproj" />
   </ItemGroup>
