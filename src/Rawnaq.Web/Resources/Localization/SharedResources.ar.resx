@@ -597,4 +597,6 @@
   <data name="Platform.Action.TenantDeletionCancelled" xml:space="preserve"><value>إلغاء حذف نطاق التاجر</value></data>
   <data name="Platform.Reason.AccountSettings" xml:space="preserve"><value>إعدادات الحساب</value></data>
   <data name="Team.Event.Left" xml:space="preserve"><value>غادر عضو الفريق</value></data>
+  <data name="Platform.EntityType.User" xml:space="preserve"><value>حساب مستخدم</value></data>
+  <data name="Platform.EntityType.Account" xml:space="preserve"><value>حساب تاجر</value></data>
 </root>

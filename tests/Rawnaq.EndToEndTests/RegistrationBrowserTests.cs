@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -134,11 +136,37 @@ public sealed class RegistrationBrowserTests
     [Fact]
     public async Task RegistrationFailsClosedInProductionAndConfirmPostRequiresAntiforgery()
     {
-        using var production = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(host => host.UseEnvironment("Production"));
-        using var productionClient = production.CreateClient();
-        using var unavailable = await productionClient.GetAsync("/Account/Register", TestContext.Current.CancellationToken);
-        Assert.Equal(System.Net.HttpStatusCode.NotFound, unavailable.StatusCode);
+        var dpRoot = Path.Combine(Path.GetTempPath(), "rawnaq-dp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dpRoot);
+        var keysDir = Path.Combine(dpRoot, "keys");
+        var pfxPath = Path.Combine(dpRoot, "dp.pfx");
+        var pfxPassword = Guid.NewGuid().ToString("N");
+        using (var rsa = RSA.Create(2048))
+        {
+            var req = new CertificateRequest("CN=RawnaqTestDP", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var cert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+            await File.WriteAllBytesAsync(pfxPath, cert.Export(X509ContentType.Pfx, pfxPassword), TestContext.Current.CancellationToken);
+        }
+
+        try
+        {
+            using var production = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(host =>
+                {
+                    host.UseEnvironment("Production");
+                    host.UseSetting("DataProtection:KeysDirectory", keysDir);
+                    host.UseSetting("DataProtection:CertificatePath", pfxPath);
+                    host.UseSetting("DataProtection:CertificatePassword", pfxPassword);
+                });
+            using var productionClient = production.CreateClient();
+            using var unavailable = await productionClient.GetAsync("/Account/Register", TestContext.Current.CancellationToken);
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, unavailable.StatusCode);
+        }
+        finally
+        {
+            if (Directory.Exists(dpRoot))
+                Directory.Delete(dpRoot, recursive: true);
+        }
 
         using var testing = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(host => host.UseEnvironment("Testing"));

@@ -33,22 +33,41 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     internal DbSet<EmailChangeRequest> EmailChangeRequests => Set<EmailChangeRequest>();
     internal DbSet<AccountDeletionRequest> AccountDeletionRequests => Set<AccountDeletionRequest>();
     internal DbSet<AccountEmailDelivery> AccountEmailDeliveries => Set<AccountEmailDelivery>();
+    internal DbSet<AttemptWindow> AttemptWindows => Set<AttemptWindow>();
 
     internal IQueryable<MerchantMembership> ActiveMerchantMemberships(long userId) =>
-        MerchantMemberships.Where(membership => membership.UserId == userId && membership.IsActive &&
+        MerchantMemberships.Where(membership => membership.UserId == userId &&
+            membership.IsActive && membership.Status == MerchantMembershipStatus.Active &&
             Accounts.Any(account => account.Id == membership.AccountId && account.IsActive));
 
-    internal async Task<bool> CanEnterMerchantAsync(RawnaqUser user, DateTime now, CancellationToken cancellationToken) =>
-        user.Kind == UserKind.Merchant && (await ActiveMerchantMemberships(user.Id).AnyAsync(cancellationToken) ||
-            await MerchantInvitations.AnyAsync(invite => invite.NormalizedAddress == user.NormalizedEmail &&
-                invite.ClosedAtUtc == null && invite.ExpiresAtUtc > now &&
-                Accounts.Any(account => account.Id == invite.AccountId && account.IsActive), cancellationToken) ||
-            await MerchantMemberships.AnyAsync(membership => membership.UserId == user.Id && !membership.IsActive, cancellationToken));
+    internal Task<bool> IsTenantDeletionOpenAsync(long accountId, CancellationToken cancellationToken)
+    {
+        var target = AccountSettings.TenantTarget(accountId);
+        return AccountDeletionRequests.AnyAsync(row => row.Target == target, cancellationToken);
+    }
+
+    internal Task<bool> IsTenantDeletionHeldAsync(long accountId, DateTime now, CancellationToken cancellationToken)
+    {
+        var target = AccountSettings.TenantTarget(accountId);
+        return AccountDeletionRequests.AnyAsync(row => row.Target == target && row.ExecuteAfterUtc <= now, cancellationToken);
+    }
+
+    internal Task<bool> IsIdentityDeletionHeldAsync(long userId, DateTime now, CancellationToken cancellationToken)
+    {
+        var target = AccountSettings.IdentityTarget(userId);
+        return AccountDeletionRequests.AnyAsync(row => row.Target == target && row.ExecuteAfterUtc <= now, cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.HasCharSet("utf8mb4");
+        builder.Entity<AttemptWindow>(window =>
+        {
+            window.ToTable("IdentityAttemptWindows").HasKey(row => row.Digest);
+            window.Property(row => row.Digest).IsFixedLength().HasMaxLength(64);
+            window.HasIndex(row => row.ExpiresAtUtc);
+        });
 
         builder.Entity<Account>(account =>
         {
@@ -142,6 +161,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             session.Property(value => value.LastActiveAtUtc).HasColumnType("datetime(6)");
             session.Property(value => value.ExpiresAtUtc).HasColumnType("datetime(6)");
             session.Property(value => value.RevokedAtUtc).HasColumnType("datetime(6)");
+            session.Property(value => value.FailedVerifications).HasDefaultValue(0);
             session.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
         });
 
@@ -203,9 +223,14 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         });
         builder.Entity<MerchantMembership>(membership =>
         {
-            membership.ToTable("MerchantMemberships", table => table.HasCheckConstraint("CK_MerchantMembership_Role", "Role BETWEEN 1 AND 5"));
+            membership.ToTable("MerchantMemberships", table =>
+            {
+                table.HasCheckConstraint("CK_MerchantMembership_Role", "Role BETWEEN 1 AND 5");
+                table.HasCheckConstraint("CK_MerchantMembership_Status", "Status IN (1, 2, 3)");
+            });
             membership.HasKey(value => new { value.AccountId, value.UserId });
             membership.HasIndex(value => new { value.UserId, value.IsActive });
+            membership.Property(value => value.Status).HasDefaultValue(MerchantMembershipStatus.Active);
             membership.Property(value => value.JoinedAtUtc).HasColumnType("datetime(6)");
             membership.HasOne<Account>().WithMany().HasForeignKey(value => value.AccountId).OnDelete(DeleteBehavior.Restrict);
             membership.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId).OnDelete(DeleteBehavior.Cascade);
@@ -251,6 +276,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         {
             audit.ToTable("AuditLog");
             audit.Property(value => value.AtUtc).HasColumnType("datetime(6)");
+            audit.Property(value => value.EntityType).HasMaxLength(32).HasDefaultValue("User");
             audit.Property(value => value.Action).HasMaxLength(32);
             audit.Property(value => value.Before).HasMaxLength(120);
             audit.Property(value => value.After).HasMaxLength(120);
@@ -258,6 +284,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             audit.Property(value => value.CorrelationId).HasMaxLength(64);
             audit.HasIndex(value => new { value.ActorId, value.AtUtc });
             audit.HasIndex(value => new { value.TargetId, value.AtUtc });
+            audit.HasIndex(value => new { value.EntityType, value.TargetId, value.AtUtc });
             audit.HasIndex(value => new { value.AtUtc, value.Id });
         });
     }

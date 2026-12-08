@@ -101,6 +101,8 @@ public abstract class ChallengePageModel(LoginPortal portal, IAccountAccess acce
         {
             if (await access.CompleteChallengeAsync(Portal, Code, cancellationToken))
                 return Destination();
+            if (!await access.HasChallengeAsync(Portal, cancellationToken))
+                return RedirectToPage(LoginPage, new { culture = Locale });
             ModelState.AddModelError(string.Empty, text["Login.ChallengeRejected"]);
         }
         Code = "";
@@ -114,6 +116,8 @@ public abstract class ChallengePageModel(LoginPortal portal, IAccountAccess acce
         ModelState.Clear();
         if (recoveryCode is { Length: <= 64 } && await access.StartRecoveryAsync(Portal, recoveryCode, cancellationToken))
             return RedirectToPage("/Account/TwoFactor", new { culture = Locale, staff = IsStaff });
+        if (!await access.HasChallengeAsync(Portal, cancellationToken))
+            return RedirectToPage(LoginPage, new { culture = Locale });
         ModelState.AddModelError(string.Empty, text["Mfa.Rejected"]);
         return Page();
     }

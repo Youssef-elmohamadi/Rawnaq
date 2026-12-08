@@ -9,6 +9,7 @@ using Rawnaq.Application.Accounts;
 namespace Rawnaq.Web.Pages.Account;
 
 [EnableRateLimiting(IdentityAccess.RegistrationAttemptPolicy)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ConfirmModel(IRegistration registration, IDataProtectionProvider protection) : PageModel
 {
     private const string CookieName = "Rawnaq.EmailConfirmation";

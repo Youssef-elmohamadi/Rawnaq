@@ -312,7 +312,6 @@ public sealed class SessionBrowserTests
             return await client.PostAsync(path, fields, cancellation);
         }
 
-        var start = DateTimeOffset.UtcNow;
         for (var attempt = 0; attempt < 5; attempt++)
         {
             using var response = await AttemptAsync(locked.Email!, "wrong disposable password");
@@ -323,8 +322,7 @@ public sealed class SessionBrowserTests
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
         var lockoutEnd = await db.Users.Where(user => user.Id == locked.Id).Select(user => user.LockoutEnd).SingleAsync(cancellation);
-        Assert.NotNull(lockoutEnd);
-        Assert.InRange(lockoutEnd.Value, start.AddMinutes(14.9), DateTimeOffset.UtcNow.AddMinutes(15.1));
+        Assert.Null(lockoutEnd);
         using (var response = await AttemptAsync(locked.Email!, Password))
         {
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);

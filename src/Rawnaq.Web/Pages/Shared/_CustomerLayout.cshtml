@@ -2,7 +2,7 @@
 <div class="ui-shell" data-layout="customer">
     <aside class="ui-sidebar" aria-label="@Text["Ui.Navigation"]">
         <partial name="_ShellNavigation" model='Text["Ui.Customer"]' />
-        @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.MerchantClaim, "true"))
+        @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.ActiveMerchantClaim, "true"))
         {
             <a asp-page="/Account/Scopes" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Team.Scopes"]</a>
         }

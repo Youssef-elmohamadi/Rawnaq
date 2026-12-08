@@ -13,7 +13,7 @@ namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<RawnaqUser> users,
     ProtectedIdentityStore store, IHttpContextAccessor accessor, IDataProtectionProvider protection,
-    TwoFactorProofs proofs, TimeProvider time) : ITwoFactor
+    TwoFactorProofs proofs, TimeProvider time, SensitiveVerificationGate gate, IdentityAttemptThrottle throttle) : ITwoFactor
 {
     private const string SetupCookie = "__Host-Rawnaq.FactorSetup";
     private static readonly TimeSpan SetupLifetime = TimeSpan.FromMinutes(5);
@@ -32,22 +32,41 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
     public async Task<bool> StartAsync(string password, string enrollmentCode, CancellationToken cancellationToken)
     {
         var actor = await ReadActorAsync(cancellationToken);
-        if (actor is null)
+        if (actor is null || await database.IsIdentityDeletionHeldAsync(actor.User.Id, Now, cancellationToken))
             return false;
         string? enrollmentDigest = null;
         if (actor.Mode == "manage")
         {
-            if (actor.User.TwoFactorEnabled || actor.User.Kind != UserKind.Merchant ||
-                !await CheckPasswordAsync(actor.User, password))
+            await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+            actor = await ReadActorAsync(cancellationToken);
+            if (actor is null || actor.User.TwoFactorEnabled || actor.User.Kind != UserKind.Merchant)
                 return false;
+            var verification = await gate.VerifyAuthenticatedAsync(actor.User, password, null,
+                requireMfaWhenEnabled: false, checkPassword: true, cancellationToken);
+            if (verification != VerificationStatus.Succeeded)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                if (verification == VerificationStatus.SessionRevoked)
+                    await gate.SignOutApplicationAsync();
+                return false;
+            }
+            await transaction.CommitAsync(cancellationToken);
         }
         else if (actor.Mode == "enroll")
         {
-            if (enrollmentCode.Length != 32 || !enrollmentCode.All(Uri.IsHexDigit))
+            if (!await throttle.AllowAsync($"mfa-challenge-user:{actor.User.Id}", 10, TimeSpan.FromMinutes(5), cancellationToken))
+            {
+                await throttle.RevokeChallengeAsync(actor.Binding, cancellationToken);
+                await ClearCookiesAsync();
                 return false;
-            enrollmentDigest = TwoFactorProofs.Digest(enrollmentCode.ToUpperInvariant());
-            if (!await ValidEnrollmentAsync(actor.User.Id, enrollmentDigest, cancellationToken))
+            }
+            if (enrollmentCode.Length != 32 || !enrollmentCode.All(Uri.IsHexDigit) ||
+                !await ValidEnrollmentAsync(actor.User.Id, enrollmentDigest = TwoFactorProofs.Digest(enrollmentCode.ToUpperInvariant()), cancellationToken))
+            {
+                if (await throttle.RecordChallengeFailureAsync(actor.Binding, cancellationToken))
+                    await ClearCookiesAsync();
                 return false;
+            }
         }
         var state = new SetupState(actor.User.Id, actor.Binding, actor.Stamp, actor.Mode,
             users.GenerateNewAuthenticatorKey(), enrollmentDigest);
@@ -68,8 +87,16 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var actor = await ReadActorAsync(cancellationToken);
         var setup = ReadSetup(actor);
-        if (actor is null || setup is null || (actor.Mode == "manage" && actor.User.TwoFactorEnabled))
+        if (actor is null || setup is null || (actor.Mode == "manage" && actor.User.TwoFactorEnabled) ||
+            await database.IsIdentityDeletionHeldAsync(actor.User.Id, Now, cancellationToken))
             return null;
+
+        if (actor.Mode != "manage" && !await throttle.AllowAsync($"mfa-challenge-user:{actor.User.Id}", 10, TimeSpan.FromMinutes(5), cancellationToken))
+        {
+            await throttle.RevokeChallengeAsync(actor.Binding, cancellationToken);
+            await ClearCookiesAsync();
+            return null;
+        }
 
         if (actor.Mode == "enroll")
         {
@@ -83,11 +110,21 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
         if (!(await users.UpdateAsync(actor.User)).Succeeded ||
             !await proofs.ConsumeAuthenticatorAsync(actor.User, code, cancellationToken) ||
             !(await users.SetTwoFactorEnabledAsync(actor.User, true)).Succeeded)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            database.ChangeTracker.Clear();
+            if (actor.Mode == "manage")
+                await gate.RecordAuthenticatedFailureAfterRollbackAsync(actor.User.Id, cancellationToken);
+            else if (await throttle.RecordChallengeFailureAsync(actor.Binding, cancellationToken))
+                await ClearCookiesAsync();
             return null;
+        }
 
         var codes = await ReplaceCodesAsync(actor.User.Id, cancellationToken);
         if (!await RevokeAsync(actor.User, actor.Mode == "rebind" ? "Rebound" : "Enabled", cancellationToken))
             return null;
+        if (actor.Mode != "manage")
+            await throttle.RevokeChallengeAsync(actor.Binding, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         await ClearCookiesAsync();
         return codes;
@@ -98,9 +135,17 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var actor = await ReadActorAsync(cancellationToken);
         if (actor is not { Mode: "manage", User.TwoFactorEnabled: true } ||
-            !await CheckPasswordAsync(actor.User, password) ||
-            !await proofs.ConsumeAuthenticatorAsync(actor.User, code, cancellationToken))
+            await database.IsIdentityDeletionHeldAsync(actor.User.Id, Now, cancellationToken))
             return null;
+        var verification = await gate.VerifyAuthenticatedAsync(actor.User, password, code,
+            requireMfaWhenEnabled: true, checkPassword: true, cancellationToken);
+        if (verification != VerificationStatus.Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            if (verification == VerificationStatus.SessionRevoked)
+                await gate.SignOutApplicationAsync();
+            return null;
+        }
 
         var codes = await ReplaceCodesAsync(actor.User.Id, cancellationToken);
         Audit(actor.User.Id, "RecoveryCodesRegenerated");
@@ -114,9 +159,17 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var actor = await ReadActorAsync(cancellationToken);
         if (actor is not { Mode: "manage", User: { Kind: UserKind.Merchant, TwoFactorEnabled: true } } ||
-            !await CheckPasswordAsync(actor.User, password) ||
-            !await proofs.ConsumeAuthenticatorAsync(actor.User, code, cancellationToken))
+            await database.IsIdentityDeletionHeldAsync(actor.User.Id, Now, cancellationToken))
             return false;
+        var verification = await gate.VerifyAuthenticatedAsync(actor.User, password, code,
+            requireMfaWhenEnabled: true, checkPassword: true, cancellationToken);
+        if (verification != VerificationStatus.Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            if (verification == VerificationStatus.SessionRevoked)
+                await gate.SignOutApplicationAsync();
+            return false;
+        }
 
         if (!(await users.SetTwoFactorEnabledAsync(actor.User, false)).Succeeded ||
             !(await users.RemoveAuthenticationTokenAsync(actor.User, "[AspNetUserStore]", "AuthenticatorKey")).Succeeded)
@@ -147,7 +200,8 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
         var identities = inTransaction ? database.Users.AsTracking() : database.Users.AsNoTracking();
         var user = await identities.SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
         var stamp = principal.FindFirstValue(managed ? users.Options.ClaimsIdentity.SecurityStampClaimType : AccountAccess.StampClaim);
-        if (user is not { IsActive: true, EmailConfirmed: true } || stamp is null || stamp != user.SecurityStamp ||
+        if (user is not { IsActive: true, EmailConfirmed: true } || stamp is null ||
+            !string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal) ||
             await users.IsLockedOutAsync(user))
             return null;
 
@@ -162,7 +216,8 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
         var portal = user.Kind == UserKind.Staff ? LoginPortal.Staff : LoginPortal.Merchant;
         return principal.FindFirstValue(AccountAccess.PortalClaim) == portal.ToString() &&
             (mode == "rebind" && user.TwoFactorEnabled || mode == "enroll" && user.Kind == UserKind.Staff && !user.TwoFactorEnabled) &&
-            principal.FindFirstValue(AccountAccess.ChallengeIdClaim) is { } challengeId
+            ticket.Properties?.ExpiresUtc is { } expires && expires > time.GetUtcNow() &&
+            principal.FindFirstValue(AccountAccess.ChallengeIdClaim) is { } challengeId && !await throttle.IsChallengeRevokedAsync(challengeId, cancellationToken)
                 ? new Actor(user, mode, stamp, challengeId)
                 : null;
     }
@@ -186,9 +241,6 @@ internal sealed class TwoFactorAccess(RawnaqDbContext database, UserManager<Rawn
     private Task<bool> ValidEnrollmentAsync(long id, string digest, CancellationToken cancellationToken) =>
         database.StaffAuthenticatorEnrollments.AnyAsync(row => row.UserId == id && row.Digest == digest &&
             row.ExpiresAtUtc > Now, cancellationToken);
-
-    private Task<bool> CheckPasswordAsync(RawnaqUser user, string password) =>
-        password.Length is > 0 and <= 1024 ? users.CheckPasswordAsync(user, password) : Task.FromResult(false);
 
     private async Task<IReadOnlyList<string>> ReplaceCodesAsync(long id, CancellationToken cancellationToken)
     {

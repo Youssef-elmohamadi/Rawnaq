@@ -35,6 +35,7 @@ internal sealed class PlatformAuditRecord
     public long Id { get; init; }
     public DateTime AtUtc { get; init; }
     public long? ActorId { get; init; }
+    public string EntityType { get; init; } = "User";
     public long TargetId { get; init; }
     public required string Action { get; init; }
     public string? Before { get; init; }

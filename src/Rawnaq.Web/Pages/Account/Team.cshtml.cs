@@ -9,7 +9,7 @@ using Rawnaq.Web.Accounts;
 
 namespace Rawnaq.Web.Pages.Account;
 
-[Authorize(Policy = IdentityAccess.MerchantPolicy)]
+[Authorize(Policy = IdentityAccess.ActiveMerchantPolicy)]
 [EnableRateLimiting("MerchantTeamAttempts")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class TeamModel(IMerchantTeam team, RegistrationSite site) : PageModel

@@ -12,7 +12,7 @@ internal sealed class AccountSessions(RawnaqDbContext database, IHttpContextAcce
 {
     public async Task<IReadOnlyList<AccountSessionInfo>> ListAsync(CancellationToken cancellationToken)
     {
-        var (id, hash) = await CurrentAsync();
+        var (id, hash) = await CurrentAsync(cancellationToken);
         if (id is null)
             return [];
 
@@ -24,7 +24,7 @@ internal sealed class AccountSessions(RawnaqDbContext database, IHttpContextAcce
 
     public async Task<bool> RevokeAsync(Guid? sessionId, CancellationToken cancellationToken)
     {
-        var (id, hash) = await CurrentAsync();
+        var (id, hash) = await CurrentAsync(cancellationToken);
         if (id is null)
             return false;
 
@@ -38,10 +38,17 @@ internal sealed class AccountSessions(RawnaqDbContext database, IHttpContextAcce
         return current;
     }
 
-    private async Task<(long? UserId, string? Hash)> CurrentAsync()
+    private async Task<(long? UserId, string? Hash)> CurrentAsync(CancellationToken cancellationToken)
     {
         var ticket = await accessor.HttpContext!.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-        return ticket.Succeeded && ticket.Principal is { } principal && long.TryParse(users.GetUserId(principal), out var id)
-            ? (id, IdentitySessionEvents.SecretHash(ticket.Properties)) : default;
+        if (!ticket.Succeeded || ticket.Principal is not { } principal ||
+            !long.TryParse(users.GetUserId(principal), out var id) ||
+            IdentitySessionEvents.SecretHash(ticket.Properties) is not { } hash)
+            return default;
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        return await database.AccountSessions.AsNoTracking().AnyAsync(value =>
+            value.UserId == id && value.SecretHash == hash && value.RevokedAtUtc == null && value.ExpiresAtUtc > now,
+            cancellationToken) ? (id, hash) : default;
     }
 }

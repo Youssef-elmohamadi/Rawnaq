@@ -597,4 +597,6 @@
   <data name="Platform.Action.TenantDeletionCancelled" xml:space="preserve"><value>Merchant account deletion cancelled</value></data>
   <data name="Platform.Reason.AccountSettings" xml:space="preserve"><value>Account settings</value></data>
   <data name="Team.Event.Left" xml:space="preserve"><value>Member left the team</value></data>
+  <data name="Platform.EntityType.User" xml:space="preserve"><value>User account</value></data>
+  <data name="Platform.EntityType.Account" xml:space="preserve"><value>Merchant account</value></data>
 </root>

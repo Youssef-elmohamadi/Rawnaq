@@ -1,6 +1,5 @@
-using System.Globalization;
 using System.Net;
-using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -35,13 +34,15 @@ public sealed class AccountSettingsBrowserTests
         await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
             .UseMySQL(migration.ConnectionString).Options);
         var names = ddl.Database.GetMigrations().ToArray();
-        Assert.EndsWith("_AccountSettingsAndDeletion", names[^1]);
+        var latest = names.Single(name => name.EndsWith("_AccountSettingsAndDeletion", StringComparison.Ordinal));
+        var prior = names[Array.IndexOf(names, latest) - 1];
         var migrator = ddl.GetService<IMigrator>();
-        await migrator.MigrateAsync(names[^1], cancellation);
-        await migrator.MigrateAsync(names[^2], cancellation);
-        Assert.DoesNotContain(names[^1], await ddl.Database.GetAppliedMigrationsAsync(cancellation));
-        await migrator.MigrateAsync(names[^1], cancellation);
-        Assert.Contains(names[^1], await ddl.Database.GetAppliedMigrationsAsync(cancellation));
+        await migrator.MigrateAsync(latest, cancellation);
+        await migrator.MigrateAsync(prior, cancellation);
+        Assert.DoesNotContain(latest, await ddl.Database.GetAppliedMigrationsAsync(cancellation));
+        await migrator.MigrateAsync(latest, cancellation);
+        Assert.Contains(latest, await ddl.Database.GetAppliedMigrationsAsync(cancellation));
+        await ddl.Database.MigrateAsync(cancellation);
         using var playwright = await Playwright.CreateAsync();
         var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
         Assert.SkipUnless(channel is not null || File.Exists(playwright.Chromium.ExecutablePath), "Chromium is required.");
@@ -119,10 +120,19 @@ public sealed class AccountSettingsBrowserTests
             }
 
             await memberPage.GotoAsync("/Account/Settings?culture=en");
+            var deliveriesBefore = await ddl.Database.SqlQuery<long>($"""
+                SELECT COUNT(*) AS Value FROM AccountEmailDeliveries
+                """).SingleAsync(cancellation);
             await memberPage.Locator("input[name=email]").FillAsync(owner.Email!);
             await memberPage.Locator("form[action*='Email'] input[name=password]").FillAsync(Password);
             await SubmitAsync(memberPage, "Email");
-            await Expect(memberPage.GetByText("We couldn’t complete the email change.", new() { Exact = false })).ToBeVisibleAsync();
+            await Expect(memberPage.GetByText("Check the new address", new() { Exact = false })).ToBeVisibleAsync();
+            Assert.Equal(0, await ddl.Database.SqlQuery<long>($"""
+                SELECT COUNT(*) AS Value FROM EmailChangeRequests WHERE UserId={member.Id}
+                """).SingleAsync(cancellation));
+            Assert.Equal(deliveriesBefore, await ddl.Database.SqlQuery<long>($"""
+                SELECT COUNT(*) AS Value FROM AccountEmailDeliveries
+                """).SingleAsync(cancellation));
             await memberPage.Locator("input[name=email]").FillAsync(newEmail);
             await memberPage.Locator("form[action*='Email'] input[name=password]").FillAsync(Password);
             await SubmitAsync(memberPage, "Email");
@@ -166,11 +176,11 @@ public sealed class AccountSettingsBrowserTests
             await Expect(ownerPage.Locator("form[action*='Rename'] input[name=name]")).ToHaveValueAsync("Updated merchant name");
             await SubmitDeletionAsync(ownerPage);
             await Expect(ownerPage.GetByText("Deletion requested.", new() { Exact = false })).ToBeVisibleAsync();
-            Assert.False(await AllowsConsumptionAsync(owner.Id, first.Id));
-            Assert.True(await AllowsConsumptionAsync(owner.Id, second.Id));
+            Assert.False(await AllowsConsumptionAsync(ownerBrowser, first.Id));
+            Assert.True(await AllowsConsumptionAsync(ownerBrowser, second.Id));
             await SubmitDeletionAsync(ownerPage);
             await Expect(ownerPage.GetByText("Deletion requested.", new() { Exact = false })).ToHaveCountAsync(0);
-            Assert.True(await AllowsConsumptionAsync(owner.Id, first.Id));
+            Assert.True(await AllowsConsumptionAsync(ownerBrowser, first.Id));
             await SubmitDeletionAsync(ownerPage);
             await ownerPage.GotoAsync("/Account/Settings?culture=en");
             await SubmitDeletionAsync(ownerPage);
@@ -202,21 +212,30 @@ public sealed class AccountSettingsBrowserTests
             await LoginAsync(memberPage, newEmail);
             await memberPage.GotoAsync("/Account/Settings?culture=en");
             await Expect(memberPage.GetByText("Final processing is awaiting policy approval.", new() { Exact = false })).ToBeVisibleAsync();
-            await memberPage.EvaluateAsync("""
+            await Expect(memberPage.Locator("form[action*='Profile'], form[action*='Email'], form[action*='Deletion']")).ToHaveCountAsync(0);
+            var heldDeletionPost = await memberPage.EvaluateAsync<string>("""
                 async password => {
-                    const csrf = document.querySelector("input[name=__RequestVerificationToken]").value;
-                    await fetch("/Account/Settings?handler=Deletion&culture=en", {
+                    const antiforgery = document.querySelector("form[action*='Logout'] input[name=__RequestVerificationToken]").value;
+                    const response = await fetch("/Account/Settings?handler=Deletion&culture=en", {
                         method: "POST",
-                        body: new URLSearchParams({ __RequestVerificationToken: csrf, cancel: "true", password })
+                        body: new URLSearchParams({ __RequestVerificationToken: antiforgery, cancel: "true", password })
                     });
+                    return response.url;
                 }
                 """, Password);
+            Assert.Equal("/AccessDenied", new Uri(heldDeletionPost).AbsolutePath);
+            await memberPage.GotoAsync("/Account/Sessions?culture=en");
             await memberPage.ReloadAsync();
             await Expect(memberPage.GetByText("Final processing is awaiting policy approval.", new() { Exact = false })).ToBeVisibleAsync();
             await LoginAsync(ownerPage, owner.Email!);
             await ownerPage.GotoAsync($"/Account/TenantSettings/{first.Id}?culture=en");
             await Expect(ownerPage.GetByText("Final processing is awaiting policy approval.", new() { Exact = false })).ToBeVisibleAsync();
-            Assert.False(await AllowsConsumptionAsync(owner.Id, first.Id));
+            await Expect(ownerPage.Locator("form[action*='Rename'], form[action*='Deletion']")).ToHaveCountAsync(0);
+            Assert.False(await AllowsConsumptionAsync(ownerBrowser, first.Id));
+            var heldTeam = await ownerBrowser.APIRequest.GetAsync($"/Account/Team/{first.Id}?culture=en", new() { MaxRedirects = 0 });
+            Assert.Equal(302, heldTeam.Status);
+            Assert.StartsWith("/AccessDenied", heldTeam.Headers["location"], StringComparison.Ordinal);
+            Assert.Equal(200, (await ownerBrowser.APIRequest.GetAsync($"/Account/Team/{second.Id}?culture=en")).Status);
             Assert.Equal(2, await ddl.Database.SqlQuery<long>($"""
                 SELECT COUNT(*) AS Value FROM Accounts WHERE Id IN ({first.Id},{second.Id}) AND IsActive=1
                 """).SingleAsync(cancellation));
@@ -248,18 +267,23 @@ public sealed class AccountSettingsBrowserTests
             return user;
         }
 
-        async Task<bool> AllowsConsumptionAsync(long id, long accountId)
+        async Task<bool> AllowsConsumptionAsync(IBrowserContext browserContext, long accountId)
         {
             await using var read = app.Services.CreateAsyncScope();
             var accessor = read.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
-            var manager = read.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
-            var identityId = id.ToString(CultureInfo.InvariantCulture);
-            var current = await manager.FindByIdAsync(identityId);
-            accessor.HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(
-                new ClaimsIdentity([new(IdentityAccess.MerchantClaim, "true"), new(ClaimTypes.NameIdentifier, identityId),
-                    new(manager.Options.ClaimsIdentity.SecurityStampClaimType, current!.SecurityStamp!)], "Test")) };
-            try { return await read.ServiceProvider.GetRequiredService<IMerchantTeam>()
-                .AllowsAsync(accountId, MerchantPermission.Consume, cancellation); }
+            var cookie = Assert.Single(await browserContext.CookiesAsync(), value => value.Name == "__Host-Rawnaq.Identity");
+            var context = new DefaultHttpContext { RequestServices = read.ServiceProvider, RequestAborted = cancellation };
+            context.Request.Scheme = "https";
+            context.Request.Headers.Cookie = $"{cookie.Name}={cookie.Value}";
+            accessor.HttpContext = context;
+            try
+            {
+                var ticket = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+                Assert.True(ticket.Succeeded);
+                context.User = ticket.Principal!;
+                return await read.ServiceProvider.GetRequiredService<IMerchantTeam>()
+                    .AllowsAsync(accountId, MerchantPermission.Consume, cancellation);
+            }
             finally { accessor.HttpContext = null; }
         }
     }

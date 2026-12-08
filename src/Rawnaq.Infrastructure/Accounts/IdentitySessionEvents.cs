@@ -83,13 +83,11 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
             .SingleOrDefaultAsync(value => value.Id == userId, cancellation);
         var stamp = principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
         var memberships = user is { Kind: UserKind.Merchant }
-            ? await (from membership in database.MerchantMemberships.AsNoTracking()
-                     join account in database.Accounts on membership.AccountId equals account.Id
-                     where membership.UserId == userId && membership.IsActive && account.IsActive
-                     orderby account.Id
-                     select account.Id).ToListAsync(cancellation) : [];
-        var merchant = user is { Kind: UserKind.Merchant } && (memberships.Count > 0 ||
-            await database.CanEnterMerchantAsync(user, now, cancellation));
+            ? await database.ActiveMerchantMemberships(userId).AsNoTracking()
+                .OrderBy(membership => membership.AccountId)
+                .Select(membership => membership.AccountId)
+                .ToListAsync(cancellation) : [];
+        var merchant = user is { Kind: UserKind.Merchant };
         var staff = user is { Kind: UserKind.Staff, TwoFactorEnabled: true } &&
             context.Properties.Items.TryGetValue(Mfa, out var mfa) && mfa == "1";
         var session = database.AccountSessions.Where(value => value.UserId == userId && value.SecretHash == hash &&
@@ -114,10 +112,13 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
             return;
         }
 
+        var identityHold = await database.IsIdentityDeletionHeldAsync(userId, now, cancellation);
         foreach (var candidate in principal.Identities)
         {
             foreach (var claim in candidate.FindAll(IdentityAccess.TenantClaim)
                 .Concat(candidate.FindAll(IdentityAccess.MerchantClaim))
+                .Concat(candidate.FindAll(IdentityAccess.ActiveMerchantClaim))
+                .Concat(candidate.FindAll(IdentityAccess.IdentityHoldClaim))
                 .Concat(candidate.FindAll(IdentityAccess.StaffMfaClaim))
                 .Concat(candidate.FindAll(IdentityAccess.LocaleClaim))
                 .Concat(candidate.FindAll(IdentityAccess.ThemeClaim)).ToArray())
@@ -126,16 +127,22 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
 
         identity.AddClaim(new Claim(IdentityAccess.LocaleClaim, user.Locale));
         identity.AddClaim(new Claim(IdentityAccess.ThemeClaim, user.Theme));
+        if (identityHold)
+            identity.AddClaim(new Claim(IdentityAccess.IdentityHoldClaim, "true"));
         if (merchant)
         {
             identity.AddClaim(new Claim(IdentityAccess.MerchantClaim, "true"));
-            var supplied = context.Request.RouteValues["tenantId"]?.ToString();
-            long? scoped = supplied is null && memberships.Count == 1 ? memberships[0] : null;
-            if (long.TryParse(supplied, NumberStyles.None, CultureInfo.InvariantCulture, out var accountId) &&
-                memberships.Contains(accountId))
-                scoped = accountId;
-            if (scoped is { } tenant)
-                identity.AddClaim(new Claim(IdentityAccess.TenantClaim, tenant.ToString(CultureInfo.InvariantCulture)));
+            if (memberships.Count > 0)
+            {
+                identity.AddClaim(new Claim(IdentityAccess.ActiveMerchantClaim, "true"));
+                var supplied = context.Request.RouteValues["tenantId"]?.ToString();
+                long? scoped = supplied is null && memberships.Count == 1 ? memberships[0] : null;
+                if (long.TryParse(supplied, NumberStyles.None, CultureInfo.InvariantCulture, out var accountId) &&
+                    memberships.Contains(accountId))
+                    scoped = accountId;
+                if (scoped is { } tenant)
+                    identity.AddClaim(new Claim(IdentityAccess.TenantClaim, tenant.ToString(CultureInfo.InvariantCulture)));
+            }
         }
         else
             identity.AddClaim(new Claim(IdentityAccess.StaffMfaClaim, "true"));

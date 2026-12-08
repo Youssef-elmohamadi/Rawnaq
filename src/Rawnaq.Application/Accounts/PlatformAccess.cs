@@ -48,7 +48,7 @@ public sealed record PlatformPermission(string Code, bool SuperAdminOnly, IReadO
 public enum PlatformAccessResult { Success, Forbidden, Reauthenticate, Invalid, LastSuperAdmin, AlreadyInitialized }
 public sealed record PlatformStaff(long Id, string Name, bool Active, bool TwoFactorEnabled, IReadOnlyList<string> Roles,
     IReadOnlyDictionary<string, bool> Overrides);
-public sealed record PlatformAudit(DateTime AtUtc, long? ActorId, long TargetId, string Action,
+public sealed record PlatformAudit(DateTime AtUtc, long? ActorId, string EntityType, long TargetId, string Action,
     string? Before, string? After, string Reason, string CorrelationId);
 public sealed record PlatformStaffChange(long TargetId, string Action, string? Value, string Reason);
 

@@ -1,10 +1,15 @@
 @page "{tenantId:long}"
 @model Account.TenantSettingsModel
+@using Rawnaq.Application.Accounts
 @{ Layout = "_CustomerLayout"; var settings = Model.Settings!; }
 <section class="ui-stack ui-account-settings">
     <h1>@Text["Settings.TenantTitle"] <bdi>#@Model.TenantId</bdi></h1>
     @if (Model.Feedback is { } feedback) { <p class="ui-card" role="status">@Text[feedback]</p> }
-    @if (settings.IsOwner)
+    @if (settings.Deletion.Status == DeletionStatus.AwaitingPolicy)
+    {
+        <partial name="_DeletionSettings" model="(settings.Deletion, settings.UsesMfa, (long?)Model.TenantId)" />
+    }
+    else if (settings.IsOwner)
     {
         <form method="post" asp-page-handler="Rename" asp-route-tenantId="@Model.TenantId"
               asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>

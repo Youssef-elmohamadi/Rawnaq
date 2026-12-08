@@ -9,6 +9,7 @@ using Rawnaq.Web.Accounts;
 namespace Rawnaq.Web.Pages.Account;
 
 [EnableRateLimiting(IdentityAccess.RegistrationAttemptPolicy)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ResendModel(RegistrationSite site, IRegistration registration) : PageModel
 {
     [BindProperty, Required(ErrorMessage = "Registration.EmailRequired"),

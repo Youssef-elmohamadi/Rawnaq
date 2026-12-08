@@ -10,6 +10,7 @@ using Rawnaq.Web.Localization;
 namespace Rawnaq.Web.Pages.Account;
 
 [EnableRateLimiting(IdentityAccess.RegistrationAttemptPolicy)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class RegisterModel(RegistrationSite site, IRegistration registration, UiText text) : PageModel
 {
     [BindProperty] public RegistrationInput Input { get; set; } = new();

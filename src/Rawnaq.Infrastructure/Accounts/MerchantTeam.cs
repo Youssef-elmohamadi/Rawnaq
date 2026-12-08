@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -22,32 +23,39 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
         long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
     public async Task<IReadOnlyList<MerchantScope>> ScopesAsync(CancellationToken cancellationToken) =>
-        ActorId is { } id ? await database.ActiveMerchantMemberships(id).AsNoTracking().OrderBy(item => item.AccountId)
+        await ReadIdentityAsync(cancellationToken) is { } id &&
+        !await database.IsIdentityDeletionHeldAsync(id, Now, cancellationToken)
+            ? await database.ActiveMerchantMemberships(id).AsNoTracking().OrderBy(item => item.AccountId)
             .Select(item => new MerchantScope(item.AccountId, item.Role)).ToListAsync(cancellationToken) : [];
 
     public async Task<bool> AllowsAsync(long accountId, MerchantPermission permission, CancellationToken cancellationToken)
     {
+        var now = Now;
         if (await ReadActorAsync(accountId, cancellationToken) is not { } actor ||
+            await database.IsIdentityDeletionHeldAsync(actor.UserId, now, cancellationToken) ||
+            await database.IsTenantDeletionHeldAsync(accountId, now, cancellationToken) ||
             !MerchantPermissions.Allows(actor.Role, permission, actor.Purchase, actor.Consume))
             return false;
-        var target = AccountSettings.TenantTarget(accountId);
         return permission != MerchantPermission.Consume ||
-            !await database.AccountDeletionRequests.AnyAsync(row => row.Target == target, cancellationToken);
+            !await database.IsTenantDeletionOpenAsync(accountId, cancellationToken);
     }
 
     public async Task<MerchantTeamView?> ReadAsync(long accountId, CancellationToken cancellationToken)
     {
+        var now = Now;
         if (await ReadActorAsync(accountId, cancellationToken) is not { } actor ||
+            await database.IsIdentityDeletionHeldAsync(actor.UserId, now, cancellationToken) ||
+            await database.IsTenantDeletionHeldAsync(accountId, now, cancellationToken) ||
             !MerchantPermissions.Allows(actor.Role, MerchantPermission.ViewTeam, actor.Purchase, actor.Consume))
             return null;
 
         var members = await (from membership in database.MerchantMemberships.AsNoTracking()
                              join user in database.Users on membership.UserId equals user.Id
-                             where membership.AccountId == accountId && membership.IsActive
+                             where membership.AccountId == accountId && membership.IsActive &&
+                                 membership.Status == MerchantMembershipStatus.Active
                              orderby membership.Role, membership.UserId
                              select new MerchantTeamMember(user.Id, user.DisplayName, membership.Role,
                                  membership.Purchase, membership.Consume)).ToListAsync(cancellationToken);
-        var now = Now;
         var invitations = await database.MerchantInvitations.AsNoTracking()
             .Where(item => item.AccountId == accountId && item.ClosedAtUtc == null && item.ExpiresAtUtc > now)
             .OrderByDescending(item => item.SentAtUtc).Select(item => new MerchantTeamInvite(item.Id, item.Address,
@@ -64,17 +72,20 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
         string locale, CancellationToken cancellationToken)
     {
         address = address.Trim();
-        if (address.Length > 256 || !new EmailAddressAttribute().IsValid(address))
+        if (address.Length > 256 || IdentityAttemptThrottle.HasControlCharacters(address) ||
+            !new EmailAddressAttribute().IsValid(address))
             return MerchantTeamResult.Invalid;
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockAccountAsync(accountId, cancellationToken);
+        var now = Now;
         if (await ReadActorAsync(accountId, cancellationToken) is not { } actor ||
+            await database.IsIdentityDeletionHeldAsync(actor.UserId, now, cancellationToken) ||
+            await database.IsTenantDeletionOpenAsync(accountId, cancellationToken) ||
             !MerchantPermissions.CanManage(actor.Role, role))
             return MerchantTeamResult.Forbidden;
 
         var normalized = users.NormalizeEmail(address);
-        var now = Now;
         if (await database.MerchantInvitations.AnyAsync(item => item.AccountId == accountId &&
             item.NormalizedAddress == normalized && item.ClosedAtUtc == null && item.ExpiresAtUtc > now, cancellationToken))
             return MerchantTeamResult.Invalid;
@@ -101,13 +112,17 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
             return MerchantTeamResult.Invalid;
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockAccountAsync(accountId, cancellationToken);
+        var now = Now;
         var actor = await ReadActorAsync(accountId, cancellationToken);
         var invitation = await database.MerchantInvitations.SingleOrDefaultAsync(item => item.Id == invitationId &&
             item.AccountId == accountId && item.ClosedAtUtc == null, cancellationToken);
-        if (actor is null || invitation is null || !MerchantPermissions.CanManage(actor.Role, invitation.Role))
+        if (actor is null || invitation is null ||
+            await database.IsIdentityDeletionHeldAsync(actor.UserId, now, cancellationToken) ||
+            (!cancel && await database.IsTenantDeletionOpenAsync(accountId, cancellationToken)) ||
+            (cancel && await database.IsTenantDeletionHeldAsync(accountId, now, cancellationToken)) ||
+            !MerchantPermissions.CanManage(actor.Role, invitation.Role))
             return MerchantTeamResult.Forbidden;
 
-        var now = Now;
         if (!cancel && invitation.SentAtUtc > now.AddMinutes(-1))
             return MerchantTeamResult.Invalid;
 
@@ -136,10 +151,15 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockAccountAsync(accountId, cancellationToken);
+        var now = Now;
         var actor = await ReadActorAsync(accountId, cancellationToken);
         var target = await database.MerchantMemberships.SingleOrDefaultAsync(item => item.AccountId == accountId &&
-            item.UserId == memberId && item.IsActive, cancellationToken);
-        if (actor is null || target is null || actor.UserId == memberId || !MerchantPermissions.CanManage(actor.Role, target.Role) ||
+            item.UserId == memberId && item.IsActive && item.Status == MerchantMembershipStatus.Active, cancellationToken);
+        if (actor is null || target is null || actor.UserId == memberId ||
+            await database.IsIdentityDeletionHeldAsync(actor.UserId, now, cancellationToken) ||
+            (!remove && await database.IsTenantDeletionOpenAsync(accountId, cancellationToken)) ||
+            (remove && await database.IsTenantDeletionHeldAsync(accountId, now, cancellationToken)) ||
+            !MerchantPermissions.CanManage(actor.Role, target.Role) ||
             (!remove && !MerchantPermissions.CanManage(actor.Role, role)))
             return MerchantTeamResult.Forbidden;
 
@@ -148,7 +168,10 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
             return MerchantTeamResult.Forbidden;
 
         if (remove)
+        {
+            target.Status = MerchantMembershipStatus.Removed;
             target.IsActive = false;
+        }
         else
         {
             if (actor.Role != MerchantRole.Owner && (purchase || consume || (target.Role == role && (target.Purchase || target.Consume))))
@@ -163,7 +186,6 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
         target.Version++;
         if (!(await users.UpdateSecurityStampAsync(targetUser)).Succeeded)
             return MerchantTeamResult.Invalid;
-        var now = Now;
         await database.AccountSessions.Where(item => item.UserId == memberId && item.RevokedAtUtc == null)
             .ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAtUtc, now), cancellationToken);
         AddAudit(accountId, actor.UserId, memberId, null, remove ? "Removed" : "Changed");
@@ -188,6 +210,8 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
             await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
             await LockAccountAsync(accountId.Value, cancellationToken);
             var now = Now;
+            if (await database.IsTenantDeletionOpenAsync(accountId.Value, cancellationToken))
+                return MerchantTeamResult.Invalid;
             var invitation = await database.MerchantInvitations.SingleOrDefaultAsync(item => item.AccountId == accountId &&
                 item.Digest == digest && item.ClosedAtUtc == null && item.ExpiresAtUtc > now, cancellationToken);
             if (invitation is null)
@@ -204,7 +228,9 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
             {
                 if (ActorId is not null || context.HttpContext?.User.Identity?.IsAuthenticated == true || registration is null ||
                     string.IsNullOrWhiteSpace(registration.Name) || registration.Name.Length > 160 ||
-                    registration.Password.Length is < 12 or > 1024)
+                    IdentityAttemptThrottle.HasControlCharacters(registration.Name) ||
+                    registration.Password.Length is < 12 or > 1024 ||
+                    IdentityAttemptThrottle.HasControlCharacters(registration.Password))
                     return MerchantTeamResult.Invalid;
                 user = new RawnaqUser { Kind = UserKind.Merchant, Email = invitation.Address,
                     UserName = invitation.Address, DisplayName = registration.Name.Trim(), Locale = registration.Locale,
@@ -214,18 +240,21 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
                 database.RegistrationConsents.Add(new RegistrationConsent { UserId = user.Id,
                     TermsVersion = registration.TermsVersion, PrivacyVersion = registration.PrivacyVersion, AcceptedAtUtc = now });
             }
-            else if (user is not { Kind: UserKind.Merchant, IsActive: true, EmailConfirmed: true } || ActorId != user.Id)
+            else if (user is not { Kind: UserKind.Merchant, IsActive: true, EmailConfirmed: true } ||
+                await ReadIdentityAsync(cancellationToken) != user.Id ||
+                await database.IsIdentityDeletionHeldAsync(user.Id, now, cancellationToken))
                 return MerchantTeamResult.Invalid;
 
             var existing = await database.MerchantMemberships.FindAsync([accountId.Value, user.Id], cancellationToken);
-            if (existing?.IsActive == true)
+            if (existing is { IsActive: true, Status: MerchantMembershipStatus.Active })
                 return MerchantTeamResult.Invalid;
             if (existing is null)
                 database.MerchantMemberships.Add(new MerchantMembership { UserId = user.Id, AccountId = accountId.Value,
-                    Role = invitation.Role, JoinedAtUtc = now });
+                    Role = invitation.Role, Status = MerchantMembershipStatus.Active, IsActive = true, JoinedAtUtc = now });
             else
             {
                 existing.Role = invitation.Role;
+                existing.Status = MerchantMembershipStatus.Active;
                 existing.IsActive = true;
                 existing.Consume = false;
                 existing.Purchase = false;
@@ -244,15 +273,35 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
         }
     }
 
-    private async Task<MerchantMembership?> ReadActorAsync(long accountId, CancellationToken cancellationToken)
+    private async Task<long?> ReadIdentityAsync(CancellationToken cancellationToken)
     {
-        if (ActorId is not { } id || context.HttpContext?.User.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType) is not { } stamp)
+        var request = context.HttpContext;
+        if (request?.RequestServices is null || ActorId is not { } id ||
+            request.User.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType) is not { } stamp)
             return null;
 
-        return await database.ActiveMerchantMemberships(id).AsNoTracking().SingleOrDefaultAsync(item =>
-            item.AccountId == accountId && database.Users.Any(user => user.Id == id && user.Kind == UserKind.Merchant &&
-                user.IsActive && user.EmailConfirmed && user.SecurityStamp == stamp), cancellationToken);
+        var ticket = await request.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        var now = Now;
+        if (!ticket.Succeeded || users.GetUserId(ticket.Principal) != users.GetUserId(request.User) ||
+            IdentitySessionEvents.SecretHash(ticket.Properties) is not { } hash ||
+            !await database.AccountSessions.AsNoTracking().AnyAsync(session =>
+                session.UserId == id && session.SecretHash == hash &&
+                session.RevokedAtUtc == null && session.ExpiresAtUtc > now, cancellationToken))
+            return null;
+
+        var user = await database.Users.AsNoTracking()
+            .Where(candidate => candidate.Id == id && candidate.Kind == UserKind.Merchant &&
+                candidate.IsActive && candidate.EmailConfirmed)
+            .Select(candidate => candidate.SecurityStamp)
+            .SingleOrDefaultAsync(cancellationToken);
+        return user is not null && string.Equals(user, stamp, StringComparison.Ordinal) ? id : null;
     }
+
+    private async Task<MerchantMembership?> ReadActorAsync(long accountId, CancellationToken cancellationToken) =>
+        await ReadIdentityAsync(cancellationToken) is { } id
+            ? await database.ActiveMerchantMemberships(id).AsNoTracking()
+                .SingleOrDefaultAsync(item => item.AccountId == accountId, cancellationToken)
+            : null;
 
     private async Task LockAccountAsync(long accountId, CancellationToken cancellationToken) =>
         _ = await database.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Accounts WHERE Id = {accountId} FOR UPDATE", cancellationToken);

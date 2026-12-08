@@ -4,7 +4,7 @@ using Rawnaq.Application.Accounts;
 
 namespace Rawnaq.Web.Pages.Account;
 
-[Authorize(Policy = IdentityAccess.MerchantPolicy)]
+[Authorize(Policy = IdentityAccess.ActiveMerchantPolicy)]
 public sealed class ScopesModel(IMerchantTeam team) : PageModel
 {
     public IReadOnlyList<MerchantScope> Scopes { get; private set; } = [];

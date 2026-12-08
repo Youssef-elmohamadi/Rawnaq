@@ -5,58 +5,67 @@
 <section class="ui-stack ui-account-settings">
     <h1>@Text["Settings.Title"]</h1>
     @if (Model.Feedback is { } feedback) { <p class="ui-card" role="status">@Text[feedback]</p> }
-    <form method="post" asp-page-handler="Profile" class="ui-card ui-stack" data-single-submit>
-        <h2>@Text["Settings.Profile"]</h2>
-        <label class="ui-field">@Text["Registration.Name"]
-            <input name="name" value="@options.Name" maxlength="160" autocomplete="name" required
-                   data-required-message="@Text["Registration.NameRequired"]" />
-        </label>
-        <label class="ui-field">@Text["Settings.Language"]
-            <select name="locale">
-                <option value="ar" selected="@(options.Locale == "ar")">@Text["Settings.Arabic"]</option>
-                <option value="en" selected="@(options.Locale == "en")">@Text["Settings.English"]</option>
-            </select>
-        </label>
-        <label class="ui-field">@Text["Ui.Theme"]
-            <select name="theme">
-                <option value="light" selected="@(options.Theme == "light")">@Text["Ui.Light"]</option>
-                <option value="dark" selected="@(options.Theme == "dark")">@Text["Ui.Dark"]</option>
-                <option value="system" selected="@(options.Theme == "system")">@Text["Ui.System"]</option>
-            </select>
-        </label>
-        <fieldset class="ui-stack">
-            <legend>@Text["Settings.Notifications"]</legend>
-            @foreach (var group in options.Notifications.GroupBy(item => item.Channel))
-            {
-                <fieldset class="ui-stack">
-                    <legend>@Text[$"Settings.Channel.{group.Key}"]</legend>
-                    @foreach (var choice in group)
-                    {
-                        <label class="ui-check"><input type="checkbox" name="notifications" value="@($"{choice.Channel}.{choice.Event}")"
-                                      checked="@choice.Enabled" /> @Text[$"Settings.{choice.Event}"]</label>
-                    }
-                </fieldset>
-            }
-            <p>@Text["Settings.Mandatory"]</p>
-        </fieldset>
-        <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.Save"], Submit: true)' />
-    </form>
-    <section class="ui-card ui-stack">
-        <h2>@Text["Settings.Security"]</h2>
-        <a asp-page="./Password" asp-route-mode="change">@Text["Recovery.Title.change"]</a>
-        <a asp-page="./Sessions">@Text["Session.Title"]</a>
-        <a asp-page="./TwoFactor">@Text["Mfa.Title"]</a>
-    </section>
-    <form method="post" asp-page-handler="Email" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
-        <h2>@Text["Settings.EmailChange"]</h2>
-        <p>@Text["Settings.CurrentEmail"] <bdi>@settings.Email</bdi></p>
-        <label class="ui-field">@Text["Settings.NewEmail"]
-            <input name="email" type="email" dir="ltr" autocomplete="email" maxlength="256" required
-                   data-required-message="@Text["Registration.EmailRequired"]" data-type-message="@Text["Registration.EmailInvalid"]" />
-        </label>
-        <partial name="_TwoFactorPassword" />
-        @if (settings.UsesMfa) { <partial name="_TwoFactorCode" /> }
-        <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.SendConfirmation"], Submit: true)' />
-    </form>
+    @if (settings.Deletion.Status != DeletionStatus.AwaitingPolicy)
+    {
+        <form method="post" asp-page-handler="Profile" class="ui-card ui-stack" data-single-submit>
+            <h2>@Text["Settings.Profile"]</h2>
+            <label class="ui-field">@Text["Registration.Name"]
+                <input name="name" value="@options.Name" maxlength="160" autocomplete="name" required
+                       data-required-message="@Text["Registration.NameRequired"]" />
+            </label>
+            <label class="ui-field">@Text["Settings.Language"]
+                <select name="locale">
+                    <option value="ar" selected="@(options.Locale == "ar")">@Text["Settings.Arabic"]</option>
+                    <option value="en" selected="@(options.Locale == "en")">@Text["Settings.English"]</option>
+                </select>
+            </label>
+            <label class="ui-field">@Text["Ui.Theme"]
+                <select name="theme">
+                    <option value="light" selected="@(options.Theme == "light")">@Text["Ui.Light"]</option>
+                    <option value="dark" selected="@(options.Theme == "dark")">@Text["Ui.Dark"]</option>
+                    <option value="system" selected="@(options.Theme == "system")">@Text["Ui.System"]</option>
+                </select>
+            </label>
+            <fieldset class="ui-stack">
+                <legend>@Text["Settings.Notifications"]</legend>
+                @foreach (var group in options.Notifications.GroupBy(item => item.Channel))
+                {
+                    <fieldset class="ui-stack">
+                        <legend>@Text[$"Settings.Channel.{group.Key}"]</legend>
+                        @foreach (var choice in group)
+                        {
+                            <label class="ui-check"><input type="checkbox" name="notifications" value="@($"{choice.Channel}.{choice.Event}")"
+                                          checked="@choice.Enabled" /> @Text[$"Settings.{choice.Event}"]</label>
+                        }
+                    </fieldset>
+                }
+                <p>@Text["Settings.Mandatory"]</p>
+            </fieldset>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.Save"], Submit: true)' />
+        </form>
+        <section class="ui-card ui-stack">
+            <h2>@Text["Settings.Security"]</h2>
+            <a asp-page="./Password" asp-route-mode="change">@Text["Recovery.Title.change"]</a>
+            <a asp-page="./Sessions">@Text["Session.Title"]</a>
+            <a asp-page="./TwoFactor">@Text["Mfa.Title"]</a>
+        </section>
+        <form method="post" asp-page-handler="Email" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
+            <h2>@Text["Settings.EmailChange"]</h2>
+            <p>@Text["Settings.CurrentEmail"] <bdi>@settings.Email</bdi></p>
+            <label class="ui-field">@Text["Settings.NewEmail"]
+                <input name="email" type="email" dir="ltr" autocomplete="email" maxlength="256" required
+                       data-required-message="@Text["Registration.EmailRequired"]" data-type-message="@Text["Registration.EmailInvalid"]" />
+            </label>
+            <partial name="_TwoFactorPassword" />
+            @if (settings.UsesMfa) { <partial name="_TwoFactorCode" /> }
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.SendConfirmation"], Submit: true)' />
+        </form>
+    }
     <partial name="_DeletionSettings" model="(settings.Deletion, settings.UsesMfa, (long?)null)" />
+    @if (settings.Deletion.Status == DeletionStatus.AwaitingPolicy)
+    {
+        <form method="post" asp-page="./Logout" class="ui-row">
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Session.Logout"], ButtonVariant.Secondary, Submit: true)' />
+        </form>
+    }
 </section>

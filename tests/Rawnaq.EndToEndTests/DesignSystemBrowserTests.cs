@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Playwright;
@@ -124,10 +126,36 @@ public sealed class DesignSystemBrowserTests
     [Fact]
     public async Task ComponentPreviewIsUnavailableInProduction()
     {
-        using var app = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(host => host.UseEnvironment("Production"));
-        using var client = app.CreateClient();
-        using var response = await client.GetAsync("/DesignSystem", TestContext.Current.CancellationToken);
-        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+        var dpRoot = Path.Combine(Path.GetTempPath(), "rawnaq-dp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dpRoot);
+        var keysDir = Path.Combine(dpRoot, "keys");
+        var pfxPath = Path.Combine(dpRoot, "dp.pfx");
+        var pfxPassword = Guid.NewGuid().ToString("N");
+        using (var rsa = RSA.Create(2048))
+        {
+            var req = new CertificateRequest("CN=RawnaqTestDP", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var cert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+            await File.WriteAllBytesAsync(pfxPath, cert.Export(X509ContentType.Pfx, pfxPassword), TestContext.Current.CancellationToken);
+        }
+
+        try
+        {
+            using var app = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(host =>
+                {
+                    host.UseEnvironment("Production");
+                    host.UseSetting("DataProtection:KeysDirectory", keysDir);
+                    host.UseSetting("DataProtection:CertificatePath", pfxPath);
+                    host.UseSetting("DataProtection:CertificatePassword", pfxPassword);
+                });
+            using var client = app.CreateClient();
+            using var response = await client.GetAsync("/DesignSystem", TestContext.Current.CancellationToken);
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+        }
+        finally
+        {
+            if (Directory.Exists(dpRoot))
+                Directory.Delete(dpRoot, recursive: true);
+        }
     }
 }

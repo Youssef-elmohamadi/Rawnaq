@@ -7,6 +7,7 @@ internal sealed class MerchantMembership
     public long AccountId { get; init; }
     public long UserId { get; init; }
     public MerchantRole Role { get; set; }
+    public MerchantMembershipStatus Status { get; set; } = MerchantMembershipStatus.Active;
     public bool IsActive { get; set; } = true;
     public bool Purchase { get; set; }
     public bool Consume { get; set; }

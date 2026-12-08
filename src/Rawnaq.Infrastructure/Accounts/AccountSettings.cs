@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -16,7 +17,8 @@ namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class AccountSettings(RawnaqDbContext database, UserManager<RawnaqUser> users,
     IHttpContextAccessor accessor, TwoFactorProofs proofs, PlatformStaffAccess platform,
-    IEmailService mail, IDataProtectionProvider protection, TimeProvider clock) : IAccountSettings
+    IEmailService mail, IDataProtectionProvider protection, TimeProvider clock,
+    SensitiveVerificationGate gate) : IAccountSettings
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private HttpContext Context => accessor.HttpContext!;
@@ -42,12 +44,14 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
     public async Task<bool> SaveAsync(AccountPreferences preferences, CancellationToken cancellationToken)
     {
         var name = preferences.Name.Trim();
-        if (name.Length is < 1 or > 160 || preferences.Locale is not ("ar" or "en") || !ValidTheme(preferences.Theme) ||
+        if (name.Length is < 1 or > 160 || IdentityAttemptThrottle.HasControlCharacters(name) ||
+            preferences.Locale is not ("ar" or "en") || !ValidTheme(preferences.Theme) ||
             preferences.Notifications.Any(choice => !Enum.IsDefined(choice.Event) || !Enum.IsDefined(choice.Channel)) ||
             preferences.Notifications.Select(choice => (choice.Event, choice.Channel)).Distinct().Count() != preferences.Notifications.Count)
             return false;
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (await ReadActorAsync(cancellationToken) is not { } user)
+        if (await ReadActorAsync(cancellationToken) is not { } user ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, Now, cancellationToken))
             return false;
         user.DisplayName = name;
         user.Locale = preferences.Locale;
@@ -62,7 +66,7 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
                 database.UserNotificationPreferences.Add(new UserNotificationPreference { UserId = user.Id,
                     Event = choice.Event, Channel = choice.Channel, Enabled = choice.Enabled });
         }
-        AddAudit(user.Id, user.Id, "ProfileUpdated");
+        AddAudit(user.Id, "User", user.Id, "ProfileUpdated");
         if (!(await users.UpdateAsync(user)).Succeeded)
             return false;
         await transaction.CommitAsync(cancellationToken);
@@ -74,7 +78,8 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         if (!ValidTheme(theme))
             return false;
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (await ReadActorAsync(cancellationToken) is not { } user)
+        if (await ReadActorAsync(cancellationToken) is not { } user ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, Now, cancellationToken))
             return false;
         user.Theme = theme;
         if (!(await users.UpdateAsync(user)).Succeeded)
@@ -87,18 +92,41 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         CancellationToken cancellationToken)
     {
         address = address.Trim();
-        if (!mail.IsAvailable || address.Length > 256 || !new EmailAddressAttribute().IsValid(address))
+        if (!mail.IsAvailable || address.Length > 256 || IdentityAttemptThrottle.HasControlCharacters(address) ||
+            !new EmailAddressAttribute().IsValid(address))
             return AccountSettingResult.Invalid;
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (await ReadActorAsync(cancellationToken) is not { } user || !await VerifyAsync(user, password, code, cancellationToken))
+        if (await ReadActorAsync(cancellationToken) is not { } user ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, Now, cancellationToken))
             return AccountSettingResult.Forbidden;
+        var verification = await VerifyAsync(user, password, code, cancellationToken);
+        if (verification != VerificationStatus.Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            if (verification == VerificationStatus.SessionRevoked)
+                await gate.SignOutApplicationAsync();
+            return AccountSettingResult.Forbidden;
+        }
 
         var now = Now;
         var normalized = users.NormalizeEmail(address);
+        if (string.Equals(normalized, user.NormalizedEmail, StringComparison.Ordinal))
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return AccountSettingResult.Invalid;
+        }
         var request = await database.EmailChangeRequests.FindAsync([user.Id], cancellationToken);
-        if (await database.Users.AnyAsync(row => row.NormalizedEmail == normalized, cancellationToken) ||
-            request is not null && request.RequestedAtUtc > now.AddMinutes(-1))
+        if (request is not null && request.RequestedAtUtc > now.AddMinutes(-1))
+        {
+            await transaction.CommitAsync(cancellationToken);
             return AccountSettingResult.Conflict;
+        }
+        // Return a uniform response when an external email is already taken to prevent enumeration.
+        if (await database.Users.AnyAsync(row => row.NormalizedEmail == normalized, cancellationToken))
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return AccountSettingResult.Success;
+        }
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         if (request is null)
         {
@@ -113,7 +141,7 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         var link = new UriBuilder(landing) { Fragment = token }.Uri;
         database.AccountEmailDeliveries.Add(AccountEmailDispatcher.Create(protection, now,
             new VerificationEmail(address, user.Locale, link, AccountEmailKind.EmailChange), request.Digest));
-        AddAudit(user.Id, user.Id, "EmailChangeRequested");
+        AddAudit(user.Id, "User", user.Id, "EmailChangeRequested");
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return AccountSettingResult.Success;
@@ -132,21 +160,23 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         {
             await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
             await proofs.LockUserAsync(id.Value, cancellationToken);
+            var now = Now;
             var request = await database.EmailChangeRequests.SingleOrDefaultAsync(row =>
-                row.UserId == id && row.Digest == digest && row.ExpiresAtUtc > Now, cancellationToken);
+                row.UserId == id && row.Digest == digest && row.ExpiresAtUtc > now, cancellationToken);
             var user = await database.Users.SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
             if (request is null || user is not { IsActive: true, EmailConfirmed: true } ||
-                request.SecurityStamp != user.SecurityStamp || await users.IsLockedOutAsync(user))
+                !string.Equals(request.SecurityStamp, user.SecurityStamp, StringComparison.Ordinal) ||
+                await users.IsLockedOutAsync(user) ||
+                await database.IsIdentityDeletionHeldAsync(user.Id, now, cancellationToken))
                 return AccountSettingResult.Invalid;
-            database.AccountEmailDeliveries.Add(AccountEmailDispatcher.Create(protection, Now,
+            database.AccountEmailDeliveries.Add(AccountEmailDispatcher.Create(protection, now,
                 new VerificationEmail(user.Email!, user.Locale, null, AccountEmailKind.EmailChanged)));
             user.Email = request.Address;
             user.UserName = request.Address;
             database.EmailChangeRequests.Remove(request);
-            AddAudit(user.Id, user.Id, "EmailChanged");
+            AddAudit(user.Id, "User", user.Id, "EmailChanged");
             if (!(await users.UpdateSecurityStampAsync(user)).Succeeded)
                 return AccountSettingResult.Conflict;
-            var now = Now;
             await database.RecoveryRequests.Where(row => row.UserId == id && row.ClosedAtUtc == null)
                 .ExecuteUpdateAsync(update => update.SetProperty(row => row.ClosedAtUtc, now), cancellationToken);
             await RevokeSessionsAsync(user.Id, cancellationToken);
@@ -162,6 +192,7 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
     public async Task<TenantSettings?> ReadTenantAsync(long accountId, CancellationToken cancellationToken)
     {
         if (await ReadActorAsync(cancellationToken) is not { Kind: UserKind.Merchant } user ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, Now, cancellationToken) ||
             await MembershipAsync(user.Id, accountId, cancellationToken) is not { } membership)
             return null;
         var name = await database.Accounts.Where(row => row.Id == accountId).Select(row => row.DisplayName)
@@ -173,16 +204,18 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
     public async Task<AccountSettingResult> RenameTenantAsync(long accountId, string name, CancellationToken cancellationToken)
     {
         name = name.Trim();
-        if (name.Length is < 1 or > 160)
+        if (name.Length is < 1 or > 160 || IdentityAttemptThrottle.HasControlCharacters(name))
             return AccountSettingResult.Invalid;
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockAccountAsync(accountId, cancellationToken);
         if (await ReadActorAsync(cancellationToken) is not { Kind: UserKind.Merchant } user ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, Now, cancellationToken) ||
+            await database.IsTenantDeletionOpenAsync(accountId, cancellationToken) ||
             await MembershipAsync(user.Id, accountId, cancellationToken) is not { Role: MerchantRole.Owner })
             return AccountSettingResult.Forbidden;
         var account = await database.Accounts.SingleAsync(row => row.Id == accountId, cancellationToken);
         account.Rename(name);
-        AddAudit(user.Id, accountId, "TenantRenamed");
+        AddAudit(user.Id, "Account", accountId, "TenantRenamed");
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return AccountSettingResult.Success;
@@ -192,15 +225,19 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockAccountAsync(accountId, cancellationToken);
+        var now = Now;
         if (await ReadActorAsync(cancellationToken) is not { Kind: UserKind.Merchant } user ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, now, cancellationToken) ||
+            await database.IsTenantDeletionHeldAsync(accountId, now, cancellationToken) ||
             await MembershipAsync(user.Id, accountId, cancellationToken) is not { } membership ||
             membership.Role == MerchantRole.Owner)
             return AccountSettingResult.Forbidden;
+        membership.Status = MerchantMembershipStatus.Left;
         membership.IsActive = false;
         membership.Version++;
         database.MerchantTeamAudit.Add(new MerchantTeamAudit { AccountId = accountId, ActorId = user.Id,
-            TargetId = user.Id, Action = "Left", AtUtc = Now });
-        AddAudit(user.Id, accountId, "TenantLeft");
+            TargetId = user.Id, Action = "Left", AtUtc = now });
+        AddAudit(user.Id, "Account", accountId, "TenantLeft");
         if (!(await users.UpdateSecurityStampAsync(user)).Succeeded)
             return AccountSettingResult.Conflict;
         await RevokeSessionsAsync(user.Id, cancellationToken);
@@ -219,31 +256,45 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
             await platform.LockGuardAsync(cancellationToken);
         if (await ReadActorAsync(cancellationToken) is not { } user)
             return AccountSettingResult.Forbidden;
+        var now = Now;
         if (accountId is { } account && (user.Kind != UserKind.Merchant ||
+            await database.IsIdentityDeletionHeldAsync(user.Id, now, cancellationToken) ||
             await MembershipAsync(user.Id, account, cancellationToken) is not { Role: MerchantRole.Owner }))
             return AccountSettingResult.Forbidden;
         if (!cancel && accountId is null && !await CanRequestIdentityDeletionAsync(user, cancellationToken))
             return AccountSettingResult.Forbidden;
-        if (!await VerifyAsync(user, password, code, cancellationToken))
+
+        var verification = await VerifyAsync(user, password, code, cancellationToken);
+        if (verification != VerificationStatus.Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            if (verification == VerificationStatus.SessionRevoked)
+                await gate.SignOutApplicationAsync();
             return AccountSettingResult.Forbidden;
+        }
 
         var target = accountId is { } scope ? TenantTarget(scope) : IdentityTarget(user.Id);
         var request = await database.AccountDeletionRequests.FindAsync([target], cancellationToken);
-        var now = Now;
         if (cancel)
         {
             if (request is null || request.ExecuteAfterUtc <= now)
+            {
+                await transaction.CommitAsync(cancellationToken);
                 return AccountSettingResult.Conflict;
+            }
             database.AccountDeletionRequests.Remove(request);
         }
         else
         {
             if (request is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
                 return AccountSettingResult.Conflict;
+            }
             database.AccountDeletionRequests.Add(new AccountDeletionRequest { Target = target, RequestedBy = user.Id,
                 RequestedAtUtc = now, ExecuteAfterUtc = now.AddDays(14) });
         }
-        AddAudit(user.Id, accountId ?? user.Id, accountId is null
+        AddAudit(user.Id, accountId is null ? "User" : "Account", accountId ?? user.Id, accountId is null
             ? cancel ? "IdentityDeletionCancelled" : "IdentityDeletionRequested"
             : cancel ? "TenantDeletionCancelled" : "TenantDeletionRequested");
         await database.SaveChangesAsync(cancellationToken);
@@ -254,7 +305,8 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
     private async Task<bool> CanRequestIdentityDeletionAsync(RawnaqUser user, CancellationToken cancellationToken)
     {
         if (user.Kind == UserKind.Merchant)
-            return !await database.MerchantMemberships.AnyAsync(row => row.UserId == user.Id && row.IsActive &&
+            return !await database.MerchantMemberships.AnyAsync(row => row.UserId == user.Id &&
+                row.IsActive && row.Status == MerchantMembershipStatus.Active &&
                 row.Role == MerchantRole.Owner, cancellationToken);
         return !await users.IsInRoleAsync(user, PlatformAccess.SuperAdmin) ||
             await platform.HasEligibleAdministratorAsync(cancellationToken, user.Id);
@@ -273,17 +325,20 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         var identities = write ? database.Users.AsTracking() : database.Users.AsNoTracking();
         var user = await identities.SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
         var stamp = principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
-        if (user is not { IsActive: true, EmailConfirmed: true } || stamp is null || stamp != user.SecurityStamp)
+        if (user is not { IsActive: true, EmailConfirmed: true } || stamp is null ||
+            !string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal))
             return null;
         var ticket = await Context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
         var hash = IdentitySessionEvents.SecretHash(ticket.Properties);
+        var now = Now;
+        var idleCutoff = now.AddMinutes(-30);
         return hash is not null && await database.AccountSessions.AnyAsync(row => row.UserId == id && row.SecretHash == hash &&
-            row.RevokedAtUtc == null && row.ExpiresAtUtc > Now, cancellationToken) ? user : null;
+            row.RevokedAtUtc == null && row.ExpiresAtUtc > now &&
+            (user.Kind != UserKind.Staff || row.LastActiveAtUtc > idleCutoff), cancellationToken) ? user : null;
     }
 
-    private async Task<bool> VerifyAsync(RawnaqUser user, string password, string code, CancellationToken cancellationToken) =>
-        password.Length is > 0 and <= 1024 && !await users.IsLockedOutAsync(user) && await users.CheckPasswordAsync(user, password) &&
-        (!user.TwoFactorEnabled || await proofs.ConsumeAuthenticatorAsync(user, code, cancellationToken));
+    private Task<VerificationStatus> VerifyAsync(RawnaqUser user, string password, string code, CancellationToken cancellationToken) =>
+        gate.VerifyAuthenticatedAsync(user, password, code, requireMfaWhenEnabled: true, checkPassword: true, cancellationToken);
 
     private Task<MerchantMembership?> MembershipAsync(long userId, long accountId, CancellationToken cancellationToken) =>
         database.ActiveMerchantMemberships(userId).SingleOrDefaultAsync(row => row.AccountId == accountId, cancellationToken);
@@ -302,9 +357,13 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         database.AccountSessions.Where(row => row.UserId == userId && row.RevokedAtUtc == null)
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.RevokedAtUtc, Now), cancellationToken);
 
-    private void AddAudit(long actorId, long targetId, string action) =>
-        database.AuditLog.Add(new PlatformAuditRecord { AtUtc = Now, ActorId = actorId, TargetId = targetId,
-            Action = action, Reason = "AccountSettings", CorrelationId = Context.TraceIdentifier });
+    private void AddAudit(long actorId, string entityType, long targetId, string action) =>
+        database.AuditLog.Add(new PlatformAuditRecord
+        {
+            AtUtc = Now, ActorId = actorId, EntityType = entityType, TargetId = targetId,
+            Action = action, Reason = "AccountSettings",
+            CorrelationId = Activity.Current?.TraceId.ToString() ?? Context.TraceIdentifier ?? Guid.NewGuid().ToString("N")
+        });
 
     private static bool ValidTheme(string theme) => theme is "light" or "dark" or "system";
 }

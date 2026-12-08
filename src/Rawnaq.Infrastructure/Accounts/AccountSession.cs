@@ -9,6 +9,7 @@ internal sealed class AccountSession
     public DateTime LastActiveAtUtc { get; set; }
     public DateTime ExpiresAtUtc { get; init; }
     public DateTime? RevokedAtUtc { get; set; }
+    public int FailedVerifications { get; set; }
     public required string Device { get; init; }
     public required string Browser { get; init; }
 }

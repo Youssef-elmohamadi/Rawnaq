@@ -11,17 +11,23 @@ using Rawnaq.Infrastructure.Persistence;
 namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<RawnaqUser> users,
-    SignInManager<RawnaqUser> signIn, IHttpContextAccessor accessor, IEmailService email, TimeProvider clock)
+    SignInManager<RawnaqUser> signIn, IHttpContextAccessor accessor, IEmailService email, TimeProvider clock,
+    SensitiveVerificationGate gate, IdentityAttemptThrottle throttle)
     : IPasswordRecovery
 {
     public Task RequestAsync(string address, Uri page, CancellationToken cancellationToken) =>
-        ProcessAsync(address, page, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), false, cancellationToken);
+        IdentityAttemptThrottle.HasControlCharacters(address)
+            ? Task.CompletedTask
+            : ProcessAsync(address, page, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), false, cancellationToken);
 
     internal async Task ProcessAsync(string address, Uri page, string token, bool retryDelivery, CancellationToken cancellationToken)
     {
-        if (!email.IsAvailable)
+        if (!email.IsAvailable || IdentityAttemptThrottle.HasControlCharacters(address))
             return;
         var normalized = users.NormalizeEmail(address.Trim());
+        if (string.IsNullOrEmpty(normalized) ||
+            (!retryDelivery && !await throttle.AllowAsync($"recovery-email:{normalized}", 10, TimeSpan.FromMinutes(1), cancellationToken)))
+            return;
         var candidate = await database.Users.AsNoTracking()
             .Where(user => user.NormalizedEmail == normalized).Select(user => (long?)user.Id).SingleOrDefaultAsync(cancellationToken);
         if (candidate is not { } id)
@@ -30,7 +36,7 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
         var digest = Hash(token);
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var user = await LockUserAsync(id, cancellationToken);
-        if (!await EligibleAsync(user, cancellationToken))
+        if (!Eligible(user) || await database.IsIdentityDeletionHeldAsync(id, clock.GetUtcNow().UtcDateTime, cancellationToken))
             return;
 
         var now = clock.GetUtcNow().UtcDateTime;
@@ -38,7 +44,8 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
             .SingleOrDefaultAsync(value => value.Digest == digest && value.UserId == id, cancellationToken);
         if (existing is not null)
         {
-            if (existing.ClosedAtUtc is not null || existing.ExpiresAtUtc <= now || existing.SecurityStamp != user!.SecurityStamp)
+            if (existing.ClosedAtUtc is not null || existing.ExpiresAtUtc <= now ||
+                !string.Equals(existing.SecurityStamp, user!.SecurityStamp, StringComparison.Ordinal))
                 return;
             await transaction.CommitAsync(cancellationToken);
             await SendRecoveryAsync(user, page, token, retryDelivery, cancellationToken);
@@ -89,8 +96,9 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
         var user = await LockUserAsync(userId, cancellationToken);
         var now = clock.GetUtcNow().UtcDateTime;
         var request = await database.RecoveryRequests.AsNoTracking().SingleOrDefaultAsync(value => value.Digest == digest, cancellationToken);
-        if (!await EligibleAsync(user, cancellationToken) || request is null || request.ClosedAtUtc is not null || request.ExpiresAtUtc <= now ||
-            request.SecurityStamp != user!.SecurityStamp)
+        if (!Eligible(user) || request is null || request.ClosedAtUtc is not null || request.ExpiresAtUtc <= now ||
+            !string.Equals(request.SecurityStamp, user!.SecurityStamp, StringComparison.Ordinal) ||
+            await database.IsIdentityDeletionHeldAsync(userId, now, cancellationToken))
             return PasswordOutcome.InvalidLink;
 
         var identityToken = await users.GeneratePasswordResetTokenAsync(user);
@@ -113,12 +121,24 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var user = await LockUserAsync(id, cancellationToken);
         var now = clock.GetUtcNow().UtcDateTime;
-        if (!await EligibleAsync(user, cancellationToken) || expiry <= clock.GetUtcNow() ||
-            ticket.Principal!.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType) != user!.SecurityStamp ||
+        if (!Eligible(user) || expiry <= clock.GetUtcNow() ||
+            !string.Equals(ticket.Principal!.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType),
+                user!.SecurityStamp, StringComparison.Ordinal) ||
+            await database.IsIdentityDeletionHeldAsync(id, now, cancellationToken) ||
             !await database.AccountSessions.AnyAsync(value => value.UserId == id && value.SecretHash == hash &&
-                value.RevokedAtUtc == null && value.ExpiresAtUtc > now, cancellationToken) ||
-            !await users.CheckPasswordAsync(user, current))
+                value.RevokedAtUtc == null && value.ExpiresAtUtc > now, cancellationToken))
             return PasswordOutcome.InvalidCurrent;
+        var verification = await gate.VerifyAuthenticatedAsync(user, current, null, requireMfaWhenEnabled: false,
+            checkPassword: true, cancellationToken);
+        if (verification != VerificationStatus.Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            if (verification == VerificationStatus.SessionRevoked)
+                await gate.SignOutApplicationAsync();
+            return PasswordOutcome.InvalidCurrent;
+        }
+        if (IdentityAttemptThrottle.HasControlCharacters(password))
+            return PasswordOutcome.InvalidPassword;
         if (await users.CheckPasswordAsync(user, password))
             return PasswordOutcome.SamePassword;
         if (!(await users.ChangePasswordAsync(user, current, password)).Succeeded)
@@ -166,8 +186,8 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
         }
     }
 
-    private async Task<bool> EligibleAsync(RawnaqUser? user, CancellationToken cancellationToken) =>
+    private static bool Eligible(RawnaqUser? user) =>
         user is { IsActive: true, EmailConfirmed: true, SecurityStamp: not null } &&
-        (user.Kind == UserKind.Staff || await database.CanEnterMerchantAsync(user, clock.GetUtcNow().UtcDateTime, cancellationToken));
+        user.Kind is UserKind.Merchant or UserKind.Staff;
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(token)));
 }

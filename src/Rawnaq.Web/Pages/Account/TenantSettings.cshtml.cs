@@ -7,7 +7,7 @@ using Rawnaq.Application.Accounts;
 
 namespace Rawnaq.Web.Pages.Account;
 
-[Authorize(Policy = IdentityAccess.MerchantPolicy)]
+[Authorize(Policy = IdentityAccess.ActiveMerchantPolicy)]
 [EnableRateLimiting("AccountSettingsAttempts")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class TenantSettingsModel(IAccountSettings settings) : PageModel

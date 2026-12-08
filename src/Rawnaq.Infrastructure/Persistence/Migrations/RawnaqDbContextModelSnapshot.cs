@@ -255,6 +255,11 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int>("FailedVerifications")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("LastActiveAtUtc")
                         .HasColumnType("datetime(6)");
 
@@ -278,6 +283,26 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "CreatedAtUtc");
 
                     b.ToTable("AccountSessions", (string)null);
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.AttemptWindow", b =>
+                {
+                    b.Property<string>("Digest")
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Digest");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("IdentityAttemptWindows", (string)null);
                 });
 
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.EmailChangeRequest", b =>
@@ -429,6 +454,11 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
 
@@ -439,6 +469,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.ToTable("MerchantMemberships", null, t =>
                         {
                             t.HasCheckConstraint("CK_MerchantMembership_Role", "Role BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_MerchantMembership_Status", "Status IN (1, 2, 3)");
                         });
                 });
 
@@ -518,6 +550,13 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasDefaultValue("User");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -533,6 +572,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.HasIndex("AtUtc", "Id");
 
                     b.HasIndex("TargetId", "AtUtc");
+
+                    b.HasIndex("EntityType", "TargetId", "AtUtc");
 
                     b.ToTable("AuditLog", (string)null);
                 });

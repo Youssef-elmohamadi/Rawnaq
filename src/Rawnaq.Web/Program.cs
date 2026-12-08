@@ -1,13 +1,21 @@
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using System.Net;
+using System.Security.Claims;
+using System.Security.Cryptography.X509Certificates;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Rawnaq.Application.Accounts;
-using Rawnaq.Web.Accounts;
 using Rawnaq.Infrastructure;
+using Rawnaq.Web.Accounts;
 using Rawnaq.Web.Localization;
 
 var bootstrapRequested = args.Contains("--platform-bootstrap", StringComparer.Ordinal);
@@ -16,6 +24,7 @@ var builder = WebApplication.CreateBuilder(args.Where(argument => argument is no
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
+ConfigureDataProtection(builder.Services, builder.Configuration, builder.Environment);
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.AddScoped<UiText>();
 builder.Services.AddScoped<RegistrationSite>();
@@ -35,9 +44,28 @@ builder.Services.AddRazorPages(options =>
             };
             model.Filters.Add(new AuthorizeFilter(permission));
         });
+        options.Conventions.AddFolderApplicationModelConvention("/", model =>
+            model.Filters.Add(new AccountAccessGuardFilter()));
     })
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResources)));
+
+builder.Services.AddOptions<ForwardedHeadersOptions>()
+    .Configure<IConfiguration>((options, configuration) =>
+    {
+        var proxies = configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [];
+        var networks = configuration.GetSection("ReverseProxy:KnownNetworks").Get<string[]>() ?? [];
+        options.ForwardedHeaders = proxies.Length > 0 || networks.Length > 0
+            ? ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+            : ForwardedHeaders.None;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        options.ForwardLimit = 1;
+        foreach (var proxy in proxies)
+            options.KnownProxies.Add(IPAddress.Parse(proxy));
+        foreach (var network in networks)
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    });
 
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
@@ -49,6 +77,16 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         var culture = context.User.FindFirst(IdentityAccess.LocaleClaim)?.Value;
         return Task.FromResult(culture is "en" or "ar" ? new ProviderCultureResult(culture) : null);
     }));
+});
+
+var requiresHttpsCookies = !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing");
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.Name = requiresHttpsCookies ? "__Host-Rawnaq.Antiforgery" : "Rawnaq.Antiforgery";
+    options.Cookie.Path = "/";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = requiresHttpsCookies ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
 builder.Services.AddInfrastructure(provider =>
@@ -65,6 +103,11 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(IdentityAccess.MerchantPolicy, policy => policy
         .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
         .RequireAuthenticatedUser().RequireClaim(IdentityAccess.MerchantClaim, "true"));
+    options.AddPolicy(IdentityAccess.ActiveMerchantPolicy, policy => policy
+        .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
+        .RequireAuthenticatedUser()
+        .RequireClaim(IdentityAccess.MerchantClaim, "true")
+        .RequireClaim(IdentityAccess.ActiveMerchantClaim, "true"));
     options.AddPolicy("Platform.Deny", policy => policy.RequireAssertion(_ => false));
     foreach (var permission in PlatformAccess.Permissions)
         options.AddPolicy(permission.Code, policy => policy.RequireAuthenticatedUser()
@@ -73,38 +116,10 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddScoped<IAuthorizationHandler, PlatformPermissionHandler>();
 
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy(IdentityAccess.AccountAttemptPolicy, context => AccountAttempts(context));
-    options.AddPolicy(IdentityAccess.LoginAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context) : RateLimitPartition.GetNoLimiter("login-view"));
-    options.AddPolicy(IdentityAccess.PasswordAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context, "password:")
-        : RateLimitPartition.GetNoLimiter("password-view"));
-    options.AddPolicy(IdentityAccess.RegistrationAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context)
-        : RateLimitPartition.GetNoLimiter("registration-view"));
-    options.AddPolicy(PlatformAccess.AttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context, "platform-staff:")
-        : RateLimitPartition.GetNoLimiter("platform-staff-view"));
-    options.AddPolicy("MerchantTeamAttempts", context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context, "merchant-team:")
-        : RateLimitPartition.GetNoLimiter("merchant-team-view"));
-    options.AddPolicy("TwoFactorAttempts", context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context, "two-factor:")
-        : RateLimitPartition.GetNoLimiter("two-factor-view"));
-    options.AddPolicy("AccountSettingsAttempts", context => HttpMethods.IsPost(context.Request.Method)
-        ? AccountAttempts(context, "account-settings:")
-        : RateLimitPartition.GetNoLimiter("account-settings-view"));
-    options.OnRejected = async (context, token) =>
-    {
-        var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
-        await context.HttpContext.Response.WriteAsync(text["Identity.TooManyRequests"].Value, token);
-    };
-});
 
 var app = builder.Build();
+if (requiresHttpsCookies)
+    ValidateDataProtection(app.Services);
 
 if (bootstrapRequested || sealRequested)
 {
@@ -113,19 +128,57 @@ if (bootstrapRequested || sealRequested)
     return;
 }
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler("/Error");
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
+    app.UseHsts();
 app.Use(async (context, next) =>
 {
-    context.Response.Headers.ContentSecurityPolicy =
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; " +
+    var headers = context.Response.Headers;
+    headers.ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; " +
         "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = context.Request.Path.StartsWithSegments("/Account") ||
+        context.Request.Path.StartsWithSegments("/Admin") ? "no-referrer" : "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+    headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    headers["Cross-Origin-Resource-Policy"] = "same-origin";
     await next();
 });
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseRequestLocalization();
-app.UseRateLimiter();
+app.Use(async (context, next) =>
+{
+    var policy = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+    if (HttpMethods.IsPost(context.Request.Method) || policy == IdentityAccess.AccountAttemptPolicy)
+    {
+        var identity = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var authenticatedAccount = context.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(identity) &&
+            (context.Request.Path.StartsWithSegments("/Account") || context.Request.Path.StartsWithSegments("/Admin"));
+        if (policy is not null || authenticatedAccount)
+        {
+            var limit = context.RequestServices.GetRequiredService<ISharedAttemptLimit>();
+            var ip = context.Connection.RemoteIpAddress;
+            var source = (ip?.IsIPv4MappedToIPv6 == true ? ip.MapToIPv4() : ip)?.ToString() ?? "unknown";
+            var period = TimeSpan.FromMinutes(1);
+            var sourcePolicy = policy is IdentityAccess.LoginAttemptPolicy or IdentityAccess.RegistrationAttemptPolicy
+                ? IdentityAccess.AccountAttemptPolicy : policy;
+            if ((sourcePolicy is not null && !await limit.AllowAsync($"http-source:{sourcePolicy}:{source}", 20, period, context.RequestAborted)) ||
+                (authenticatedAccount && !await limit.AllowAsync($"http-identity:{identity}", 15, period, context.RequestAborted)))
+            {
+                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                var text = context.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
+                await context.Response.WriteAsync(text["Identity.TooManyRequests"].Value, context.RequestAborted);
+                return;
+            }
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
 app.MapRazorPages();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
@@ -136,8 +189,75 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.Run();
 
-static RateLimitPartition<string> AccountAttempts(HttpContext context, string prefix = "") =>
-    RateLimitPartition.GetFixedWindowLimiter(prefix + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) });
+static void ConfigureDataProtection(IServiceCollection services, IConfiguration configuration, IWebHostEnvironment environment)
+{
+    var dp = services.AddDataProtection();
+    var keysDirectory = configuration["DataProtection:KeysDirectory"];
+    var certPath = configuration["DataProtection:CertificatePath"];
+    var certPassword = configuration["DataProtection:CertificatePassword"];
+    var certThumbprint = configuration["DataProtection:CertificateThumbprint"];
+    var useDpapi = configuration.GetValue<bool>("DataProtection:ProtectWithDpapi");
+    var requiresHardenedKeys = !environment.IsDevelopment() && !environment.IsEnvironment("Testing");
+    if (requiresHardenedKeys)
+        dp.SetApplicationName("Rawnaq");
+
+    if (string.IsNullOrWhiteSpace(keysDirectory))
+    {
+        if (requiresHardenedKeys)
+            throw new InvalidOperationException("DataProtection:KeysDirectory must be configured outside Development and Testing.");
+        return;
+    }
+
+    var fullKeysPath = Path.GetFullPath(keysDirectory);
+    if (IsInsideDirectory(fullKeysPath, environment.ContentRootPath) ||
+        (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(fullKeysPath, environment.WebRootPath)))
+        throw new InvalidOperationException("DataProtection:KeysDirectory must reside outside the application content and web root.");
+
+    Directory.CreateDirectory(fullKeysPath);
+    dp.PersistKeysToFileSystem(new DirectoryInfo(fullKeysPath));
+
+    if (!string.IsNullOrWhiteSpace(certPath))
+    {
+        var cert = X509CertificateLoader.LoadPkcs12FromFile(certPath, certPassword);
+        if (!cert.HasPrivateKey)
+            throw new InvalidOperationException("The Data Protection certificate must have a private key.");
+        dp.ProtectKeysWithCertificate(cert);
+    }
+    else if (!string.IsNullOrWhiteSpace(certThumbprint))
+    {
+        dp.ProtectKeysWithCertificate(certThumbprint);
+    }
+    else if (useDpapi && !requiresHardenedKeys)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new InvalidOperationException("DataProtection:ProtectWithDpapi is supported on Windows hosts only.");
+        dp.ProtectKeysWithDpapi(protectToLocalMachine: true);
+    }
+    else if (requiresHardenedKeys)
+    {
+        throw new InvalidOperationException("Configure a shared Data Protection certificate via CertificatePath or CertificateThumbprint outside Development and Testing.");
+    }
+}
+
+static void ValidateDataProtection(IServiceProvider services)
+{
+    var repository = services.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlRepository
+        ?? throw new InvalidOperationException("Persistent Data Protection storage is required.");
+    XNamespace dataProtection = "http://schemas.asp.net/2015/03/dataProtection";
+    if (repository.GetAllElements().Any(element => element.Name == "key" &&
+        !element.Descendants(dataProtection + "encryptedSecret").Any()))
+        throw new InvalidOperationException("The Data Protection key ring contains unencrypted keys.");
+
+    var protector = services.GetRequiredService<IDataProtectionProvider>().CreateProtector("Rawnaq.StartupCheck");
+    _ = protector.Unprotect(protector.Protect("startup"));
+}
+
+static bool IsInsideDirectory(string candidate, string root)
+{
+    var normalizedRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    var normalizedCandidate = Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    return normalizedCandidate.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase) ||
+        normalizedCandidate.StartsWith(normalizedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+}
 
 public partial class Program;

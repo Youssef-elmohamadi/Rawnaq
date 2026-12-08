@@ -181,6 +181,7 @@ public sealed class IdentityFoundationTests
             await database.SaveChangesAsync(cancellation);
         }
         Assert.Equal(HttpStatusCode.Forbidden, await Status(suspended, $"/identity-test/tenant?id={firstId}"));
+        Assert.Equal(HttpStatusCode.OK, await Status(suspended, "/Account/Settings"));
 
         HttpClient OpenClient() => factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -202,7 +203,12 @@ public sealed class IdentityFoundationTests
     public async Task RateLimitRejectsAttemptsWithLocalizedGenericResponse()
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
-            host.ConfigureServices(services => services.AddTransient<IStartupFilter, TestIdentityEndpoints>()));
+        {
+            host.UseEnvironment("Testing");
+            host.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:Rawnaq"] = "" }));
+            host.ConfigureServices(services => services.AddTransient<IStartupFilter, TestIdentityEndpoints>());
+        });
         using var client = factory.CreateClient();
         var cancellation = TestContext.Current.CancellationToken;
 

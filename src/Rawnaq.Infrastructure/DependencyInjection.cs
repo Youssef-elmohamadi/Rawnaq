@@ -52,8 +52,11 @@ public static class DependencyInjection
 
         services.TryAddScoped<IRegistration, Registration>();
         services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
+        services.AddSingleton<IdentityAttemptThrottle>();
+        services.AddSingleton<ISharedAttemptLimit>(provider => provider.GetRequiredService<IdentityAttemptThrottle>());
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<TwoFactorProofs>();
+        services.AddScoped<SensitiveVerificationGate>();
         services.AddScoped<ITwoFactor, TwoFactorAccess>();
         services.AddScoped<IAccountSettings, AccountSettings>();
         services.AddScoped<AccountEmailDispatcher>();

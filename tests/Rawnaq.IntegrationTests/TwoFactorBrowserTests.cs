@@ -156,6 +156,21 @@ public sealed class TwoFactorBrowserTests
             await Expect(recovery.Locator("[data-mfa-code]")).ToHaveCountAsync(10);
             await EnterPasswordAsync(recovery);
             await VerifyAsync(recovery, SessionBrowserTests.NextAuthenticatorCode(newKey, newUsed));
+
+            await using var expiredChallengeSession = await browser.NewContextAsync(options);
+            var challenge = await expiredChallengeSession.NewPageAsync();
+            await EnterPasswordAsync(challenge);
+            var currentCodes = Enumerable.Range(-5, 11)
+                .Select(offset => SessionBrowserTests.AuthenticatorCode(newKey, offset)).ToHashSet();
+            var incorrectCode = Enumerable.Range(0, 100).Select(value => value.ToString("D6"))
+                .First(value => !currentCodes.Contains(value));
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                await Expect(challenge.Locator("#Code")).ToBeVisibleAsync();
+                await VerifyAsync(challenge, incorrectCode);
+            }
+            await Expect(challenge.Locator("#login-password")).ToBeVisibleAsync();
+
             await recovery.GotoAsync("/Account/TwoFactor");
             await recovery.Locator("input[name=password]").FillAsync(Password);
             await recovery.Locator("input[name=code]").FillAsync(SessionBrowserTests.NextAuthenticatorCode(newKey, newUsed));

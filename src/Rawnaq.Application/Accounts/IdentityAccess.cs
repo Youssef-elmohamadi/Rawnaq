@@ -12,5 +12,8 @@ public static class IdentityAccess
     public const string PasswordAttemptPolicy = "PasswordAttempt";
     public const string TenantClaim = "rawnaq:tenant";
     public const string MerchantClaim = "rawnaq:merchant";
+    public const string ActiveMerchantClaim = "rawnaq:merchant-active";
+    public const string ActiveMerchantPolicy = "ActiveMerchant";
+    public const string IdentityHoldClaim = "rawnaq:deletion-hold";
     public const string StaffMfaClaim = "rawnaq:staff-mfa";
 }

@@ -5,6 +5,7 @@ using Rawnaq.Application.Accounts;
 
 namespace Rawnaq.Web.Pages.Account;
 
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class LogoutModel(IAccountAccess access) : PageModel
 {
     public IActionResult OnGet() => StatusCode(StatusCodes.Status405MethodNotAllowed);

@@ -11,10 +11,14 @@ using Rawnaq.Infrastructure.Persistence;
 namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqUser> users,
-    IEmailService email, TimeProvider clock) : IRegistration
+    IEmailService email, TimeProvider clock, IdentityAttemptThrottle throttle) : IRegistration
 {
     public async Task RegisterAsync(MerchantRegistration request, Uri confirmationPage, CancellationToken cancellationToken)
     {
+        if (IdentityAttemptThrottle.HasControlCharacters(request.Name) ||
+            IdentityAttemptThrottle.HasControlCharacters(request.Email) ||
+            IdentityAttemptThrottle.HasControlCharacters(request.Password))
+            return;
         var address = request.Email.Trim();
         var account = new Account();
         var user = new RawnaqUser
@@ -59,7 +63,11 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
 
     public async Task ResendAsync(string address, Uri confirmationPage, CancellationToken cancellationToken)
     {
+        if (IdentityAttemptThrottle.HasControlCharacters(address))
+            return;
         var normalized = users.NormalizeEmail(address.Trim());
+        if (string.IsNullOrEmpty(normalized) || !await throttle.AllowAsync($"resend-email:{normalized}", 10, TimeSpan.FromMinutes(1), cancellationToken))
+            return;
         RawnaqUser? user;
         VerificationOutbox outbox;
         await using (var transaction = await database.Database.BeginTransactionAsync(cancellationToken))
@@ -69,7 +77,8 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
                 $"SELECT Id FROM AspNetUsers WHERE NormalizedEmail = {normalized} FOR UPDATE", cancellationToken);
             user = await database.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.NormalizedEmail == normalized
                 && candidate.Kind == UserKind.Merchant && candidate.IsActive && !candidate.EmailConfirmed
-                && database.MerchantMemberships.Any(membership => membership.UserId == candidate.Id && membership.IsActive &&
+                && database.MerchantMemberships.Any(membership => membership.UserId == candidate.Id &&
+                    membership.IsActive && membership.Status == MerchantMembershipStatus.Active &&
                     database.Accounts.Any(account => account.Id == membership.AccountId && account.IsActive)), cancellationToken);
             if (user is null)
                 return;
@@ -104,11 +113,18 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
             return false;
         }
 
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await database.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT Id FROM AspNetUsers WHERE Id = {userId} FOR UPDATE", cancellationToken);
         var user = await database.Users.SingleOrDefaultAsync(candidate => candidate.Id == userId &&
             candidate.Kind == UserKind.Merchant && candidate.IsActive && !candidate.EmailConfirmed &&
-            database.MerchantMemberships.Any(membership => membership.UserId == candidate.Id && membership.IsActive &&
+            database.MerchantMemberships.Any(membership => membership.UserId == candidate.Id &&
+                membership.IsActive && membership.Status == MerchantMembershipStatus.Active &&
                 database.Accounts.Any(account => account.Id == membership.AccountId && account.IsActive)), cancellationToken);
-        return user is not null && (await users.ConfirmEmailAsync(user, decoded)).Succeeded;
+        if (user is null || !(await users.ConfirmEmailAsync(user, decoded)).Succeeded)
+            return false;
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     private async Task DeliverAsync(RawnaqUser user, VerificationOutbox outbox, Uri page, CancellationToken cancellationToken)

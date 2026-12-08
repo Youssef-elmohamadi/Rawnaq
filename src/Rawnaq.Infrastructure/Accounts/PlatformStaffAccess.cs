@@ -11,7 +11,8 @@ using Rawnaq.Infrastructure.Persistence;
 namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<RawnaqUser> users,
-    ProtectedIdentityStore userStore, IHttpContextAccessor accessor, TimeProvider clock, IEmailService email, TwoFactorProofs proofs)
+    ProtectedIdentityStore userStore, IHttpContextAccessor accessor, TimeProvider clock, IEmailService email, TwoFactorProofs proofs,
+    SensitiveVerificationGate gate)
     : IPlatformStaffAccess, IPlatformBootstrap
 {
     private static readonly TimeSpan VerificationWindow = TimeSpan.FromMinutes(5);
@@ -33,30 +34,37 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
 
     public async Task<PlatformAccessResult> ReauthenticateAsync(string password, string code, CancellationToken cancellationToken)
     {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await LockGuardAsync(cancellationToken);
         var actor = await ReadActorAsync(cancellationToken);
         if (actor is null || !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
             return PlatformAccessResult.Forbidden;
-
-        var user = await users.FindByIdAsync(actor.Value.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (user is null || await users.IsLockedOutAsync(user) || password.Length > 1024 || !await users.CheckPasswordAsync(user, password))
-            return PlatformAccessResult.Invalid;
-
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        await LockGuardAsync(cancellationToken);
-        await proofs.LockUserAsync(user.Id, cancellationToken);
-        if (await ReadActorAsync(cancellationToken) is null ||
-            !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
+        await proofs.LockUserAsync(actor.Value.UserId, cancellationToken);
+        var user = await database.Users.SingleOrDefaultAsync(row => row.Id == actor.Value.UserId, cancellationToken);
+        if (user is null)
             return PlatformAccessResult.Forbidden;
-        if (!await proofs.ConsumeAuthenticatorAsync(user, code, cancellationToken))
+
+        var verification = await gate.VerifyAuthenticatedAsync(user, password, code, requireMfaWhenEnabled: true,
+            checkPassword: true, cancellationToken);
+        if (verification != VerificationStatus.Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            if (verification == VerificationStatus.SessionRevoked)
+            {
+                await gate.SignOutApplicationAsync();
+                return PlatformAccessResult.Forbidden;
+            }
             return PlatformAccessResult.Invalid;
+        }
+
         var sessionId = await CurrentSession(actor.Value).Select(session => (Guid?)session.Id).SingleOrDefaultAsync(cancellationToken);
         if (sessionId is null)
             return PlatformAccessResult.Forbidden;
-        var verification = await database.PlatformSessionVerifications.FindAsync([sessionId.Value], cancellationToken);
-        if (verification is null)
+        var verificationRow = await database.PlatformSessionVerifications.FindAsync([sessionId.Value], cancellationToken);
+        if (verificationRow is null)
             database.PlatformSessionVerifications.Add(new PlatformSessionVerification { SessionId = sessionId.Value, VerifiedAtUtc = Now });
         else
-            verification.VerifiedAtUtc = Now;
+            verificationRow.VerifiedAtUtc = Now;
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return PlatformAccessResult.Success;
@@ -136,7 +144,7 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
 
         return await database.AuditLog.AsNoTracking().OrderByDescending(entry => entry.AtUtc)
             .ThenByDescending(entry => entry.Id).Take(100).Select(entry => new PlatformAudit(entry.AtUtc,
-                entry.ActorId, entry.TargetId, entry.Action, entry.Before, entry.After, entry.Reason, entry.CorrelationId))
+                entry.ActorId, entry.EntityType, entry.TargetId, entry.Action, entry.Before, entry.After, entry.Reason, entry.CorrelationId))
             .ToListAsync(cancellationToken);
     }
 
@@ -370,8 +378,12 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
             return null;
         var actor = (userId, hash);
         var stamp = context.User.FindFirst(users.Options.ClaimsIdentity.SecurityStampClaimType)?.Value;
-        if (stamp is null || !await Staff.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive &&
-            user.EmailConfirmed && user.TwoFactorEnabled && user.SecurityStamp == stamp, cancellationToken) ||
+        var storedStamp = await Staff.AsNoTracking()
+            .Where(user => user.Id == userId && user.IsActive && user.EmailConfirmed && user.TwoFactorEnabled)
+            .Select(user => user.SecurityStamp)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (stamp is null || storedStamp is null || !string.Equals(storedStamp, stamp, StringComparison.Ordinal) ||
+            await database.IsIdentityDeletionHeldAsync(userId, Now, cancellationToken) ||
             !await CurrentSession(actor).AnyAsync(cancellationToken))
             return null;
         return actor;
@@ -398,8 +410,8 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
     private void AddAudit(long? actor, long target, string action, string? before, string? after, string reason) =>
         database.AuditLog.Add(new PlatformAuditRecord
         {
-            AtUtc = Now, ActorId = actor, TargetId = target, Action = action, Before = before, After = after,
-            Reason = reason, CorrelationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N")
+            AtUtc = Now, ActorId = actor, EntityType = "User", TargetId = target, Action = action, Before = before, After = after,
+            Reason = reason, CorrelationId = Activity.Current?.TraceId.ToString() ?? accessor.HttpContext?.TraceIdentifier ?? Guid.NewGuid().ToString("N")
         });
 
     private static string PermissionValue(string code, bool allowed) => $"{code}:{(allowed ? "allow" : "deny")}";

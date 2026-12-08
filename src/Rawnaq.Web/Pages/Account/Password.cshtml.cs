@@ -12,8 +12,8 @@ using Rawnaq.Web.Localization;
 namespace Rawnaq.Web.Pages.Account;
 
 [EnableRateLimiting(IdentityAccess.PasswordAttemptPolicy)]
-public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmission submissions, RegistrationSite site, IDataProtectionProvider protection,
-    UiText text) : PageModel
+public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmission submissions, IAccountSessions sessions,
+    RegistrationSite site, IDataProtectionProvider protection, UiText text) : PageModel
 {
     private const string CookieName = "Rawnaq.PasswordRecovery";
     private readonly ITimeLimitedDataProtector state = protection.CreateProtector("Rawnaq.PasswordRecovery.Pending.v1")
@@ -95,6 +95,9 @@ public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmissio
         }
         else
         {
+            if (Mode == "change" && result == PasswordOutcome.InvalidCurrent &&
+                !(await sessions.ListAsync(cancellationToken)).Any(item => item.IsCurrent))
+                return Challenge();
             Error(result == PasswordOutcome.InvalidCurrent ? nameof(Current) : nameof(NewPassword), result switch
             {
                 PasswordOutcome.InvalidCurrent => "Recovery.CurrentInvalid",
