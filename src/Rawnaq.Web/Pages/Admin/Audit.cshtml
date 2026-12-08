@@ -1,0 +1,25 @@
+@page
+@model Admin.AuditModel
+@{ Layout = "_AdministrationLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Platform.Audit"]</h1>
+    @if (Model.Entries.Count == 0)
+    {
+        <p>@Text["Platform.EmptyAudit"]</p>
+    }
+    @foreach (var entry in Model.Entries)
+    {
+        <article class="ui-card ui-stack">
+            <h2>@Text[$"Platform.Action.{entry.Action}"]</h2>
+            <p><time datetime="@entry.AtUtc.ToString("yyyy-MM-ddTHH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture)">@entry.AtUtc.ToString("g") UTC</time></p>
+            <dl>
+                <dt>@Text["Platform.Actor"]</dt><dd><bdi>@(entry.ActorId?.ToString() ?? Text["Platform.System"])</bdi></dd>
+                <dt>@Text["Platform.Target"]</dt><dd><bdi>@entry.TargetId</bdi></dd>
+                <dt>@Text["Platform.Reason"]</dt><dd>@Text[$"Platform.Reason.{entry.Reason}"]</dd>
+                <dt>@Text["Platform.Before"]</dt><dd><bdi>@entry.Before</bdi></dd>
+                <dt>@Text["Platform.After"]</dt><dd><bdi>@entry.After</bdi></dd>
+                <dt>@Text["Platform.Reference"]</dt><dd><bdi>@entry.CorrelationId</bdi></dd>
+            </dl>
+        </article>
+    }
+</section>

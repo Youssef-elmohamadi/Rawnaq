@@ -47,6 +47,7 @@ public sealed class RegistrationLiveBrowserTests
             Assert.DoesNotContain(recoveryMigration, await database.Database.GetAppliedMigrationsAsync(cancellation));
             await migrator.MigrateAsync(recoveryMigration, cancellation);
             Assert.Contains(recoveryMigration, await database.Database.GetAppliedMigrationsAsync(cancellation));
+            await migrator.MigrateAsync(cancellationToken: cancellation);
         }
 
         using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>

@@ -1,13 +1,16 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.Localization;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Web.Accounts;
 using Rawnaq.Infrastructure;
 using Rawnaq.Web.Localization;
 
-var builder = WebApplication.CreateBuilder(args);
+var bootstrapRequested = args.Contains("--platform-bootstrap", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--platform-bootstrap").ToArray());
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
@@ -19,6 +22,17 @@ builder.Services.AddRazorPages(options =>
         options.Conventions.AuthorizeFolder("/Admin", IdentityAccess.StaffMfaPolicy);
         options.Conventions.AllowAnonymousToPage("/Admin/Login");
         options.Conventions.AllowAnonymousToPage("/Admin/Challenge");
+        options.Conventions.AddFolderApplicationModelConvention("/Admin", model =>
+        {
+            var permission = model.ViewEnginePath switch
+            {
+                "/Admin/Index" => PlatformAccess.Home,
+                "/Admin/Staff" => PlatformAccess.ManageStaff,
+                "/Admin/Audit" => PlatformAccess.ReadAudit,
+                _ => "Platform.Deny"
+            };
+            model.Filters.Add(new AuthorizeFilter(permission));
+        });
     })
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResources)));
@@ -39,17 +53,26 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(IdentityAccess.StaffMfaPolicy, policy => policy
         .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
         .RequireAuthenticatedUser().RequireClaim(IdentityAccess.StaffMfaClaim, "true"));
+    options.AddPolicy("Platform.Deny", policy => policy.RequireAssertion(_ => false));
+    foreach (var permission in PlatformAccess.Permissions)
+        options.AddPolicy(permission.Code, policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(IdentityAccess.StaffMfaClaim, "true")
+            .AddRequirements(new PlatformPermissionRequirement(permission.Code)));
 });
+builder.Services.AddScoped<IAuthorizationHandler, PlatformPermissionHandler>();
 
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy(IdentityAccess.AccountAttemptPolicy, AccountAttempts);
+    options.AddPolicy(IdentityAccess.AccountAttemptPolicy, context => AccountAttempts(context));
     options.AddPolicy(IdentityAccess.LoginAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context) : RateLimitPartition.GetNoLimiter("login-view"));
     options.AddPolicy(IdentityAccess.RegistrationAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context)
         : RateLimitPartition.GetNoLimiter("registration-view"));
+    options.AddPolicy(PlatformAccess.AttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context, "platform-staff:")
+        : RateLimitPartition.GetNoLimiter("platform-staff-view"));
     options.OnRejected = async (context, token) =>
     {
         var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
@@ -58,6 +81,12 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+if (bootstrapRequested)
+{
+    Environment.ExitCode = await PlatformBootstrapCommand.RunAsync(app.Services, app.Configuration);
+    return;
+}
 
 app.UseExceptionHandler("/Error");
 app.UseRequestLocalization();
@@ -82,8 +111,8 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.Run();
 
-static RateLimitPartition<string> AccountAttempts(HttpContext context) =>
-    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+static RateLimitPartition<string> AccountAttempts(HttpContext context, string prefix = "") =>
+    RateLimitPartition.GetFixedWindowLimiter(prefix + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) });
 
 public partial class Program;

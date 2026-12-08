@@ -418,4 +418,73 @@
   <data name="Recovery.CurrentInvalid" xml:space="preserve"><value>The current password is incorrect.</value></data>
   <data name="Recovery.SamePassword" xml:space="preserve"><value>Choose a different password.</value></data>
   <data name="Development.Navigation" xml:space="preserve"><value>Development navigation</value></data>
+  <data name="Platform.Staff" xml:space="preserve"><value>Staff access</value></data>
+  <data name="Platform.Audit" xml:space="preserve"><value>Access audit log</value></data>
+  <data name="Platform.EmptyAudit" xml:space="preserve"><value>There are no audit records yet.</value></data>
+  <data name="Platform.Denied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Platform.Denied.Detail" xml:space="preserve"><value>You do not have permission to open this page.</value></data>
+  <data name="Platform.Verify" xml:space="preserve"><value>Verify again</value></data>
+  <data name="Platform.Password" xml:space="preserve"><value>Current password</value></data>
+  <data name="Platform.Code" xml:space="preserve"><value>Authenticator code</value></data>
+  <data name="Platform.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Platform.Suspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="Platform.Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="Platform.Permissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Platform.Select" xml:space="preserve"><value>Select an option</value></data>
+  <data name="Platform.Save" xml:space="preserve"><value>Save access change</value></data>
+  <data name="Platform.Next" xml:space="preserve"><value>Next employees</value></data>
+  <data name="Platform.Action" xml:space="preserve"><value>Action</value></data>
+  <data name="Platform.Value" xml:space="preserve"><value>Role or permission</value></data>
+  <data name="Platform.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Platform.SessionNotice" xml:space="preserve"><value>Saving this change signs the employee out of all current sessions.</value></data>
+  <data name="Platform.Success" xml:space="preserve"><value>The request was completed.</value></data>
+  <data name="Platform.Result.Invalid" xml:space="preserve"><value>Check the details and try again.</value></data>
+  <data name="Platform.Result.Reauthenticate" xml:space="preserve"><value>Verify your password and authenticator code again to continue.</value></data>
+  <data name="Platform.Result.LastSuperAdmin" xml:space="preserve"><value>Keep at least one eligible Super Admin with administrative access.</value></data>
+  <data name="Platform.Actor" xml:space="preserve"><value>Actor</value></data>
+  <data name="Platform.Target" xml:space="preserve"><value>Target employee</value></data>
+  <data name="Platform.Before" xml:space="preserve"><value>Previous value</value></data>
+  <data name="Platform.After" xml:space="preserve"><value>New value</value></data>
+  <data name="Platform.Reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="Platform.System" xml:space="preserve"><value>System</value></data>
+  <data name="Platform.Action.assign" xml:space="preserve"><value>Assign role</value></data>
+  <data name="Platform.Action.remove" xml:space="preserve"><value>Remove role</value></data>
+  <data name="Platform.Action.allow" xml:space="preserve"><value>Allow permission</value></data>
+  <data name="Platform.Action.deny" xml:space="preserve"><value>Deny permission</value></data>
+  <data name="Platform.Action.clear" xml:space="preserve"><value>Clear individual decision</value></data>
+  <data name="Platform.Action.suspend" xml:space="preserve"><value>Suspend access</value></data>
+  <data name="Platform.Action.reactivate" xml:space="preserve"><value>Reactivate access</value></data>
+  <data name="Platform.Action.bootstrap" xml:space="preserve"><value>Initialize first Super Admin</value></data>
+  <data name="Platform.Reason.RoleChange" xml:space="preserve"><value>Role responsibilities changed</value></data>
+  <data name="Platform.Reason.AccessReview" xml:space="preserve"><value>Access review</value></data>
+  <data name="Platform.Reason.Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Platform.Reason.Initialization" xml:space="preserve"><value>Initialization</value></data>
+  <data name="Platform.Role.Super Admin" xml:space="preserve"><value>Super Admin</value></data>
+  <data name="Platform.Role.Finance" xml:space="preserve"><value>Finance</value></data>
+  <data name="Platform.Role.Support" xml:space="preserve"><value>Support</value></data>
+  <data name="Platform.Role.Content Manager" xml:space="preserve"><value>Content Manager</value></data>
+  <data name="Platform.Role.Operations" xml:space="preserve"><value>Operations</value></data>
+  <data name="Platform.Home" xml:space="preserve"><value>Open administration</value></data>
+  <data name="Platform.Staff.Manage" xml:space="preserve"><value>Manage staff access</value></data>
+  <data name="Platform.Audit.Read" xml:space="preserve"><value>Read access audit</value></data>
+  <data name="Platform.Credits.Adjust" xml:space="preserve"><value>Adjust credits</value></data>
+  <data name="Platform.Settings.Manage" xml:space="preserve"><value>Manage platform settings</value></data>
+  <data name="Platform.Payments.Evidence.Read" xml:space="preserve"><value>Read payment evidence</value></data>
+  <data name="Platform.Payments.Approve" xml:space="preserve"><value>Approve payments</value></data>
+  <data name="Platform.Credits.Read" xml:space="preserve"><value>Read credit ledger</value></data>
+  <data name="Platform.Packages.Read" xml:space="preserve"><value>View packages</value></data>
+  <data name="Platform.Packages.Write" xml:space="preserve"><value>Edit packages</value></data>
+  <data name="Platform.Coupons.Read" xml:space="preserve"><value>View coupons</value></data>
+  <data name="Platform.Coupons.Write" xml:space="preserve"><value>Edit coupons</value></data>
+  <data name="Platform.Finance.Reports.Read" xml:space="preserve"><value>Read financial reports</value></data>
+  <data name="Platform.Finance.Reports.Export" xml:space="preserve"><value>Export financial reports</value></data>
+  <data name="Platform.Support.Assigned.Read" xml:space="preserve"><value>Read assigned cases</value></data>
+  <data name="Platform.Support.Assigned.Write" xml:space="preserve"><value>Update assigned cases</value></data>
+  <data name="Platform.Support.CaseAsset.Read" xml:space="preserve"><value>View case-linked assets</value></data>
+  <data name="Platform.Content.Read" xml:space="preserve"><value>Read managed content</value></data>
+  <data name="Platform.Content.Write" xml:space="preserve"><value>Edit content</value></data>
+  <data name="Platform.Content.Publish" xml:space="preserve"><value>Publish content</value></data>
+  <data name="Platform.Jobs.Read" xml:space="preserve"><value>View jobs</value></data>
+  <data name="Platform.Jobs.Retry" xml:space="preserve"><value>Retry jobs</value></data>
+  <data name="Platform.Providers.Health.Read" xml:space="preserve"><value>View provider health</value></data>
 </root>

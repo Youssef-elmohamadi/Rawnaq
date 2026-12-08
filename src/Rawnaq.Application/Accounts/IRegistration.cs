@@ -11,7 +11,7 @@ public interface IRegistration
 }
 
 public sealed record VerificationEmail(string Address, string Locale, Uri? ConfirmationLink,
-    AccountEmailKind Kind = AccountEmailKind.Verification);
+    AccountEmailKind Kind = AccountEmailKind.Verification, string? VerificationCode = null);
 
 public interface IEmailService
 {

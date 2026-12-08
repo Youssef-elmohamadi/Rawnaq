@@ -216,6 +216,125 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.ToTable("AccountSessions", (string)null);
                 });
 
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformAccessGuard", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Initialized")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PlatformAccessGuards");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformAuditRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long?>("ActorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("After")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Before")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<long>("TargetId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "AtUtc");
+
+                    b.HasIndex("AtUtc", "Id");
+
+                    b.HasIndex("TargetId", "AtUtc");
+
+                    b.ToTable("AuditLog", (string)null);
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformPermissionRecord", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("PlatformPermissions");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformRolePermission", b =>
+                {
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Code")
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("RoleId", "Code");
+
+                    b.HasIndex("Code");
+
+                    b.ToTable("PlatformRolePermissions");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformSessionVerification", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("VerifiedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("SessionId");
+
+                    b.ToTable("PlatformSessionVerifications");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformUserPermission", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Code")
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<bool>("Allowed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("UserId", "Code");
+
+                    b.HasIndex("Code");
+
+                    b.ToTable("PlatformUserPermissions");
+                });
+
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RawnaqUser", b =>
                 {
                     b.Property<long>("Id")
@@ -453,6 +572,45 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.AccountSession", b =>
                 {
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.RawnaqUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformRolePermission", b =>
+                {
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.PlatformPermissionRecord", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<long>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformSessionVerification", b =>
+                {
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.AccountSession", null)
+                        .WithOne()
+                        .HasForeignKey("Rawnaq.Infrastructure.Accounts.PlatformSessionVerification", "SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformUserPermission", b =>
+                {
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.PlatformPermissionRecord", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Rawnaq.Infrastructure.Accounts.RawnaqUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")

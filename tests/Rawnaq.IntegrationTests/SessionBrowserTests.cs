@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using Rawnaq.Application.Accounts;
 using Rawnaq.Domain.Accounts;
 using Rawnaq.Infrastructure.Accounts;
 using Rawnaq.Infrastructure.Persistence;
@@ -114,6 +115,7 @@ public sealed class SessionBrowserTests
             var staff = await CreateUserAsync(UserKind.Staff);
             Assert.True((await users.ResetAuthenticatorKeyAsync(staff)).Succeeded);
             Assert.True((await users.SetTwoFactorEnabledAsync(staff, true)).Succeeded);
+            Assert.True((await users.AddToRoleAsync(staff, PlatformAccess.Support)).Succeeded);
             var staffKey = await users.GetAuthenticatorKeyAsync(staff);
             Assert.False(string.IsNullOrEmpty(staffKey));
             var staffWithoutMfa = await CreateUserAsync(UserKind.Staff);
@@ -381,7 +383,7 @@ public sealed class SessionBrowserTests
         });
     }
 
-    private static string AuthenticatorCode(string secret)
+    internal static string AuthenticatorCode(string secret)
     {
         const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
         var key = new List<byte>();

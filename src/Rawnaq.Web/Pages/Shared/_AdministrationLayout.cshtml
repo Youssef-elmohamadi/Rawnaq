@@ -1,7 +1,18 @@
+@using Rawnaq.Application.Accounts
+@using Microsoft.AspNetCore.Authorization
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 @{ Layout = "_Layout"; }
 <div class="ui-shell" data-layout="administration">
     <aside class="ui-sidebar" aria-label="@Text["Ui.Navigation"]">
         <partial name="_ShellNavigation" model='Text["Ui.Administration"]' />
+        @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ManageStaff)).Succeeded)
+        {
+            <a asp-page="/Admin/Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Platform.Staff"]</a>
+        }
+        @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ReadAudit)).Succeeded)
+        {
+            <a asp-page="/Admin/Audit" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Platform.Audit"]</a>
+        }
     </aside>
     <div class="ui-stack">
         @RenderBody()

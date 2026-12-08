@@ -15,6 +15,12 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     internal DbSet<VerificationOutbox> VerificationOutbox => Set<VerificationOutbox>();
     internal DbSet<AccountSession> AccountSessions => Set<AccountSession>();
     internal DbSet<RecoveryRequest> RecoveryRequests => Set<RecoveryRequest>();
+    internal DbSet<PlatformPermissionRecord> PlatformPermissions => Set<PlatformPermissionRecord>();
+    internal DbSet<PlatformRolePermission> PlatformRolePermissions => Set<PlatformRolePermission>();
+    internal DbSet<PlatformUserPermission> PlatformUserPermissions => Set<PlatformUserPermission>();
+    internal DbSet<PlatformAccessGuard> PlatformAccessGuards => Set<PlatformAccessGuard>();
+    internal DbSet<PlatformSessionVerification> PlatformSessionVerifications => Set<PlatformSessionVerification>();
+    internal DbSet<PlatformAuditRecord> AuditLog => Set<PlatformAuditRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -99,6 +105,44 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         {
             token.Property(value => value.LoginProvider).HasMaxLength(128);
             token.Property(value => value.Name).HasMaxLength(128);
+        });
+
+        builder.Entity<PlatformPermissionRecord>(permission =>
+        {
+            permission.HasKey(value => value.Code);
+            permission.Property(value => value.Code).HasMaxLength(100);
+        });
+        builder.Entity<PlatformRolePermission>(permission =>
+        {
+            permission.HasKey(value => new { value.RoleId, value.Code });
+            permission.HasOne<IdentityRole<long>>().WithMany().HasForeignKey(value => value.RoleId);
+            permission.HasOne<PlatformPermissionRecord>().WithMany().HasForeignKey(value => value.Code);
+        });
+        builder.Entity<PlatformUserPermission>(permission =>
+        {
+            permission.HasKey(value => new { value.UserId, value.Code });
+            permission.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
+            permission.HasOne<PlatformPermissionRecord>().WithMany().HasForeignKey(value => value.Code);
+        });
+        builder.Entity<PlatformAccessGuard>(guard => guard.Property(value => value.Id).ValueGeneratedNever());
+        builder.Entity<PlatformSessionVerification>(verification =>
+        {
+            verification.HasKey(value => value.SessionId);
+            verification.Property(value => value.VerifiedAtUtc).HasColumnType("datetime(6)");
+            verification.HasOne<AccountSession>().WithOne().HasForeignKey<PlatformSessionVerification>(value => value.SessionId);
+        });
+        builder.Entity<PlatformAuditRecord>(audit =>
+        {
+            audit.ToTable("AuditLog");
+            audit.Property(value => value.AtUtc).HasColumnType("datetime(6)");
+            audit.Property(value => value.Action).HasMaxLength(32);
+            audit.Property(value => value.Before).HasMaxLength(120);
+            audit.Property(value => value.After).HasMaxLength(120);
+            audit.Property(value => value.Reason).HasMaxLength(200);
+            audit.Property(value => value.CorrelationId).HasMaxLength(64);
+            audit.HasIndex(value => new { value.ActorId, value.AtUtc });
+            audit.HasIndex(value => new { value.TargetId, value.AtUtc });
+            audit.HasIndex(value => new { value.AtUtc, value.Id });
         });
     }
 }

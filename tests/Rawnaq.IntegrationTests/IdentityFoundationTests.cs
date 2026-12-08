@@ -214,7 +214,7 @@ public sealed class IdentityFoundationTests
     {
         var connection = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable(variable));
         if (connection.Database != "rawnaq_identity_test" || connection.Server != "127.0.0.1" ||
-            connection.Port != 3307 || string.IsNullOrEmpty(connection.UserID) ||
+            connection.Port != RegistrationDatabaseTests.IsolatedPort || string.IsNullOrEmpty(connection.UserID) ||
             connection.UserID.Equals("root", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("An isolated rawnaq_identity_test connection on loopback is required.");
 

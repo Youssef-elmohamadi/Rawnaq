@@ -20,6 +20,22 @@ Rawnaq (رونق), marketed as «منتجاتك برونق جديد», is a self
 ### FR-01 — Public website and accounts
 - Landing page explains workflow, supported platforms, benefits and pricing.
 - Merchants can register, sign in, sign out and recover access.
+- MVP includes merchant team management. One merchant identity may belong to multiple accounts through account-scoped memberships. One protected Owner controls each account. The other team roles are Manager, Editor, Reviewer and Viewer. Platform staff permissions and merchant team memberships are separate.
+- Team invitations are addressed to a verified email, expire after 48 hours, can be cancelled, and invalidate the prior link on resend. Acceptance adds a membership without another account wallet or trial entitlement. Role changes and removals revoke the affected member's sessions. Record the member who performed a team or business action.
+- Purchase and consumption permissions are independent. Only the Owner may request account deletion when that workflow ships. Ownership transfer is deferred. Support future plan-based team size limits once approved, without a commercial limit or price at this stage.
+
+| Merchant team action | Owner | Manager | Editor | Reviewer | Viewer |
+|---|---|---|---|---|---|
+| View account projects, products and results | Yes | Yes | Yes | Yes | Yes |
+| Create or edit projects, imports and products | Yes | Yes | Yes | No | No |
+| Review and approve results | Yes | Yes | No | Yes | No |
+| Prepare and download eligible exports | Yes | Yes | No | No | No |
+| View team and invitations | Yes | Yes | No | No | No |
+| Manage invitations and team roles | Non-Owner roles | Editor, Reviewer and Viewer only | No | No | No |
+| View balance and usage | Yes | Yes | No | No | No |
+| Confirm credit consumption | Yes | Yes | Explicit grant | No | No |
+| Request a credit purchase | Yes | Explicit grant | No | No | No |
+| Delegate credit permissions and read team audit | Yes | No | No | No | No |
 - Arabic RTL and English LTR interface is required.
 
 ### FR-02 — Projects and brand profiles

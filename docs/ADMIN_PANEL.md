@@ -17,6 +17,8 @@ Default deny; enforce policies server-side on every page, handler, API, download
 
 Use granular read/write/approve/export permissions; sensitive grants require reauthentication and audit. No routine access to merchant assets; support access must be case-linked, limited and logged. No impersonation in MVP.
 
+Platform staff roles remain independent from merchant team roles. A staff session requires MFA. Individual denial takes precedence. Platform staff access changes require password and MFA reauthentication in the same session within five minutes, revoke the affected employee's sessions, and are audited with the actor, target, reason and redacted changes. Staff management posts have a source rate limit separate from sign-in. Only Super Admin manages staff permissions. The first Super Admin is explicitly initialized with a verified staff identity and a proven authenticator.
+
 ## 3. Overview and reports
 Date range, timezone, currency and status filters. Show active customers, registrations, stores, jobs, success/failure rates, queue age, exports, ticket backlog, verified receipts, refunds, credits granted/consumed/reserved and provider usage/cost. Separate actual cash receipts from credit consumption and estimated provider costs; never label their difference as audited profit. Show missing cost data explicitly. Authorized CSV exports with formula-injection protection and audit. No cross-currency totals without explicit conversion methodology.
 

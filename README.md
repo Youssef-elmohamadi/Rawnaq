@@ -60,6 +60,8 @@ Restore the pinned local tooling with `dotnet tool restore`. The web host never 
 
 Set RAWNAQ_IDENTITY_MIGRATION_MYSQL and RAWNAQ_IDENTITY_TEST_MYSQL only in the verification process for an isolated rawnaq_identity_test database on 127.0.0.1:3307. The database integration test applies, rolls back and reapplies InitialIdentity. Use a disposable database because the rollback removes its Identity tables. Keep all three connection settings outside the repository. Registration, sign-in and MFA enrollment screens are outside this foundation.
 
+For a second disposable MySQL instance, explicitly set `RAWNAQ_IDENTITY_TEST_PORT` to its private-range port (49152–65535). The integration test guard still requires loopback, the exact `rawnaq_identity_test` database, and dedicated credentials.
+
 ## Registration and email verification
 
 The registration routes are /Account/Register, /Account/CheckEmail, /Account/Resend and /Account/Confirm. Testing can use demonstrative legal documents at /Account/TestLegal. Outside Testing, configure approved HTTPS document links and their version identifiers in Registration:TermsUrl, Registration:TermsVersion, Registration:PrivacyUrl and Registration:PrivacyVersion, plus the trusted HTTPS Registration:PublicOrigin. Production registration stays unavailable until an approved email implementation is configured.
@@ -75,6 +77,14 @@ Merchant sign-in is at `/Account/Login`, staff sign-in at `/Admin/Login`, and se
 The live session integration test executes the `ServerAccountSessions` migration cycle on `rawnaq_identity_test` using the separately scoped credentials documented above. Set `RAWNAQ_SESSION_SCREENSHOTS` to a local output directory for Playwright screenshots. Migrations run explicitly. Provision protected persistent Data Protection keys before production release.
 
 Password recovery starts at `/Account/Password/forgot`. The emailed link opens `/Account/Password/reset`, and authenticated users can change their password at `/Account/Password/change`. The development sender uses the same local mailbox as email verification. Set `RAWNAQ_RECOVERY_SCREENSHOTS` to capture recovery screenshots in the Playwright integration run.
+
+## Platform staff access
+
+Staff with the required policies can use `/Admin/Staff` and `/Admin/Audit`. A staff access change requires password and authenticator verification on the current session within five minutes. It revokes the affected employee's sessions and appends an audit event.
+
+After the approved database has the `RolesPermissionsAndAudit` migration, initialize the first Super Admin from a private interactive terminal with `dotnet run --project src/Rawnaq.Web --no-launch-profile -- --platform-bootstrap`. Configure its restricted connection outside Git and confirm the database name at the prompt. Use a verified, MFA-enrolled staff identity or the interactive new-identity option with a configured mail provider and an authenticator. The default local mail sender is available only in Development and Testing. Production preparation requires an approved email provider or an already verified and MFA-enrolled staff identity. Never pass credentials as command arguments or redirect the bootstrap console.
+
+For local provisioning with the development mailbox, set `ASPNETCORE_ENVIRONMENT` to `Development` in the terminal before running the command and confirm `rawnaq_dev` at the prompt. For a new identity, retrieve the email proof from the private local mailbox, enroll the authenticator with the key shown in the interactive terminal, and enter its current code. Starting the web host by itself does not run the command.
 
 For Visual Studio, stop the running debug instance, select Rawnaq.Web as startup project, and rebuild before launching the Rawnaq.Web profile. Check the active port from the launch output and verify `/health/ready`. For local account testing, configure the development connection using User Secrets and provide the approved registration document URLs, versions, and trusted HTTPS public origin. Register at `/Account/Register`, open the confirmation from the local mailbox, then use `/Account/Login` or `/Account/Password/forgot`. Recovery submissions are encrypted and queued outside the web root at `LocalApplicationData/Rawnaq/RecoveryQueue`. Keep the development runtime account separate from the account used for schema updates.
 

@@ -11,7 +11,7 @@ internal sealed class RawnaqClaimsPrincipalFactory(
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(RawnaqUser user)
     {
         var identity = await base.GenerateClaimsAsync(user);
-        foreach (var claim in identity.FindAll("amr").ToArray())
+        foreach (var claim in identity.FindAll("amr").Concat(identity.FindAll(identity.RoleClaimType)).ToArray())
             identity.RemoveClaim(claim);
 
         return identity;

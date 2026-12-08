@@ -1,0 +1,8 @@
+@page
+@{
+    Response.StatusCode = StatusCodes.Status403Forbidden;
+}
+<section class="ui-card ui-stack">
+    <h1>@Text["Platform.Denied"]</h1>
+    <p>@Text["Platform.Denied.Detail"]</p>
+</section>

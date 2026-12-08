@@ -18,6 +18,12 @@ public sealed class RegistrationDatabaseTests
 {
     internal const string MigrationVariable = "RAWNAQ_IDENTITY_MIGRATION_MYSQL";
     internal const string RuntimeVariable = "RAWNAQ_IDENTITY_TEST_MYSQL";
+    internal static uint IsolatedPort => Environment.GetEnvironmentVariable("RAWNAQ_IDENTITY_TEST_PORT") switch
+    {
+        null or "" or "3307" => 3307,
+        { } value when uint.TryParse(value, out var port) && port is >= 49152 and <= 65535 => port,
+        _ => throw new InvalidOperationException("An alternate isolated test port must be in the private port range.")
+    };
     private static readonly Uri ConfirmPage = new("https://localhost/Account/Confirm");
 
     public static bool HasIsolatedConnections =>
@@ -125,7 +131,7 @@ public sealed class RegistrationDatabaseTests
     internal static MySqlConnectionStringBuilder ReadConnection(string variable)
     {
         var target = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable(variable));
-        if (target.Server != "127.0.0.1" || target.Port != 3307 || target.Database != "rawnaq_identity_test" ||
+        if (target.Server != "127.0.0.1" || target.Port != IsolatedPort || target.Database != "rawnaq_identity_test" ||
             string.IsNullOrWhiteSpace(target.UserID) || target.UserID.Equals("root", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Only rawnaq_identity_test with dedicated credentials is permitted.");
         return target;

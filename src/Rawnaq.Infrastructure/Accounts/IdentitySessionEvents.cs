@@ -33,6 +33,13 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
         return base.RedirectToLogin(context);
     }
 
+    public override Task RedirectToAccessDenied(RedirectContext<CookieAuthenticationOptions> context)
+    {
+        context.Response.Redirect(QueryHelpers.AddQueryString(context.Request.PathBase + "/AccessDenied",
+            "culture", CultureInfo.CurrentUICulture.Name));
+        return Task.CompletedTask;
+    }
+
     public override async Task SigningIn(CookieSigningInContext context)
     {
         if (!long.TryParse(users.GetUserId(context.Principal!), out var userId))

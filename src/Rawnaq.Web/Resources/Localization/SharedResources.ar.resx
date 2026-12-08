@@ -418,4 +418,73 @@
   <data name="Recovery.CurrentInvalid" xml:space="preserve"><value>كلمة المرور الحالية غير صحيحة.</value></data>
   <data name="Recovery.SamePassword" xml:space="preserve"><value>اختر كلمة مرور مختلفة.</value></data>
   <data name="Development.Navigation" xml:space="preserve"><value>صفحات بيئة التطوير</value></data>
+  <data name="Platform.Staff" xml:space="preserve"><value>صلاحيات الموظفين</value></data>
+  <data name="Platform.Audit" xml:space="preserve"><value>سجل تدقيق الوصول</value></data>
+  <data name="Platform.EmptyAudit" xml:space="preserve"><value>لا توجد سجلات تدقيق بعد.</value></data>
+  <data name="Platform.Denied" xml:space="preserve"><value>تم رفض الوصول</value></data>
+  <data name="Platform.Denied.Detail" xml:space="preserve"><value>ليس لديك صلاحية فتح هذه الصفحة.</value></data>
+  <data name="Platform.Verify" xml:space="preserve"><value>أعد التحقق</value></data>
+  <data name="Platform.Password" xml:space="preserve"><value>كلمة المرور الحالية</value></data>
+  <data name="Platform.Code" xml:space="preserve"><value>رمز تطبيق المصادقة</value></data>
+  <data name="Platform.Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Platform.Suspended" xml:space="preserve"><value>موقوف</value></data>
+  <data name="Platform.Roles" xml:space="preserve"><value>الأدوار</value></data>
+  <data name="Platform.Permissions" xml:space="preserve"><value>الصلاحيات</value></data>
+  <data name="Platform.Select" xml:space="preserve"><value>اختر خيارًا</value></data>
+  <data name="Platform.Save" xml:space="preserve"><value>احفظ تغيير الوصول</value></data>
+  <data name="Platform.Next" xml:space="preserve"><value>الموظفون التاليون</value></data>
+  <data name="Platform.Action" xml:space="preserve"><value>الإجراء</value></data>
+  <data name="Platform.Value" xml:space="preserve"><value>الدور أو الصلاحية</value></data>
+  <data name="Platform.Reason" xml:space="preserve"><value>السبب</value></data>
+  <data name="Platform.SessionNotice" xml:space="preserve"><value>يؤدي حفظ التغيير إلى تسجيل خروج الموظف من جميع جلساته الحالية.</value></data>
+  <data name="Platform.Success" xml:space="preserve"><value>اكتمل الطلب.</value></data>
+  <data name="Platform.Result.Invalid" xml:space="preserve"><value>راجع البيانات وحاول مرة أخرى.</value></data>
+  <data name="Platform.Result.Reauthenticate" xml:space="preserve"><value>أعد التحقق بكلمة المرور ورمز المصادقة للمتابعة.</value></data>
+  <data name="Platform.Result.LastSuperAdmin" xml:space="preserve"><value>أبقِ على مشرف أعلى مؤهل واحد على الأقل لديه وصول إداري.</value></data>
+  <data name="Platform.Actor" xml:space="preserve"><value>المنفّذ</value></data>
+  <data name="Platform.Target" xml:space="preserve"><value>الموظف المعني</value></data>
+  <data name="Platform.Before" xml:space="preserve"><value>القيمة السابقة</value></data>
+  <data name="Platform.After" xml:space="preserve"><value>القيمة الجديدة</value></data>
+  <data name="Platform.Reference" xml:space="preserve"><value>المرجع</value></data>
+  <data name="Platform.System" xml:space="preserve"><value>النظام</value></data>
+  <data name="Platform.Action.assign" xml:space="preserve"><value>تعيين دور</value></data>
+  <data name="Platform.Action.remove" xml:space="preserve"><value>إزالة دور</value></data>
+  <data name="Platform.Action.allow" xml:space="preserve"><value>السماح بصلاحية</value></data>
+  <data name="Platform.Action.deny" xml:space="preserve"><value>منع صلاحية</value></data>
+  <data name="Platform.Action.clear" xml:space="preserve"><value>مسح القرار الفردي</value></data>
+  <data name="Platform.Action.suspend" xml:space="preserve"><value>إيقاف الوصول</value></data>
+  <data name="Platform.Action.reactivate" xml:space="preserve"><value>إعادة تفعيل الوصول</value></data>
+  <data name="Platform.Action.bootstrap" xml:space="preserve"><value>تهيئة أول مشرف أعلى</value></data>
+  <data name="Platform.Reason.RoleChange" xml:space="preserve"><value>تغيرت مسؤوليات الدور</value></data>
+  <data name="Platform.Reason.AccessReview" xml:space="preserve"><value>مراجعة الوصول</value></data>
+  <data name="Platform.Reason.Security" xml:space="preserve"><value>الأمان</value></data>
+  <data name="Platform.Reason.Initialization" xml:space="preserve"><value>التهيئة</value></data>
+  <data name="Platform.Role.Super Admin" xml:space="preserve"><value>المشرف الأعلى</value></data>
+  <data name="Platform.Role.Finance" xml:space="preserve"><value>المالية</value></data>
+  <data name="Platform.Role.Support" xml:space="preserve"><value>الدعم</value></data>
+  <data name="Platform.Role.Content Manager" xml:space="preserve"><value>مدير المحتوى</value></data>
+  <data name="Platform.Role.Operations" xml:space="preserve"><value>العمليات</value></data>
+  <data name="Platform.Home" xml:space="preserve"><value>فتح لوحة الإدارة</value></data>
+  <data name="Platform.Staff.Manage" xml:space="preserve"><value>إدارة وصول الموظفين</value></data>
+  <data name="Platform.Audit.Read" xml:space="preserve"><value>قراءة سجل تدقيق الوصول</value></data>
+  <data name="Platform.Credits.Adjust" xml:space="preserve"><value>تسوية الأرصدة</value></data>
+  <data name="Platform.Settings.Manage" xml:space="preserve"><value>إدارة إعدادات المنصة</value></data>
+  <data name="Platform.Payments.Evidence.Read" xml:space="preserve"><value>عرض إثبات الدفع</value></data>
+  <data name="Platform.Payments.Approve" xml:space="preserve"><value>اعتماد المدفوعات</value></data>
+  <data name="Platform.Credits.Read" xml:space="preserve"><value>عرض سجل الأرصدة</value></data>
+  <data name="Platform.Packages.Read" xml:space="preserve"><value>عرض الباقات</value></data>
+  <data name="Platform.Packages.Write" xml:space="preserve"><value>تعديل الباقات</value></data>
+  <data name="Platform.Coupons.Read" xml:space="preserve"><value>عرض القسائم</value></data>
+  <data name="Platform.Coupons.Write" xml:space="preserve"><value>تعديل القسائم</value></data>
+  <data name="Platform.Finance.Reports.Read" xml:space="preserve"><value>عرض التقارير المالية</value></data>
+  <data name="Platform.Finance.Reports.Export" xml:space="preserve"><value>تصدير التقارير المالية</value></data>
+  <data name="Platform.Support.Assigned.Read" xml:space="preserve"><value>عرض الحالات المسندة</value></data>
+  <data name="Platform.Support.Assigned.Write" xml:space="preserve"><value>تحديث الحالات المسندة</value></data>
+  <data name="Platform.Support.CaseAsset.Read" xml:space="preserve"><value>عرض الأصول المرتبطة بالحالة</value></data>
+  <data name="Platform.Content.Read" xml:space="preserve"><value>عرض المحتوى الإداري</value></data>
+  <data name="Platform.Content.Write" xml:space="preserve"><value>تعديل المحتوى</value></data>
+  <data name="Platform.Content.Publish" xml:space="preserve"><value>نشر المحتوى</value></data>
+  <data name="Platform.Jobs.Read" xml:space="preserve"><value>عرض المهام</value></data>
+  <data name="Platform.Jobs.Retry" xml:space="preserve"><value>إعادة محاولة المهام</value></data>
+  <data name="Platform.Providers.Health.Read" xml:space="preserve"><value>عرض حالة المزوّدين</value></data>
 </root>

@@ -31,6 +31,11 @@ internal sealed class LocalVerificationEmail(IHostEnvironment environment) : IEm
                 subject = arabic ? "تنبيه أمني من رونق" : "Rawnaq security notice";
                 body = arabic ? "تم تغيير كلمة مرور حسابك." : "Your account password has changed.";
             }
+            if (message.Kind == AccountEmailKind.PlatformBootstrap)
+            {
+                subject = "Confirm your Rawnaq platform account";
+                body = $"Your five-minute confirmation code is {message.VerificationCode}.";
+            }
             await File.WriteAllTextAsync(Path.Combine(directory, $"{Guid.NewGuid():N}.txt"),
                 $"{message.Address}\n{subject}\n{body}\n{message.ConfirmationLink?.AbsoluteUri}", cancellationToken);
             return true;

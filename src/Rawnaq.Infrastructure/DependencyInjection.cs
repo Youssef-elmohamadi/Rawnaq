@@ -51,6 +51,9 @@ public static class DependencyInjection
         services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<IAccountSessions, AccountSessions>();
+        services.AddScoped<PlatformStaffAccess>();
+        services.AddScoped<IPlatformStaffAccess>(provider => provider.GetRequiredService<PlatformStaffAccess>());
+        services.AddScoped<IPlatformBootstrap>(provider => provider.GetRequiredService<PlatformStaffAccess>());
         services.AddScoped<PasswordRecovery>();
         services.AddScoped<IPasswordRecovery>(provider => provider.GetRequiredService<PasswordRecovery>());
         services.AddSingleton<RecoverySpool>();
@@ -83,6 +86,7 @@ public static class DependencyInjection
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = false;
             options.LoginPath = "/Account/Login";
+            options.AccessDeniedPath = "/AccessDenied";
             options.EventsType = typeof(IdentitySessionEvents);
         });
 

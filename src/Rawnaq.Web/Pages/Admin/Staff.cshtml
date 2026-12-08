@@ -1,0 +1,94 @@
+@page
+@model Admin.StaffModel
+@using Rawnaq.Application.Accounts
+@{ Layout = "_AdministrationLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Platform.Staff"]</h1>
+    @if (Model.StaffNotice is { } feedback)
+    {
+        <p class="ui-card" role="@(Response.StatusCode >= 400 ? "alert" : "status")">@Text[feedback]</p>
+    }
+    <partial name="Components/_ValidationSummary" />
+    @if (!Model.Verified)
+    {
+        <form method="post" asp-page-handler="Verify" asp-route-after="@Model.After"
+              asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
+            <h2>@Text["Platform.Verify"]</h2>
+            <partial name="Components/_Password"
+                     model='new FieldSpec("verify-password", Text["Platform.Password"], Name: "password",
+                         Required: true, Autocomplete: "current-password", MaximumLength: 1024,
+                         RequiredMessage: Text["Login.PasswordRequired"])' />
+            <div class="ui-field">
+                <label for="verify-code">@Text["Platform.Code"]</label>
+                <input id="verify-code" name="code" inputmode="numeric" autocomplete="one-time-code"
+                       minlength="6" maxlength="6" pattern="[0-9]{6}" required
+                       data-required-message="@Text["Login.CodeRequired"]" data-pattern-message="@Text["Login.CodeFormat"]" />
+            </div>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Platform.Verify"], Submit: true)' />
+            <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+        </form>
+    }
+    @foreach (var staff in Model.Staff)
+    {
+        <article class="ui-card ui-stack">
+            <h2>@staff.Name <bdi>#@staff.Id</bdi></h2>
+            <p>@Text[staff.Active ? "Platform.Active" : "Platform.Suspended"]</p>
+            <ul>
+                @foreach (var role in staff.Roles.Where(PlatformAccess.Roles.Contains))
+                {
+                    <li>@Text[$"Platform.Role.{role}"]</li>
+                }
+                @foreach (var rule in staff.Overrides.OrderBy(rule => rule.Key))
+                {
+                    <li>@Text[rule.Key] · @Text[rule.Value ? "Platform.Action.allow" : "Platform.Action.deny"]</li>
+                }
+            </ul>
+            @if (Model.Verified && staff.Id.ToString(CultureInfo.InvariantCulture) != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+            {
+                <form method="post" asp-page-handler="Change" asp-route-after="@Model.After"
+                      asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+                    <input type="hidden" name="Input.TargetId" value="@staff.Id" />
+                    <label for="action-@staff.Id">@Text["Platform.Action"]</label>
+                    <select class="ui-control" id="action-@staff.Id" name="Input.Action" required>
+                        @foreach (var action in new[] { "assign", "remove", "allow", "deny", "clear", staff.Active ? "suspend" : "reactivate" })
+                        {
+                            <option value="@action">@Text[$"Platform.Action.{action}"]</option>
+                        }
+                    </select>
+                    <label for="value-@staff.Id">@Text["Platform.Value"]</label>
+                    <select class="ui-control" id="value-@staff.Id" name="Input.Value">
+                        <option value="">@Text["Platform.Select"]</option>
+                        <optgroup label="@Text["Platform.Roles"]">
+                            @foreach (var role in PlatformAccess.Roles)
+                            {
+                                <option value="@role">@Text[$"Platform.Role.{role}"]</option>
+                            }
+                        </optgroup>
+                        <optgroup label="@Text["Platform.Permissions"]">
+                            @foreach (var permission in PlatformAccess.Permissions)
+                            {
+                                <option value="@permission.Code">@Text[permission.Code]</option>
+                            }
+                        </optgroup>
+                    </select>
+                    <label for="reason-@staff.Id">@Text["Platform.Reason"]</label>
+                    <select class="ui-control" id="reason-@staff.Id" name="Input.Reason" required
+                            data-required-message="@Text["Platform.Result.Invalid"]">
+                        <option value="">@Text["Platform.Select"]</option>
+                        @foreach (var reason in new[] { "RoleChange", "AccessReview", "Security" })
+                        {
+                            <option value="@reason">@Text[$"Platform.Reason.{reason}"]</option>
+                        }
+                    </select>
+                    <p>@Text["Platform.SessionNotice"]</p>
+                    <partial name="Components/_Button" model='new ButtonSpec(Text["Platform.Save"], Submit: true)' />
+                    <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+                </form>
+            }
+        </article>
+    }
+    @if (Model.Staff.Count == 30)
+    {
+        <a asp-page="./Staff" asp-route-after="@Model.Staff.Last().Id" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Platform.Next"]</a>
+    }
+</section>

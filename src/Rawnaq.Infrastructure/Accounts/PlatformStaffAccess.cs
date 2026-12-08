@@ -1,0 +1,350 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Diagnostics;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Rawnaq.Application.Accounts;
+using Rawnaq.Infrastructure.Persistence;
+
+namespace Rawnaq.Infrastructure.Accounts;
+
+internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<RawnaqUser> users,
+    IUserStore<RawnaqUser> userStore, IHttpContextAccessor accessor, TimeProvider clock, IEmailService email)
+    : IPlatformStaffAccess, IPlatformBootstrap
+{
+    private static readonly TimeSpan VerificationWindow = TimeSpan.FromMinutes(5);
+
+    private DateTime Now => clock.GetUtcNow().UtcDateTime;
+    private IQueryable<RawnaqUser> Staff => database.Users.Where(user => user.Kind == UserKind.Staff && user.AccountId == null);
+
+    public async Task<bool> AllowsAsync(string permission, CancellationToken cancellationToken)
+    {
+        var actor = await ReadActorAsync(cancellationToken);
+        return actor is not null && await AllowsAsync(actor.Value.UserId, permission, cancellationToken);
+    }
+
+    public async Task<bool> IsRecentlyVerifiedAsync(CancellationToken cancellationToken)
+    {
+        var actor = await ReadActorAsync(cancellationToken);
+        return actor is not null && await RecentlyVerifiedAsync(actor.Value, cancellationToken);
+    }
+
+    public async Task<PlatformAccessResult> ReauthenticateAsync(string password, string code, CancellationToken cancellationToken)
+    {
+        var actor = await ReadActorAsync(cancellationToken);
+        if (actor is null || !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
+            return PlatformAccessResult.Forbidden;
+
+        var user = await users.FindByIdAsync(actor.Value.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (user is null || await users.IsLockedOutAsync(user) || !await CredentialsValidAsync(user, password, code))
+            return PlatformAccessResult.Invalid;
+
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await LockGuardAsync(cancellationToken);
+        if (await ReadActorAsync(cancellationToken) is null ||
+            !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
+            return PlatformAccessResult.Forbidden;
+        var sessionId = await CurrentSession(actor.Value).Select(session => (Guid?)session.Id).SingleOrDefaultAsync(cancellationToken);
+        if (sessionId is null)
+            return PlatformAccessResult.Forbidden;
+        var verification = await database.PlatformSessionVerifications.FindAsync([sessionId.Value], cancellationToken);
+        if (verification is null)
+            database.PlatformSessionVerifications.Add(new PlatformSessionVerification { SessionId = sessionId.Value, VerifiedAtUtc = Now });
+        else
+            verification.VerifiedAtUtc = Now;
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return PlatformAccessResult.Success;
+    }
+
+    public async Task<IReadOnlyList<PlatformStaff>> ListStaffAsync(long after, CancellationToken cancellationToken)
+    {
+        if (!await AllowsAsync(PlatformAccess.ManageStaff, cancellationToken))
+            return [];
+
+        var page = await Staff.AsNoTracking().Where(user => user.Id > after).OrderBy(user => user.Id).Take(30)
+            .Select(user => new { user.Id, user.DisplayName, user.IsActive }).ToListAsync(cancellationToken);
+        var ids = page.Select(user => user.Id).ToArray();
+        var roles = await (from membership in database.UserRoles.AsNoTracking()
+                           join role in database.Roles.AsNoTracking() on membership.RoleId equals role.Id
+                           where ids.Contains(membership.UserId)
+                           select new { membership.UserId, role.Name }).ToListAsync(cancellationToken);
+        var overrides = await database.PlatformUserPermissions.AsNoTracking()
+            .Where(rule => ids.Contains(rule.UserId)).ToListAsync(cancellationToken);
+        return page.Select(user => new PlatformStaff(user.Id, user.DisplayName, user.IsActive,
+            roles.Where(role => role.UserId == user.Id).Select(role => role.Name!).Order().ToArray(),
+            overrides.Where(rule => rule.UserId == user.Id).ToDictionary(rule => rule.Code, rule => rule.Allowed))).ToArray();
+    }
+
+    public async Task<IReadOnlyList<PlatformAudit>> ListAuditAsync(CancellationToken cancellationToken)
+    {
+        if (!await AllowsAsync(PlatformAccess.ReadAudit, cancellationToken))
+            return [];
+
+        return await database.AuditLog.AsNoTracking().OrderByDescending(entry => entry.AtUtc)
+            .ThenByDescending(entry => entry.Id).Take(100).Select(entry => new PlatformAudit(entry.AtUtc,
+                entry.ActorId, entry.TargetId, entry.Action, entry.Before, entry.After, entry.Reason, entry.CorrelationId))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PlatformAccessResult> ChangeAsync(PlatformStaffChange change, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await LockGuardAsync(cancellationToken);
+        var actor = await ReadActorAsync(cancellationToken);
+        if (actor is null || actor.Value.UserId == change.TargetId ||
+            !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
+            return PlatformAccessResult.Forbidden;
+        if (!await RecentlyVerifiedAsync(actor.Value, cancellationToken))
+            return PlatformAccessResult.Reauthenticate;
+        if (change.Reason is not ("RoleChange" or "AccessReview" or "Security"))
+            return PlatformAccessResult.Invalid;
+
+        var target = await Staff.SingleOrDefaultAsync(user => user.Id == change.TargetId, cancellationToken);
+        if (target is null)
+            return PlatformAccessResult.Invalid;
+
+        var roleNames = await users.GetRolesAsync(target);
+        var before = change.Value;
+        var after = change.Value;
+        IdentityResult? roleChange = null;
+        switch (change.Action)
+        {
+            case "assign" when change.Value is { } role && PlatformAccess.Roles.Contains(role) && !roleNames.Contains(role):
+                if (role == PlatformAccess.SuperAdmin && !await EligibleAdministratorAsync(target))
+                    return PlatformAccessResult.Invalid;
+                roleChange = await users.AddToRoleAsync(target, role);
+                before = null;
+                break;
+            case "remove" when change.Value is { } role && PlatformAccess.Roles.Contains(role) && roleNames.Contains(role):
+                roleChange = await users.RemoveFromRoleAsync(target, role);
+                after = null;
+                break;
+            case "deny" or "allow" or "clear":
+                var permission = PlatformAccess.Permissions.FirstOrDefault(value => value.Code == change.Value);
+                if (permission is null || (change.Action == "allow" && !WithinRoleBoundary(permission, roleNames)))
+                    return PlatformAccessResult.Invalid;
+                var existing = await database.PlatformUserPermissions.FindAsync([target.Id, permission.Code], cancellationToken);
+                var allow = change.Action == "allow";
+                if (change.Action == "clear" ? existing is null : existing?.Allowed == allow)
+                    return PlatformAccessResult.Invalid;
+                before = existing is null ? null : PermissionValue(existing.Code, existing.Allowed);
+                after = change.Action == "clear" ? null : PermissionValue(permission.Code, allow);
+                if (change.Action == "clear")
+                    database.PlatformUserPermissions.Remove(existing!);
+                else if (existing is null)
+                    database.PlatformUserPermissions.Add(new PlatformUserPermission { UserId = target.Id, Code = permission.Code, Allowed = allow });
+                else
+                    existing.Allowed = allow;
+                break;
+            case "suspend" when target.IsActive:
+            case "reactivate" when !target.IsActive:
+                before = target.IsActive ? "Active" : "Suspended";
+                target.IsActive = !target.IsActive;
+                after = target.IsActive ? "Active" : "Suspended";
+                break;
+            default:
+                return PlatformAccessResult.Invalid;
+        }
+
+        if (roleChange is { Succeeded: false } || !(await users.UpdateSecurityStampAsync(target)).Succeeded)
+            return PlatformAccessResult.Invalid;
+        if (!await HasEligibleAdministratorAsync(cancellationToken))
+            return PlatformAccessResult.LastSuperAdmin;
+
+        AddAudit(actor.Value.UserId, target.Id, change.Action, before, after, change.Reason);
+        var now = Now;
+        await database.AccountSessions.Where(session => session.UserId == target.Id && session.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(session => session.RevokedAtUtc, now), cancellationToken);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return PlatformAccessResult.Success;
+    }
+
+    public async Task<PlatformAccessResult> PromoteAsync(string emailAddress, string password, string code, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var guard = await LockGuardAsync(cancellationToken);
+        if (await IsInitializedAsync(guard, cancellationToken))
+            return PlatformAccessResult.AlreadyInitialized;
+
+        var normalized = users.NormalizeEmail(emailAddress.Trim());
+        var user = await Staff.SingleOrDefaultAsync(candidate => candidate.NormalizedEmail == normalized, cancellationToken);
+        if (user is null || !await EligibleAdministratorAsync(user) || await users.IsLockedOutAsync(user) ||
+            !await CredentialsValidAsync(user, password, code))
+            return PlatformAccessResult.Invalid;
+
+        var result = await CompleteBootstrapAsync(guard, user, cancellationToken);
+        if (result == PlatformAccessResult.Success)
+            await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<PlatformAccessResult> ProvisionAsync(PlatformBootstrapRequest request, CancellationToken cancellationToken)
+    {
+        var initialized = await database.PlatformAccessGuards.AsNoTracking().SingleAsync(row => row.Id == 1, cancellationToken);
+        if (await IsInitializedAsync(initialized, cancellationToken))
+            return PlatformAccessResult.AlreadyInitialized;
+        if (!email.IsAvailable || request.Name.Length is < 1 or > 160 ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(request.Email) ||
+            request.Email.Length > 256)
+            return PlatformAccessResult.Invalid;
+
+        var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
+        var deadline = Now.Add(VerificationWindow);
+        if (!await email.SendVerificationAsync(new VerificationEmail(request.Email, "en", null,
+            AccountEmailKind.PlatformBootstrap, code), cancellationToken))
+            return PlatformAccessResult.Invalid;
+
+        var reply = request.ReadEmailCode()?.Trim();
+        if (reply is null || Now >= deadline || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code),
+            Encoding.UTF8.GetBytes(reply)))
+            return PlatformAccessResult.Invalid;
+
+        // Prepare and verify the authenticator without holding a database lock during operator input.
+        var key = users.GenerateNewAuthenticatorKey();
+        var authenticator = request.ReadAuthenticatorCode(key);
+        if (authenticator is null || Now >= deadline)
+            return PlatformAccessResult.Invalid;
+
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var guard = await LockGuardAsync(cancellationToken);
+        if (await IsInitializedAsync(guard, cancellationToken))
+            return PlatformAccessResult.AlreadyInitialized;
+        var user = new RawnaqUser { Kind = UserKind.Staff, DisplayName = request.Name, Email = request.Email,
+            UserName = request.Email, EmailConfirmed = true, LockoutEnabled = true };
+        if (!(await users.CreateAsync(user, request.Password)).Succeeded)
+            return PlatformAccessResult.Invalid;
+        await ((IUserAuthenticatorKeyStore<RawnaqUser>)userStore).SetAuthenticatorKeyAsync(user, key, cancellationToken);
+        if (!(await users.UpdateAsync(user)).Succeeded ||
+            !await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, authenticator) ||
+            !(await users.SetTwoFactorEnabledAsync(user, true)).Succeeded)
+            return PlatformAccessResult.Invalid;
+
+        var result = await CompleteBootstrapAsync(guard, user, cancellationToken);
+        if (result == PlatformAccessResult.Success)
+            await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<PlatformAccessResult> CompleteBootstrapAsync(PlatformAccessGuard guard, RawnaqUser user, CancellationToken cancellationToken)
+    {
+        if (!(await users.AddToRoleAsync(user, PlatformAccess.SuperAdmin)).Succeeded ||
+            !(await users.UpdateSecurityStampAsync(user)).Succeeded)
+            return PlatformAccessResult.Invalid;
+        guard.Initialized = true;
+        AddAudit(null, user.Id, "bootstrap", null, PlatformAccess.SuperAdmin, "Initialization");
+        var now = Now;
+        await database.AccountSessions.Where(session => session.UserId == user.Id && session.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(session => session.RevokedAtUtc, now), cancellationToken);
+        await database.SaveChangesAsync(cancellationToken);
+        return PlatformAccessResult.Success;
+    }
+
+    private async Task<bool> IsInitializedAsync(PlatformAccessGuard guard, CancellationToken cancellationToken) =>
+        guard.Initialized || await (from membership in database.UserRoles
+                                    join role in database.Roles on membership.RoleId equals role.Id
+                                    where role.Name == PlatformAccess.SuperAdmin
+                                    select membership.UserId).AnyAsync(cancellationToken);
+
+    private async Task<bool> HasEligibleAdministratorAsync(CancellationToken cancellationToken)
+    {
+        var administrators = await (from user in Staff.AsNoTracking()
+                                    join membership in database.UserRoles on user.Id equals membership.UserId
+                                    join role in database.Roles on membership.RoleId equals role.Id
+                                    where role.Name == PlatformAccess.SuperAdmin && user.IsActive && user.EmailConfirmed && user.TwoFactorEnabled
+                                    select user).ToListAsync(cancellationToken);
+        foreach (var administrator in administrators)
+            if (await EligibleAdministratorAsync(administrator) &&
+                await AllowsAsync(administrator.Id, PlatformAccess.ManageStaff, cancellationToken) &&
+                await AllowsAsync(administrator.Id, PlatformAccess.Home, cancellationToken))
+                return true;
+        return false;
+    }
+
+    private async Task<bool> EligibleAdministratorAsync(RawnaqUser user) =>
+        user is { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true } &&
+        !string.IsNullOrWhiteSpace(await users.GetAuthenticatorKeyAsync(user));
+
+    private async Task<bool> CredentialsValidAsync(RawnaqUser user, string password, string code) =>
+        password.Length <= 1024 && code.Length == 6 && code.All(char.IsAsciiDigit) &&
+        await users.CheckPasswordAsync(user, password) &&
+        await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, code);
+
+    private async Task<bool> AllowsAsync(long userId, string permission, CancellationToken cancellationToken)
+    {
+        var definition = PlatformAccess.Permissions.FirstOrDefault(value => value.Code == permission);
+        if (definition is null)
+            return false;
+
+        var roleIds = database.UserRoles.Where(role => role.UserId == userId).Select(role => role.RoleId);
+        var roles = await database.Roles.AsNoTracking().Where(role => roleIds.Contains(role.Id))
+            .Select(role => role.Name!).ToListAsync(cancellationToken);
+        if (!WithinRoleBoundary(definition, roles))
+            return false;
+
+        var individual = await database.PlatformUserPermissions.AsNoTracking()
+            .Where(rule => rule.UserId == userId && rule.Code == permission)
+            .Select(rule => (bool?)rule.Allowed).SingleOrDefaultAsync(cancellationToken);
+        return individual ?? await database.PlatformRolePermissions.AsNoTracking()
+            .AnyAsync(rule => roleIds.Contains(rule.RoleId) && rule.Code == permission, cancellationToken);
+    }
+
+    private static bool WithinRoleBoundary(PlatformPermission permission, IEnumerable<string> roles) =>
+        roles.Contains(PlatformAccess.SuperAdmin) || (!permission.SuperAdminOnly && permission.DefaultRoles.Any(roles.Contains));
+
+    private async Task<PlatformAccessGuard> LockGuardAsync(CancellationToken cancellationToken)
+    {
+        var guards = await database.PlatformAccessGuards
+            .FromSqlRaw("SELECT Id, Initialized FROM PlatformAccessGuards WHERE Id = 1 FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        return guards.Single();
+    }
+
+    private async Task<(long UserId, string Hash)?> ReadActorAsync(CancellationToken cancellationToken)
+    {
+        var context = accessor.HttpContext;
+        if (context?.User.HasClaim(IdentityAccess.StaffMfaClaim, "true") != true ||
+            !long.TryParse(users.GetUserId(context.User), out var userId))
+            return null;
+        var ticket = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        if (IdentitySessionEvents.SecretHash(ticket.Properties) is not { } hash)
+            return null;
+        var actor = (userId, hash);
+        var stamp = context.User.FindFirst(users.Options.ClaimsIdentity.SecurityStampClaimType)?.Value;
+        if (stamp is null || !await Staff.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive &&
+            user.EmailConfirmed && user.TwoFactorEnabled && user.SecurityStamp == stamp, cancellationToken) ||
+            !await CurrentSession(actor).AnyAsync(cancellationToken))
+            return null;
+        return actor;
+    }
+
+    private IQueryable<AccountSession> CurrentSession((long UserId, string Hash) actor)
+    {
+        var now = Now;
+        var idleCutoff = now.AddMinutes(-30);
+        return database.AccountSessions.Where(session => session.UserId == actor.UserId && session.SecretHash == actor.Hash &&
+            session.RevokedAtUtc == null && session.ExpiresAtUtc > now && session.LastActiveAtUtc > idleCutoff);
+    }
+
+    private Task<bool> RecentlyVerifiedAsync((long UserId, string Hash) actor, CancellationToken cancellationToken)
+    {
+        var now = Now;
+        var cutoff = now.Subtract(VerificationWindow);
+        return (from session in CurrentSession(actor)
+                join verification in database.PlatformSessionVerifications on session.Id equals verification.SessionId
+                where verification.VerifiedAtUtc > cutoff && verification.VerifiedAtUtc <= now
+                select session.Id).AnyAsync(cancellationToken);
+    }
+
+    private void AddAudit(long? actor, long target, string action, string? before, string? after, string reason) =>
+        database.AuditLog.Add(new PlatformAuditRecord
+        {
+            AtUtc = Now, ActorId = actor, TargetId = target, Action = action, Before = before, After = after,
+            Reason = reason, CorrelationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N")
+        });
+
+    private static string PermissionValue(string code, bool allowed) => $"{code}:{(allowed ? "allow" : "deny")}";
+}
