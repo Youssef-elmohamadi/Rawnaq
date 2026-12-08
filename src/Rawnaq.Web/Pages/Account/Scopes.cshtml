@@ -3,6 +3,7 @@
 @{ Layout = "_CustomerLayout"; }
 <section class="ui-stack">
     <h1>@Text["Team.Scopes"]</h1>
+    <a asp-page="./Settings">@Text["Settings.Title"]</a>
     @if (Model.Scopes.Count == 0)
     {
         <p>@Text["Team.EmptyScopes"]</p>
@@ -12,5 +13,6 @@
         <a class="ui-card" asp-page="./Team" asp-route-tenantId="@scope.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
             @Text["Team.Account"] <bdi>#@scope.AccountId</bdi> · @Text[$"Team.Role.{scope.Role}"]
         </a>
+        <a asp-page="./TenantSettings" asp-route-tenantId="@scope.AccountId">@Text["Settings.TenantTitle"] <bdi>#@scope.AccountId</bdi></a>
     }
 </section>

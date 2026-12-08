@@ -69,6 +69,9 @@ h2 { @apply text-xl font-bold; }
 .ui-shell { @apply grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]; }
 .ui-sidebar { @apply rounded-card border p-4; border-color: var(--border); background: var(--surface); }
 .ui-stack { @apply grid gap-4; }
+.ui-account-settings { overflow-wrap: anywhere; }
+.ui-account-settings, .ui-account-settings :is(.ui-stack, .ui-field) { grid-template-columns: minmax(0, 1fr); }
+.ui-account-settings :is(fieldset, input, select) { min-inline-size: 0; }
 .ui-row { @apply flex flex-wrap items-center gap-3; }
 .ui-grid { @apply grid items-start gap-4 md:grid-cols-2; }
 .ui-card { @apply min-w-0 rounded-card border p-4 sm:p-6; background: var(--surface); border-color: var(--border); }

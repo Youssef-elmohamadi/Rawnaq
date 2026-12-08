@@ -29,6 +29,10 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     internal DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes => Set<TwoFactorRecoveryCode>();
     internal DbSet<StaffAuthenticatorEnrollment> StaffAuthenticatorEnrollments => Set<StaffAuthenticatorEnrollment>();
     internal DbSet<TwoFactorAudit> TwoFactorAudit => Set<TwoFactorAudit>();
+    internal DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
+    internal DbSet<EmailChangeRequest> EmailChangeRequests => Set<EmailChangeRequest>();
+    internal DbSet<AccountDeletionRequest> AccountDeletionRequests => Set<AccountDeletionRequest>();
+    internal DbSet<AccountEmailDelivery> AccountEmailDeliveries => Set<AccountEmailDelivery>();
 
     internal IQueryable<MerchantMembership> ActiveMerchantMemberships(long userId) =>
         MerchantMemberships.Where(membership => membership.UserId == userId && membership.IsActive &&
@@ -38,7 +42,8 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         user.Kind == UserKind.Merchant && (await ActiveMerchantMemberships(user.Id).AnyAsync(cancellationToken) ||
             await MerchantInvitations.AnyAsync(invite => invite.NormalizedAddress == user.NormalizedEmail &&
                 invite.ClosedAtUtc == null && invite.ExpiresAtUtc > now &&
-                Accounts.Any(account => account.Id == invite.AccountId && account.IsActive), cancellationToken));
+                Accounts.Any(account => account.Id == invite.AccountId && account.IsActive), cancellationToken) ||
+            await MerchantMemberships.AnyAsync(membership => membership.UserId == user.Id && !membership.IsActive, cancellationToken));
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -49,6 +54,35 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         {
             account.ToTable("Accounts");
             account.Property(value => value.CreatedAtUtc).HasColumnType("datetime(6)");
+            account.Property(value => value.DisplayName).HasMaxLength(160).HasDefaultValue("");
+        });
+
+        builder.Entity<UserNotificationPreference>(preferences =>
+        {
+            preferences.ToTable("UserNotificationPreferences").HasKey(value => new { value.UserId, value.Event, value.Channel });
+            preferences.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
+        });
+        builder.Entity<EmailChangeRequest>(request =>
+        {
+            request.ToTable("EmailChangeRequests").HasKey(value => value.UserId);
+            request.HasIndex(value => value.Digest).IsUnique();
+            request.Property(value => value.Digest).IsFixedLength().HasMaxLength(64);
+            request.Property(value => value.Address).HasMaxLength(256);
+            request.Property(value => value.SecurityStamp).HasMaxLength(128);
+            request.HasOne<RawnaqUser>().WithOne().HasForeignKey<EmailChangeRequest>(value => value.UserId);
+        });
+        builder.Entity<AccountDeletionRequest>(request =>
+        {
+            request.ToTable("AccountDeletionRequests").HasKey(value => value.Target);
+            request.Property(value => value.Target).HasMaxLength(32);
+            request.HasIndex(value => value.ExecuteAfterUtc);
+        });
+        builder.Entity<AccountEmailDelivery>(delivery =>
+        {
+            delivery.ToTable("AccountEmailDeliveries").HasKey(value => value.Id);
+            delivery.Property(value => value.Id).IsFixedLength().HasMaxLength(64);
+            delivery.Property(value => value.RequestDigest).IsFixedLength().HasMaxLength(64);
+            delivery.HasIndex(value => new { value.AvailableAtUtc, value.LeaseUntilUtc });
         });
 
         builder.Entity<RawnaqUser>(user =>

@@ -118,10 +118,14 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
         {
             foreach (var claim in candidate.FindAll(IdentityAccess.TenantClaim)
                 .Concat(candidate.FindAll(IdentityAccess.MerchantClaim))
-                .Concat(candidate.FindAll(IdentityAccess.StaffMfaClaim)).ToArray())
+                .Concat(candidate.FindAll(IdentityAccess.StaffMfaClaim))
+                .Concat(candidate.FindAll(IdentityAccess.LocaleClaim))
+                .Concat(candidate.FindAll(IdentityAccess.ThemeClaim)).ToArray())
                 candidate.RemoveClaim(claim);
         }
 
+        identity.AddClaim(new Claim(IdentityAccess.LocaleClaim, user.Locale));
+        identity.AddClaim(new Claim(IdentityAccess.ThemeClaim, user.Theme));
         if (merchant)
         {
             identity.AddClaim(new Claim(IdentityAccess.MerchantClaim, "true"));

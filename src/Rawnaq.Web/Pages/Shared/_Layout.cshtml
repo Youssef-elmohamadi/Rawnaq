@@ -2,7 +2,8 @@
     var culture = CultureInfo.CurrentUICulture;
     var direction = culture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
     var language = direction == "rtl" ? "ar" : "en";
-    var themeCookie = Context.Request.Cookies["Rawnaq.Theme"];
+    var themeCookie = User.FindFirst(Rawnaq.Application.Accounts.IdentityAccess.ThemeClaim)?.Value
+        ?? Context.Request.Cookies["Rawnaq.Theme"];
     var theme = themeCookie is "light" or "dark" ? themeCookie : "system";
 }
 <!doctype html>

@@ -103,6 +103,15 @@ document.addEventListener('DOMContentLoaded', () => {
             recovery.requestSubmit();
         }
     }
+    const emailChange = document.querySelector('[data-email-change]');
+    if (emailChange && window.location.hash) {
+        const token = /^#([A-F0-9]{64})$/.exec(window.location.hash);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (token) {
+            emailChange.elements.namedItem('token').value = token[1];
+            emailChange.requestSubmit();
+        }
+    }
     const form = document.querySelector('[data-confirmation-link]');
     if (!form || !window.location.hash) return;
     const value = /^#([1-9][0-9]{0,18})[.]([A-Za-z0-9_-]{1,2048})$/.exec(window.location.hash);

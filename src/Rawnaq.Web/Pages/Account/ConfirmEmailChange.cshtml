@@ -1,0 +1,24 @@
+@page
+@model Account.ConfirmEmailChangeModel
+@{ Layout = "_AuthenticationLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Settings.ConfirmEmail"]</h1>
+    @if (Model.Feedback is { } feedback)
+    {
+        <p role="status">@Text[feedback]</p>
+    }
+    else if (Model.HasProof)
+    {
+        <form method="post" asp-page-handler="Confirm" asp-route-flow="@Model.Flow"
+              asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.ConfirmEmail"], Submit: true)' />
+        </form>
+    }
+    else
+    {
+        <p>@Text["Settings.OpenEmailLink"]</p>
+        <form method="post" asp-page-handler="Stage" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-email-change hidden>
+            <input type="hidden" name="token" />
+        </form>
+    }
+</section>

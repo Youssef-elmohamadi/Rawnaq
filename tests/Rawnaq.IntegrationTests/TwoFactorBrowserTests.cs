@@ -31,15 +31,16 @@ public sealed class TwoFactorBrowserTests
         var migration = ReadConnection(MigrationVariable);
         await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
             .UseMySQL(migration.ConnectionString).Options);
-        var prior = ddl.Database.GetMigrations().Reverse().Skip(1).First();
-        var latest = ddl.Database.GetMigrations().Last();
-        Assert.EndsWith("_TwoFactorAuthentication", latest);
+        var names = ddl.Database.GetMigrations().ToArray();
+        var factor = names.Single(name => name.EndsWith("_TwoFactorAuthentication", StringComparison.Ordinal));
+        var prior = names[Array.IndexOf(names, factor) - 1];
         var migrator = ddl.GetService<IMigrator>();
-        await migrator.MigrateAsync(latest, cancellation);
+        await migrator.MigrateAsync(factor, cancellation);
         await migrator.MigrateAsync(prior, cancellation);
-        Assert.DoesNotContain(latest, await ddl.Database.GetAppliedMigrationsAsync(cancellation));
-        await migrator.MigrateAsync(latest, cancellation);
-        Assert.Contains(latest, await ddl.Database.GetAppliedMigrationsAsync(cancellation));
+        Assert.DoesNotContain(factor, await ddl.Database.GetAppliedMigrationsAsync(cancellation));
+        await migrator.MigrateAsync(factor, cancellation);
+        Assert.Contains(factor, await ddl.Database.GetAppliedMigrationsAsync(cancellation));
+        await migrator.MigrateAsync(cancellationToken: cancellation);
 
         using var playwright = await Playwright.CreateAsync();
         var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");

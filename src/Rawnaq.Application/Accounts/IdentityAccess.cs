@@ -2,6 +2,8 @@ namespace Rawnaq.Application.Accounts;
 
 public static class IdentityAccess
 {
+    public const string LocaleClaim = "rawnaq:locale";
+    public const string ThemeClaim = "rawnaq:theme";
     public const string StaffMfaPolicy = "StaffMfa";
     public const string MerchantPolicy = "MerchantIdentity";
     public const string AccountAttemptPolicy = "AccountAttempt";

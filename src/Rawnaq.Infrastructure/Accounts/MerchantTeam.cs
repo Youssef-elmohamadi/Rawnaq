@@ -25,9 +25,15 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
         ActorId is { } id ? await database.ActiveMerchantMemberships(id).AsNoTracking().OrderBy(item => item.AccountId)
             .Select(item => new MerchantScope(item.AccountId, item.Role)).ToListAsync(cancellationToken) : [];
 
-    public async Task<bool> AllowsAsync(long accountId, MerchantPermission permission, CancellationToken cancellationToken) =>
-        await ReadActorAsync(accountId, cancellationToken) is { } actor &&
-        MerchantPermissions.Allows(actor.Role, permission, actor.Purchase, actor.Consume);
+    public async Task<bool> AllowsAsync(long accountId, MerchantPermission permission, CancellationToken cancellationToken)
+    {
+        if (await ReadActorAsync(accountId, cancellationToken) is not { } actor ||
+            !MerchantPermissions.Allows(actor.Role, permission, actor.Purchase, actor.Consume))
+            return false;
+        var target = AccountSettings.TenantTarget(accountId);
+        return permission != MerchantPermission.Consume ||
+            !await database.AccountDeletionRequests.AnyAsync(row => row.Target == target, cancellationToken);
+    }
 
     public async Task<MerchantTeamView?> ReadAsync(long accountId, CancellationToken cancellationToken)
     {

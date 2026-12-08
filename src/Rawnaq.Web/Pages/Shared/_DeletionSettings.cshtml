@@ -1,0 +1,22 @@
+@using Rawnaq.Application.Accounts
+@model (DeletionView State, bool UsesMfa, long? TenantId)
+<section class="ui-card ui-stack">
+    <h2>@Text[Model.TenantId is null ? "Settings.DeleteIdentity" : "Settings.DeleteTenant"]</h2>
+    <p>@Text[Model.TenantId is null ? "Settings.DeleteIdentityImpact" : "Settings.DeleteTenantImpact"]</p>
+    @if (Model.State.Status != DeletionStatus.None)
+    {
+        <p role="status">@Text[$"Settings.Deletion.{Model.State.Status}"]</p>
+        <time datetime="@Model.State.ExecuteAfter?.ToString("O")"><bdi>@Model.State.ExecuteAfter?.ToString("u")</bdi></time>
+    }
+    @if (Model.State.Status != DeletionStatus.AwaitingPolicy)
+    {
+        var cancel = Model.State.Status == DeletionStatus.Scheduled;
+        <form method="post" asp-page-handler="Deletion" asp-route-tenantId="@Model.TenantId"
+              asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+            <input type="hidden" name="cancel" value="@(cancel ? "true" : "false")" />
+            <partial name="_TwoFactorPassword" />
+            @if (Model.UsesMfa) { <partial name="_TwoFactorCode" /> }
+            <partial name="Components/_Button" model='new ButtonSpec(Text[cancel ? "Settings.CancelDeletion" : "Settings.RequestDeletion"], ButtonVariant.Secondary, Submit: true)' />
+        </form>
+    }
+</section>

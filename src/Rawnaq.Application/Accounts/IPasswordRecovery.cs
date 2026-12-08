@@ -14,4 +14,4 @@ public interface IRecoverySubmission
     Task SubmitAsync(string email, Uri page, CancellationToken cancellationToken);
 }
 
-public enum AccountEmailKind { Verification, PasswordRecovery, PasswordChanged, PlatformBootstrap, MerchantInvitation }
+public enum AccountEmailKind { Verification, PasswordRecovery, PasswordChanged, PlatformBootstrap, MerchantInvitation, EmailChange, EmailChanged }

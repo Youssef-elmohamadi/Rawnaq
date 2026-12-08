@@ -300,18 +300,23 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
                                     where role.Name == PlatformAccess.SuperAdmin
                                     select membership.UserId).AnyAsync(cancellationToken);
 
-    private async Task<bool> HasEligibleAdministratorAsync(CancellationToken cancellationToken)
+    internal async Task<bool> HasEligibleAdministratorAsync(CancellationToken cancellationToken, long? excluded = null)
     {
         var administrators = await (from user in Staff.AsNoTracking()
                                     join membership in database.UserRoles on user.Id equals membership.UserId
                                     join role in database.Roles on membership.RoleId equals role.Id
                                     where role.Name == PlatformAccess.SuperAdmin && user.IsActive && user.EmailConfirmed && user.TwoFactorEnabled
+                                        && (excluded == null || user.Id != excluded)
                                     select user).ToListAsync(cancellationToken);
         foreach (var administrator in administrators)
-            if (await EligibleAdministratorAsync(administrator) &&
+        {
+            var target = AccountSettings.IdentityTarget(administrator.Id);
+            if (!await database.AccountDeletionRequests.AnyAsync(row => row.Target == target, cancellationToken) &&
+                await EligibleAdministratorAsync(administrator) &&
                 await AllowsAsync(administrator.Id, PlatformAccess.ManageStaff, cancellationToken) &&
                 await AllowsAsync(administrator.Id, PlatformAccess.Home, cancellationToken))
                 return true;
+        }
         return false;
     }
 
@@ -346,7 +351,7 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
     private static bool WithinRoleBoundary(PlatformPermission permission, IEnumerable<string> roles) =>
         roles.Contains(PlatformAccess.SuperAdmin) || (!permission.SuperAdminOnly && permission.DefaultRoles.Any(roles.Contains));
 
-    private async Task<PlatformAccessGuard> LockGuardAsync(CancellationToken cancellationToken)
+    internal async Task<PlatformAccessGuard> LockGuardAsync(CancellationToken cancellationToken)
     {
         var guards = await database.PlatformAccessGuards
             .FromSqlRaw("SELECT Id, Initialized FROM PlatformAccessGuards WHERE Id = 1 FOR UPDATE")

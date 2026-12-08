@@ -165,9 +165,7 @@ public sealed class MerchantTeamBrowserTests
         var before = db.Database.GetMigrations().Single(item => item.EndsWith("_RolesPermissionsAndAudit", StringComparison.Ordinal));
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(before, cancellation);
-        var orphan = new Account();
-        db.Accounts.Add(orphan);
-        await db.SaveChangesAsync(cancellation);
+        var orphan = await InsertLegacyAccountAsync();
         try
         {
             // Run the exact first SQL operation independently so a rejected preflight cannot retain EF's migration lock.
@@ -183,8 +181,7 @@ public sealed class MerchantTeamBrowserTests
         }
         finally
         {
-            db.Accounts.Remove(orphan);
-            await db.SaveChangesAsync(cancellation);
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM Accounts WHERE Id = {orphan}", cancellation);
         }
 
         var (owner, first) = await LegacyMerchantAsync("First merchant");
@@ -348,9 +345,7 @@ public sealed class MerchantTeamBrowserTests
 
         async Task<(RawnaqUser, long)> LegacyMerchantAsync(string name)
         {
-            var account = new Account();
-            db.Accounts.Add(account);
-            await db.SaveChangesAsync(cancellation);
+            var accountId = await InsertLegacyAccountAsync();
             var address = $"team-{Guid.NewGuid():N}@example.invalid";
             var normalized = address.ToUpperInvariant();
             var stamp = Guid.NewGuid().ToString("N");
@@ -359,10 +354,26 @@ public sealed class MerchantTeamBrowserTests
                 INSERT INTO AspNetUsers (AccountId, Kind, DisplayName, Locale, Theme, IsActive, UserName, NormalizedUserName,
                     Email, NormalizedEmail, EmailConfirmed, PasswordHash, SecurityStamp, PhoneNumberConfirmed,
                     TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
-                VALUES ({account.Id}, 1, {name}, 'en', 'system', 1, {address}, {normalized}, {address}, {normalized},
+                VALUES ({accountId}, 1, {name}, 'en', 'system', 1, {address}, {normalized}, {address}, {normalized},
                     1, {hash}, {stamp}, 0, 0, 1, 0)
                 """, cancellation);
-            return (await db.Users.AsNoTracking().SingleAsync(user => user.Email == address, cancellation), account.Id);
+            return (await db.Users.AsNoTracking().SingleAsync(user => user.Email == address, cancellation), accountId);
+        }
+
+        async Task<long> InsertLegacyAccountAsync()
+        {
+            var connection = db.Database.GetDbConnection();
+            await connection.OpenAsync(cancellation);
+            try
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = "INSERT INTO Accounts (CreatedAtUtc, IsActive) VALUES (UTC_TIMESTAMP(6), 1); SELECT LAST_INSERT_ID();";
+                return Convert.ToInt64(await command.ExecuteScalarAsync(cancellation), System.Globalization.CultureInfo.InvariantCulture);
+            }
+            finally
+            {
+                await connection.CloseAsync();
+            }
         }
     }
 

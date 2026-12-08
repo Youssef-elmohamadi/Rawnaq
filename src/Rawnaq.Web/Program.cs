@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.Localization;
 using Rawnaq.Application.Accounts;
@@ -38,10 +39,17 @@ builder.Services.AddRazorPages(options =>
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResources)));
 
-builder.Services.Configure<RequestLocalizationOptions>(options => options
-    .SetDefaultCulture(SiteLanguage.English)
-    .AddSupportedCultures(SiteLanguage.English, SiteLanguage.Arabic)
-    .AddSupportedUICultures(SiteLanguage.English, SiteLanguage.Arabic));
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.SetDefaultCulture(SiteLanguage.English)
+        .AddSupportedCultures(SiteLanguage.English, SiteLanguage.Arabic)
+        .AddSupportedUICultures(SiteLanguage.English, SiteLanguage.Arabic);
+    options.RequestCultureProviders.Insert(1, new CustomRequestCultureProvider(context =>
+    {
+        var culture = context.User.FindFirst(IdentityAccess.LocaleClaim)?.Value;
+        return Task.FromResult(culture is "en" or "ar" ? new ProviderCultureResult(culture) : null);
+    }));
+});
 
 builder.Services.AddInfrastructure(provider =>
     provider.GetRequiredService<IConfiguration>().GetConnectionString("Rawnaq"));
@@ -86,6 +94,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("TwoFactorAttempts", context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context, "two-factor:")
         : RateLimitPartition.GetNoLimiter("two-factor-view"));
+    options.AddPolicy("AccountSettingsAttempts", context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context, "account-settings:")
+        : RateLimitPartition.GetNoLimiter("account-settings-view"));
     options.OnRejected = async (context, token) =>
     {
         var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
@@ -103,7 +114,6 @@ if (bootstrapRequested || sealRequested)
 }
 
 app.UseExceptionHandler("/Error");
-app.UseRequestLocalization();
 app.Use(async (context, next) =>
 {
     context.Response.Headers.ContentSecurityPolicy =
@@ -113,8 +123,9 @@ app.Use(async (context, next) =>
 });
 app.UseStaticFiles();
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRequestLocalization();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapRazorPages();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });

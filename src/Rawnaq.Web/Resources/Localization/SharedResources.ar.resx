@@ -546,4 +546,55 @@
   <data name="Mfa.Remaining" xml:space="preserve"><value>أكواد الاسترداد المتبقية</value></data>
   <data name="Mfa.Regenerate" xml:space="preserve"><value>توليد أكواد استرداد جديدة</value></data>
   <data name="Mfa.Disable" xml:space="preserve"><value>تعطيل المصادقة الثنائية</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>إعدادات الحساب</value></data>
+  <data name="Settings.Profile" xml:space="preserve"><value>الملف الشخصي</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>اللغة</value></data>
+  <data name="Settings.Arabic" xml:space="preserve"><value>العربية</value></data>
+  <data name="Settings.English" xml:space="preserve"><value>الإنجليزية</value></data>
+  <data name="Settings.Notifications" xml:space="preserve"><value>الإشعارات الاختيارية</value></data>
+  <data name="Settings.Channel.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Settings.Channel.InApp" xml:space="preserve"><value>إشعارات التطبيق</value></data>
+  <data name="Settings.Batch" xml:space="preserve"><value>اكتمال الدفعة</value></data>
+  <data name="Settings.Failure" xml:space="preserve"><value>تعذّر المعالجة</value></data>
+  <data name="Settings.LowCredits" xml:space="preserve"><value>انخفاض الرصيد</value></data>
+  <data name="Settings.Support" xml:space="preserve"><value>ردود الدعم</value></data>
+  <data name="Settings.Mandatory" xml:space="preserve"><value>تبقى الإشعارات الأمنية مفعّلة دائمًا.</value></data>
+  <data name="Settings.Save" xml:space="preserve"><value>حفظ الإعدادات</value></data>
+  <data name="Settings.Saved" xml:space="preserve"><value>حُفظت تغييراتك.</value></data>
+  <data name="Settings.Invalid" xml:space="preserve"><value>تعذر حفظ التغيير. راجع البيانات وحاول مجددًا.</value></data>
+  <data name="Settings.Security" xml:space="preserve"><value>أمان الحساب</value></data>
+  <data name="Settings.EmailChange" xml:space="preserve"><value>تغيير عنوان البريد الإلكتروني</value></data>
+  <data name="Settings.CurrentEmail" xml:space="preserve"><value>البريد الإلكتروني الحالي</value></data>
+  <data name="Settings.NewEmail" xml:space="preserve"><value>البريد الإلكتروني الجديد</value></data>
+  <data name="Settings.SendConfirmation" xml:space="preserve"><value>إرسال التأكيد</value></data>
+  <data name="Settings.EmailSent" xml:space="preserve"><value>تحقّق من وصول رابط التأكيد إلى البريد الجديد. يبقى بريدك الحالي معتمدًا حتى التأكيد.</value></data>
+  <data name="Settings.EmailRejected" xml:space="preserve"><value>تعذر إكمال تغيير البريد. راجع البيانات أو اطلب رابطًا جديدًا.</value></data>
+  <data name="Settings.EmailChanged" xml:space="preserve"><value>تغيّر عنوان بريدك. سجّل الدخول بالبريد الجديد.</value></data>
+  <data name="Settings.ConfirmEmail" xml:space="preserve"><value>تأكيد تغيير البريد</value></data>
+  <data name="Settings.OpenEmailLink" xml:space="preserve"><value>افتح الرابط من رسالة التأكيد للمتابعة.</value></data>
+  <data name="Settings.TenantTitle" xml:space="preserve"><value>إعدادات نطاق التاجر</value></data>
+  <data name="Settings.TenantName" xml:space="preserve"><value>اسم نطاق التاجر</value></data>
+  <data name="Settings.Leave" xml:space="preserve"><value>مغادرة الفريق</value></data>
+  <data name="Settings.LeaveImpact" xml:space="preserve"><value>ستفقد الوصول إلى هذا الفريق. ستظل عضوياتك الأخرى متاحة عند تسجيل الدخول مجددًا.</value></data>
+  <data name="Settings.ConfirmLeave" xml:space="preserve"><value>تأكيد مغادرة هذا الفريق</value></data>
+  <data name="Settings.DeleteIdentity" xml:space="preserve"><value>حذف الهوية الشخصية</value></data>
+  <data name="Settings.DeleteIdentityImpact" xml:space="preserve"><value>يؤثر هذا الطلب في تسجيل دخولك وعضوياتك. تبقى نطاقات التجار ومشاريعها لدى مالكيها. يمكنك الإلغاء خلال 14 يومًا.</value></data>
+  <data name="Settings.DeleteTenant" xml:space="preserve"><value>حذف نطاق التاجر</value></data>
+  <data name="Settings.DeleteTenantImpact" xml:space="preserve"><value>يؤثر الطلب في فريق هذا النطاق ومشاريعه ورصيده. يتوقف بدء أعمال جديدة تستهلك الرصيد. يمكنك الإلغاء خلال 14 يومًا.</value></data>
+  <data name="Settings.Deletion.Scheduled" xml:space="preserve"><value>سُجّل طلب الحذف. تنتهي مهلة الإلغاء في التوقيت العالمي الموضح أدناه.</value></data>
+  <data name="Settings.Deletion.AwaitingPolicy" xml:space="preserve"><value>انتهت مهلة الإلغاء. ينتظر التنفيذ النهائي اعتماد السياسات.</value></data>
+  <data name="Settings.RequestDeletion" xml:space="preserve"><value>تأكيد طلب الحذف</value></data>
+  <data name="Settings.CancelDeletion" xml:space="preserve"><value>تأكيد إلغاء طلب الحذف</value></data>
+  <data name="Settings.DeletionRejected" xml:space="preserve"><value>تعذر تعديل طلب الحذف. تحقّق من بيانات إعادة التحقق والملكية ومهلة الإلغاء.</value></data>
+  <data name="Platform.Action.ProfileUpdated" xml:space="preserve"><value>تحديث الملف الشخصي</value></data>
+  <data name="Platform.Action.EmailChangeRequested" xml:space="preserve"><value>طلب تغيير البريد</value></data>
+  <data name="Platform.Action.EmailChanged" xml:space="preserve"><value>تغيير عنوان البريد</value></data>
+  <data name="Platform.Action.TenantRenamed" xml:space="preserve"><value>تغيير اسم نطاق التاجر</value></data>
+  <data name="Platform.Action.TenantLeft" xml:space="preserve"><value>مغادرة فريق التاجر</value></data>
+  <data name="Platform.Action.IdentityDeletionRequested" xml:space="preserve"><value>طلب حذف الهوية</value></data>
+  <data name="Platform.Action.IdentityDeletionCancelled" xml:space="preserve"><value>إلغاء حذف الهوية</value></data>
+  <data name="Platform.Action.TenantDeletionRequested" xml:space="preserve"><value>طلب حذف نطاق التاجر</value></data>
+  <data name="Platform.Action.TenantDeletionCancelled" xml:space="preserve"><value>إلغاء حذف نطاق التاجر</value></data>
+  <data name="Platform.Reason.AccountSettings" xml:space="preserve"><value>إعدادات الحساب</value></data>
+  <data name="Team.Event.Left" xml:space="preserve"><value>غادر عضو الفريق</value></data>
 </root>

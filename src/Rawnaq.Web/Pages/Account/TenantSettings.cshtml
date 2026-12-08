@@ -1,0 +1,30 @@
+@page "{tenantId:long}"
+@model Account.TenantSettingsModel
+@{ Layout = "_CustomerLayout"; var settings = Model.Settings!; }
+<section class="ui-stack ui-account-settings">
+    <h1>@Text["Settings.TenantTitle"] <bdi>#@Model.TenantId</bdi></h1>
+    @if (Model.Feedback is { } feedback) { <p class="ui-card" role="status">@Text[feedback]</p> }
+    @if (settings.IsOwner)
+    {
+        <form method="post" asp-page-handler="Rename" asp-route-tenantId="@Model.TenantId"
+              asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
+            <label class="ui-field">@Text["Settings.TenantName"]
+                <input name="name" value="@settings.Name" maxlength="160" required
+                       data-required-message="@Text["Registration.NameRequired"]" />
+            </label>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.Save"], Submit: true)' />
+        </form>
+        <partial name="_DeletionSettings" model="(settings.Deletion, settings.UsesMfa, (long?)Model.TenantId)" />
+    }
+    else
+    {
+        <section class="ui-card ui-stack">
+            <h2>@Text["Settings.Leave"]</h2>
+            <p>@Text["Settings.LeaveImpact"]</p>
+            <form method="post" asp-page-handler="Leave" asp-route-tenantId="@Model.TenantId"
+                  asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.ConfirmLeave"], ButtonVariant.Secondary, Submit: true)' />
+            </form>
+        </section>
+    }
+</section>

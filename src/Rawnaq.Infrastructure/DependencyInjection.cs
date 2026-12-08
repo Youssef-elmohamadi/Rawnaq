@@ -55,6 +55,9 @@ public static class DependencyInjection
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<TwoFactorProofs>();
         services.AddScoped<ITwoFactor, TwoFactorAccess>();
+        services.AddScoped<IAccountSettings, AccountSettings>();
+        services.AddScoped<AccountEmailDispatcher>();
+        services.AddHostedService<AccountEmailWorker>();
         services.AddScoped<IAccountSessions, AccountSessions>();
         services.AddScoped<IMerchantTeam, MerchantTeam>();
         services.AddScoped<MerchantInvitationDispatcher>();

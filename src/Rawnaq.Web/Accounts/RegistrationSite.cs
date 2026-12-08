@@ -29,6 +29,9 @@ public sealed class RegistrationSite(IConfiguration configuration, IWebHostEnvir
 
     public Uri? ConfirmationPage(HttpRequest request, string culture) => AccountPage(request, culture, "Confirm");
 
+    public Uri? EmailChangePage(HttpRequest request, string culture) =>
+        email.IsAvailable ? AccountPage(request, culture, "ConfirmEmailChange") : null;
+
     public Uri? InvitationPage(HttpRequest request, string culture) =>
         email.IsAvailable ? AccountPage(request, culture, "AcceptTeamInvitation") : null;
 

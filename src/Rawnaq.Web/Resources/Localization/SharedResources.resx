@@ -546,4 +546,55 @@
   <data name="Mfa.Remaining" xml:space="preserve"><value>Recovery codes remaining</value></data>
   <data name="Mfa.Regenerate" xml:space="preserve"><value>Generate new recovery codes</value></data>
   <data name="Mfa.Disable" xml:space="preserve"><value>Disable two-factor authentication</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>Account settings</value></data>
+  <data name="Settings.Profile" xml:space="preserve"><value>Personal profile</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings.Arabic" xml:space="preserve"><value>Arabic</value></data>
+  <data name="Settings.English" xml:space="preserve"><value>English</value></data>
+  <data name="Settings.Notifications" xml:space="preserve"><value>Optional notifications</value></data>
+  <data name="Settings.Channel.Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Settings.Channel.InApp" xml:space="preserve"><value>In-app notifications</value></data>
+  <data name="Settings.Batch" xml:space="preserve"><value>Batch completed</value></data>
+  <data name="Settings.Failure" xml:space="preserve"><value>Processing failed</value></data>
+  <data name="Settings.LowCredits" xml:space="preserve"><value>Low credit balance</value></data>
+  <data name="Settings.Support" xml:space="preserve"><value>Support replies</value></data>
+  <data name="Settings.Mandatory" xml:space="preserve"><value>Security notifications are always enabled.</value></data>
+  <data name="Settings.Save" xml:space="preserve"><value>Save settings</value></data>
+  <data name="Settings.Saved" xml:space="preserve"><value>Your changes were saved.</value></data>
+  <data name="Settings.Invalid" xml:space="preserve"><value>We couldn’t save that change. Check the information and try again.</value></data>
+  <data name="Settings.Security" xml:space="preserve"><value>Account security</value></data>
+  <data name="Settings.EmailChange" xml:space="preserve"><value>Change email address</value></data>
+  <data name="Settings.CurrentEmail" xml:space="preserve"><value>Current email address</value></data>
+  <data name="Settings.NewEmail" xml:space="preserve"><value>New email address</value></data>
+  <data name="Settings.SendConfirmation" xml:space="preserve"><value>Send confirmation</value></data>
+  <data name="Settings.EmailSent" xml:space="preserve"><value>Check the new address for a confirmation link. Your current address stays active until confirmation.</value></data>
+  <data name="Settings.EmailRejected" xml:space="preserve"><value>We couldn’t complete the email change. Check the details or request a fresh link.</value></data>
+  <data name="Settings.EmailChanged" xml:space="preserve"><value>Your email address has changed. Sign in with the new address.</value></data>
+  <data name="Settings.ConfirmEmail" xml:space="preserve"><value>Confirm email change</value></data>
+  <data name="Settings.OpenEmailLink" xml:space="preserve"><value>Open the link from the confirmation email to continue.</value></data>
+  <data name="Settings.TenantTitle" xml:space="preserve"><value>Merchant account settings</value></data>
+  <data name="Settings.TenantName" xml:space="preserve"><value>Merchant account name</value></data>
+  <data name="Settings.Leave" xml:space="preserve"><value>Leave team</value></data>
+  <data name="Settings.LeaveImpact" xml:space="preserve"><value>You’ll lose access to this team. Your other memberships remain available after you sign in again.</value></data>
+  <data name="Settings.ConfirmLeave" xml:space="preserve"><value>Confirm leaving this team</value></data>
+  <data name="Settings.DeleteIdentity" xml:space="preserve"><value>Delete personal identity</value></data>
+  <data name="Settings.DeleteIdentityImpact" xml:space="preserve"><value>This request affects your sign-in and memberships. Merchant accounts and their projects stay with their owners. You can cancel within 14 days.</value></data>
+  <data name="Settings.DeleteTenant" xml:space="preserve"><value>Delete merchant account</value></data>
+  <data name="Settings.DeleteTenantImpact" xml:space="preserve"><value>This request affects the team, projects and balance of this account. New credit-consuming work is paused. You can cancel within 14 days.</value></data>
+  <data name="Settings.Deletion.Scheduled" xml:space="preserve"><value>Deletion requested. The cancellation period ends at the UTC time below.</value></data>
+  <data name="Settings.Deletion.AwaitingPolicy" xml:space="preserve"><value>The cancellation period ended. Final processing is awaiting policy approval.</value></data>
+  <data name="Settings.RequestDeletion" xml:space="preserve"><value>Confirm deletion request</value></data>
+  <data name="Settings.CancelDeletion" xml:space="preserve"><value>Confirm cancellation</value></data>
+  <data name="Settings.DeletionRejected" xml:space="preserve"><value>We couldn’t change the deletion request. Check your verification, account ownership and cancellation period.</value></data>
+  <data name="Platform.Action.ProfileUpdated" xml:space="preserve"><value>Profile updated</value></data>
+  <data name="Platform.Action.EmailChangeRequested" xml:space="preserve"><value>Email change requested</value></data>
+  <data name="Platform.Action.EmailChanged" xml:space="preserve"><value>Email address changed</value></data>
+  <data name="Platform.Action.TenantRenamed" xml:space="preserve"><value>Merchant account renamed</value></data>
+  <data name="Platform.Action.TenantLeft" xml:space="preserve"><value>Team membership ended</value></data>
+  <data name="Platform.Action.IdentityDeletionRequested" xml:space="preserve"><value>Identity deletion requested</value></data>
+  <data name="Platform.Action.IdentityDeletionCancelled" xml:space="preserve"><value>Identity deletion cancelled</value></data>
+  <data name="Platform.Action.TenantDeletionRequested" xml:space="preserve"><value>Merchant account deletion requested</value></data>
+  <data name="Platform.Action.TenantDeletionCancelled" xml:space="preserve"><value>Merchant account deletion cancelled</value></data>
+  <data name="Platform.Reason.AccountSettings" xml:space="preserve"><value>Account settings</value></data>
+  <data name="Team.Event.Left" xml:space="preserve"><value>Member left the team</value></data>
 </root>
