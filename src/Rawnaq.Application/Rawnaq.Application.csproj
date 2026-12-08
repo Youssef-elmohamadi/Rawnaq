@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Rawnaq.Domain/Rawnaq.Domain.csproj" />
+  </ItemGroup>
+</Project>

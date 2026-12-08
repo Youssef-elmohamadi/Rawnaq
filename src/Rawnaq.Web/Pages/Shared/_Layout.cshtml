@@ -1,0 +1,17 @@
+@{
+    var culture = CultureInfo.CurrentUICulture;
+    var direction = culture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
+}
+<!doctype html>
+<html lang="@culture.Name" dir="@direction">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Text["Site.Title"]</title>
+</head>
+<body>
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>

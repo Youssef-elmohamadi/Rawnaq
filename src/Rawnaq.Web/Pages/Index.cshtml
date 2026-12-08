@@ -1,0 +1,18 @@
+@page
+@model IndexModel
+
+<h1>@Text["Site.Title"]</h1>
+<form method="post" asp-page-handler="Language" aria-label="@Text["Language.Label"]">
+    <button type="submit" name="culture" value="ar" lang="ar">العربية</button>
+    <button type="submit" name="culture" value="en" lang="en">English</button>
+</form>
+<form method="post" asp-page-handler="Validate">
+    <label asp-for="DisplayName">@Text["Validation.Field"]</label>
+    <input asp-for="DisplayName" aria-describedby="display-name-error" />
+    <span asp-validation-for="DisplayName" id="display-name-error" aria-live="polite"></span>
+    <button type="submit">@Text["Validation.Submit"]</button>
+</form>
+@if (Model.ValidationSucceeded)
+{
+    <p role="status">@Text["Validation.Success"]</p>
+}

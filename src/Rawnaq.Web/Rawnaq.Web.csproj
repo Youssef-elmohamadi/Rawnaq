@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>Rawnaq.Web-Development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Rawnaq.Application/Rawnaq.Application.csproj" />
+    <ProjectReference Include="../Rawnaq.Infrastructure/Rawnaq.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+.local-tools/
+.nuget/
+node_modules/
+playwright-report/
+*.user
+*.suo
+.env
+.env.*
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json

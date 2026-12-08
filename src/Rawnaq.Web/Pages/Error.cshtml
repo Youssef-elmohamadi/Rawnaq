@@ -1,0 +1,7 @@
+@page
+@model ErrorModel
+
+<h1>@Text["Error.Title"]</h1>
+<p role="alert">@Text["Error.Message"]</p>
+<p>@Text["Error.Reference", Model.RequestId]</p>
+<a asp-page="/Index">@Text["Error.Home"]</a>

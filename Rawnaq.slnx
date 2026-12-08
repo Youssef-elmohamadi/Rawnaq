@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rawnaq.Domain/Rawnaq.Domain.csproj" />
+    <Project Path="src/Rawnaq.Application/Rawnaq.Application.csproj" />
+    <Project Path="src/Rawnaq.Infrastructure/Rawnaq.Infrastructure.csproj" />
+    <Project Path="src/Rawnaq.Web/Rawnaq.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rawnaq.UnitTests/Rawnaq.UnitTests.csproj" />
+    <Project Path="tests/Rawnaq.IntegrationTests/Rawnaq.IntegrationTests.csproj" />
+    <Project Path="tests/Rawnaq.ArchitectureTests/Rawnaq.ArchitectureTests.csproj" />
+    <Project Path="tests/Rawnaq.EndToEndTests/Rawnaq.EndToEndTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <data name="Site.Title" xml:space="preserve">
+    <value>Rawnaq</value>
+  </data>
+  <data name="Language.Label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Validation.Field" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>Enter a display name.</value>
+  </data>
+  <data name="Validation.MaxLength" xml:space="preserve">
+    <value>Display name must be {1} characters or fewer.</value>
+  </data>
+  <data name="Validation.Submit" xml:space="preserve">
+    <value>Check input</value>
+  </data>
+  <data name="Validation.Success" xml:space="preserve">
+    <value>Input is valid.</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Error.Message" xml:space="preserve">
+    <value>Try again in a moment.</value>
+  </data>
+  <data name="Error.Reference" xml:space="preserve">
+    <value>Reference: {0}</value>
+  </data>
+  <data name="Error.Home" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
+</root>
