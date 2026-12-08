@@ -316,6 +316,45 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RecoveryRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Digest")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "RequestedAtUtc");
+
+                    b.ToTable("PasswordRecoveryRequests", (string)null);
+                });
+
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RegistrationConsent", b =>
                 {
                     b.Property<long>("UserId")
@@ -429,6 +468,15 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RecoveryRequest", b =>
+                {
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.RawnaqUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RegistrationConsent", b =>

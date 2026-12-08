@@ -1,0 +1,22 @@
+@page
+@model NavigationModel
+<section class="ui-stack">
+    <h1>@Text["Development.Navigation"]</h1>
+    <ul class="ui-stack">
+        <li><a asp-page="/Index">@Text["Site.Title"]</a></li>
+        <li><a asp-page="/DesignSystem/Index">Design System Showcase</a></li>
+        <li><a asp-page="/Account/Register">@Text["Registration.Title"]</a></li>
+        <li><a asp-page="/Account/CheckEmail">@Text["Registration.CheckTitle"]</a></li>
+        <li><a asp-page="/Account/Confirm">@Text["Registration.ConfirmTitle"]</a></li>
+        <li><a asp-page="/Account/Resend">@Text["Registration.ResendTitle"]</a></li>
+        <li><a asp-page="/Account/Login">@Text["Login.MerchantTitle"]</a></li>
+        <li><a asp-page="/Admin/Login">@Text["Login.StaffTitle"]</a></li>
+        <li><a asp-page="/Account/Challenge">@Text["Login.MerchantTitle"] · MFA</a></li>
+        <li><a asp-page="/Admin/Challenge">@Text["Login.StaffTitle"] · MFA</a></li>
+        <li><a asp-page="/Admin/Index">@Text["Login.AdminTitle"]</a></li>
+        <li><a asp-page="/Account/Sessions">@Text["Session.Title"]</a></li>
+        <li><a asp-page="/Account/Password" asp-route-mode="forgot">@Text["Recovery.Title.forgot"]</a></li>
+        <li><a asp-page="/Account/Password" asp-route-mode="reset">@Text["Recovery.Title.reset"]</a></li>
+        <li><a asp-page="/Account/Password" asp-route-mode="change">@Text["Recovery.Title.change"]</a></li>
+    </ul>
+</section>

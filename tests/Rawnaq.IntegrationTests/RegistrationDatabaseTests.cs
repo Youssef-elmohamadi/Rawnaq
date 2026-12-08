@@ -109,7 +109,7 @@ public sealed class RegistrationDatabaseTests
         await registration.ResendAsync(address, ConfirmPage, cancellation);
         Assert.Equal(6, mailbox.Messages.Count);
 
-        var token = original.ConfirmationLink.Fragment[1..].Split('.', 2)[1];
+        var token = original.ConfirmationLink!.Fragment[1..].Split('.', 2)[1];
         var options = provider.GetRequiredService<IOptions<EmailConfirmationOptions>>().Value;
         Assert.Equal(TimeSpan.FromHours(24), options.TokenLifespan);
         options.TokenLifespan = TimeSpan.Zero;

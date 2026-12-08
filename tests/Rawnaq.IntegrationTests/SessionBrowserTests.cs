@@ -51,6 +51,7 @@ public sealed class SessionBrowserTests
         await migrator.MigrateAsync(latest, cancellation);
         Assert.Contains(latest, await admin.Database.GetAppliedMigrationsAsync(cancellation));
 
+        await migrator.MigrateAsync(cancellationToken: cancellation);
         using var playwright = await Playwright.CreateAsync();
         var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
         Assert.SkipUnless(!string.IsNullOrWhiteSpace(channel) || File.Exists(playwright.Chromium.ExecutablePath),
@@ -197,7 +198,39 @@ public sealed class SessionBrowserTests
             await page.GotoAsync("/Admin");
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Staff sign-in" })).ToBeVisibleAsync();
             await Expect(page.Locator("#Input_Remember")).ToHaveCountAsync(0);
+            const string recoveredPassword = "a recovered disposable staff passphrase";
+            await page.GotoAsync("/Account/Password/forgot?culture=en");
+            await page.Locator("#Email").FillAsync(staff.Email!);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Send recovery link" }).ClickAsync();
+            var mailbox = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Rawnaq", "VerificationMail");
+            string? staffLink = null;
+            for (var attempt = 0; attempt < 50 && staffLink is null; attempt++)
+            {
+                foreach (var file in Directory.Exists(mailbox) ? Directory.GetFiles(mailbox, "*.txt") : [])
+                {
+                    var lines = await File.ReadAllLinesAsync(file, cancellation);
+                    if (lines.Length >= 4 && lines[0] == staff.Email && lines[1] == "Reset your Rawnaq password")
+                    {
+                        staffLink = lines[3];
+                        File.Delete(file);
+                        break;
+                    }
+                }
+                if (staffLink is null)
+                    await Task.Delay(100, cancellation);
+            }
+            Assert.NotNull(staffLink);
+            await page.EvaluateAsync("url => { window.location.assign(url); }", staffLink);
+            await page.WaitForURLAsync("**/Account/Password/reset?culture=en&flow=*");
+            await page.Locator("#new-password").FillAsync(recoveredPassword);
+            await page.Locator("#confirm-password").FillAsync(recoveredPassword);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save password" }).ClickAsync();
+            await Expect(page.GetByText("Your password has been updated.")).ToBeVisibleAsync();
+            Assert.DoesNotContain(await primary.CookiesAsync(), cookie => cookie.Name == IdentityCookie);
             await LoginAsync(page, staff.Email!, "/Admin/Login");
+            await Expect(rejected).ToBeVisibleAsync();
+            await LoginAsync(page, staff.Email!, "/Admin/Login", recoveredPassword);
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Verify your sign-in" })).ToBeVisibleAsync();
             Assert.DoesNotContain(await primary.CookiesAsync(), cookie => cookie.Name == IdentityCookie);
             var challengeCookie = Assert.Single(await primary.CookiesAsync(), cookie => cookie.Name == "__Host-Rawnaq.Mfa");

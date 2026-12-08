@@ -21,8 +21,18 @@ internal sealed class LocalVerificationEmail(IHostEnvironment environment) : IEm
             var subject = arabic ? "تأكيد بريد رونق" : "Confirm your Rawnaq email";
             var body = arabic ? "افتح الرابط لتأكيد بريدك. صلاحيته 24 ساعة." :
                 "Open the link to confirm your email. It expires in 24 hours.";
+            if (message.Kind == AccountEmailKind.PasswordRecovery)
+            {
+                subject = arabic ? "استرداد كلمة مرور رونق" : "Reset your Rawnaq password";
+                body = arabic ? "رابط الاسترداد صالح لمدة 30 دقيقة." : "The recovery link is valid for 30 minutes.";
+            }
+            else if (message.Kind == AccountEmailKind.PasswordChanged)
+            {
+                subject = arabic ? "تنبيه أمني من رونق" : "Rawnaq security notice";
+                body = arabic ? "تم تغيير كلمة مرور حسابك." : "Your account password has changed.";
+            }
             await File.WriteAllTextAsync(Path.Combine(directory, $"{Guid.NewGuid():N}.txt"),
-                $"{message.Address}\n{subject}\n{body}\n{message.ConfirmationLink.AbsoluteUri}", cancellationToken);
+                $"{message.Address}\n{subject}\n{body}\n{message.ConfirmationLink?.AbsoluteUri}", cancellationToken);
             return true;
         }
         catch (IOException)

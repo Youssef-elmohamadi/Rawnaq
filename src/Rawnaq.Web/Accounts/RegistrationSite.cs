@@ -14,6 +14,8 @@ public sealed class RegistrationSite(IConfiguration configuration, IWebHostEnvir
                 return null;
             if (environment.IsEnvironment("Testing"))
                 return new("/Account/TestLegal?document=terms", "test-terms", "/Account/TestLegal?document=privacy", "test-privacy");
+            if (environment.IsDevelopment() && configuration.GetValue<bool>("Registration:UseDevelopmentLegal"))
+                return new("/Account/TestLegal?document=terms", "dev-demo-terms", "/Account/TestLegal?document=privacy", "dev-demo-privacy");
 
             var termsUrl = configuration["Registration:TermsUrl"];
             var privacyUrl = configuration["Registration:PrivacyUrl"];

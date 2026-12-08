@@ -23,6 +23,7 @@
         <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
     </form>
     <div class="ui-row">
+        <a asp-page="/Account/Password" asp-route-mode="forgot" asp-route-culture="@Model.Locale">@Text["Recovery.Title.forgot"]</a>
         @if (Model.CanRegister)
         {
             <a asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Registration.Title"]</a>

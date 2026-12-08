@@ -16,6 +16,7 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
     : CookieAuthenticationEvents
 {
     internal const string SecretKey = "rawnaq:session";
+    internal const string OriginalDeadline = "rawnaq:original-deadline";
     private const string Mfa = "rawnaq:mfa";
     private static readonly TimeSpan MaximumAge = TimeSpan.FromHours(8);
     private static readonly TimeSpan StaffIdle = TimeSpan.FromMinutes(30);
@@ -38,12 +39,14 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
             throw new InvalidOperationException("A session requires an Identity user.");
 
         var now = time.GetUtcNow();
+        var expiry = context.Properties.Items.Remove(OriginalDeadline) && context.Properties.ExpiresUtc is { } original
+            ? original : now + MaximumAge;
         var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var agent = context.Request.Headers.UserAgent.ToString();
         database.AccountSessions.Add(new AccountSession
         {
             Id = Guid.NewGuid(), SecretHash = Hash(secret), UserId = userId, CreatedAtUtc = now.UtcDateTime,
-            LastActiveAtUtc = now.UtcDateTime, ExpiresAtUtc = (now + MaximumAge).UtcDateTime,
+            LastActiveAtUtc = now.UtcDateTime, ExpiresAtUtc = expiry.UtcDateTime,
             Device = Category(agent, [("iPad", "Tablet"), ("Tablet", "Tablet"), ("Mobile", "Mobile"),
                 ("Android", "Mobile"), ("Windows", "Desktop"), ("Macintosh", "Desktop"), ("Linux", "Desktop")]),
             Browser = Category(agent, [("Edg", "Edge"), ("Firefox", "Firefox"), ("FxiOS", "Firefox"),
@@ -53,7 +56,7 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
         context.Properties.Items[SecretKey] = secret;
         context.Properties.Items[Mfa] = context.Principal?.HasClaim("amr", "mfa") == true ? "1" : "0";
         context.Properties.IssuedUtc = now;
-        context.Properties.ExpiresUtc = now + MaximumAge;
+        context.Properties.ExpiresUtc = expiry;
     }
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)

@@ -403,4 +403,19 @@
   <data name="Session.Browser.Chrome" xml:space="preserve"><value>كروم</value></data>
   <data name="Session.Browser.Safari" xml:space="preserve"><value>سفاري</value></data>
   <data name="Session.Browser.Other" xml:space="preserve"><value>متصفح غير معروف</value></data>
+  <data name="Recovery.Title.forgot" xml:space="preserve"><value>نسيت كلمة المرور؟</value></data>
+  <data name="Recovery.Title.reset" xml:space="preserve"><value>إعادة تعيين كلمة المرور</value></data>
+  <data name="Recovery.Title.change" xml:space="preserve"><value>تغيير كلمة المرور</value></data>
+  <data name="Recovery.Sent" xml:space="preserve"><value>إذا كان الحساب مؤهلًا، سيصلك رابط الاسترداد.</value></data>
+  <data name="Recovery.LinkInvalid" xml:space="preserve"><value>رابط الاسترداد غير صالح أو انتهت صلاحيته.</value></data>
+  <data name="Recovery.Done" xml:space="preserve"><value>تم تحديث كلمة المرور.</value></data>
+  <data name="Recovery.CurrentRequired" xml:space="preserve"><value>أدخل كلمة المرور الحالية.</value></data>
+  <data name="Recovery.PasswordLength" xml:space="preserve"><value>أدخل من 12 إلى 256 حرفًا.</value></data>
+  <data name="Recovery.Current" xml:space="preserve"><value>كلمة المرور الحالية</value></data>
+  <data name="Recovery.New" xml:space="preserve"><value>كلمة المرور الجديدة</value></data>
+  <data name="Recovery.Send" xml:space="preserve"><value>إرسال رابط الاسترداد</value></data>
+  <data name="Recovery.Save" xml:space="preserve"><value>حفظ كلمة المرور</value></data>
+  <data name="Recovery.CurrentInvalid" xml:space="preserve"><value>كلمة المرور الحالية غير صحيحة.</value></data>
+  <data name="Recovery.SamePassword" xml:space="preserve"><value>اختر كلمة مرور مختلفة.</value></data>
+  <data name="Development.Navigation" xml:space="preserve"><value>صفحات بيئة التطوير</value></data>
 </root>

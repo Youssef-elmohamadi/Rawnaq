@@ -2,6 +2,7 @@
 @model Account.SessionsModel
 <section class="ui-stack">
     <h1>@Text["Session.Title"]</h1>
+    <a asp-page="./Password" asp-route-mode="change" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Recovery.Title.change"]</a>
     <a asp-page="./Sessions" asp-route-culture="@Model.OtherLocale" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>
     <p>@Text["Session.TimeZone"]</p>
     <div class="ui-row">

@@ -10,7 +10,8 @@ public interface IRegistration
     Task<bool> ConfirmAsync(long userId, string token, CancellationToken cancellationToken);
 }
 
-public sealed record VerificationEmail(string Address, string Locale, Uri ConfirmationLink);
+public sealed record VerificationEmail(string Address, string Locale, Uri? ConfirmationLink,
+    AccountEmailKind Kind = AccountEmailKind.Verification);
 
 public interface IEmailService
 {

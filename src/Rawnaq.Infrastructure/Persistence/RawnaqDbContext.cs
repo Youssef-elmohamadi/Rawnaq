@@ -14,6 +14,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     internal DbSet<RegistrationConsent> RegistrationConsents => Set<RegistrationConsent>();
     internal DbSet<VerificationOutbox> VerificationOutbox => Set<VerificationOutbox>();
     internal DbSet<AccountSession> AccountSessions => Set<AccountSession>();
+    internal DbSet<RecoveryRequest> RecoveryRequests => Set<RecoveryRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -58,6 +59,19 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             outbox.Property(value => value.RequestedAtUtc).HasColumnType("datetime(6)");
             outbox.Property(value => value.SentAtUtc).HasColumnType("datetime(6)");
             outbox.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
+        });
+
+        builder.Entity<RecoveryRequest>(request =>
+        {
+            request.ToTable("PasswordRecoveryRequests");
+            request.HasIndex(value => value.Digest).IsUnique();
+            request.HasIndex(value => new { value.UserId, value.RequestedAtUtc });
+            request.Property(value => value.Digest).IsFixedLength().HasMaxLength(64);
+            request.Property(value => value.SecurityStamp).HasMaxLength(128);
+            request.Property(value => value.RequestedAtUtc).HasColumnType("datetime(6)");
+            request.Property(value => value.ExpiresAtUtc).HasColumnType("datetime(6)");
+            request.Property(value => value.ClosedAtUtc).HasColumnType("datetime(6)");
+            request.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
         });
 
         builder.Entity<AccountSession>(session =>

@@ -51,6 +51,11 @@ public static class DependencyInjection
         services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<IAccountSessions, AccountSessions>();
+        services.AddScoped<PasswordRecovery>();
+        services.AddScoped<IPasswordRecovery>(provider => provider.GetRequiredService<PasswordRecovery>());
+        services.AddSingleton<RecoverySpool>();
+        services.AddSingleton<IRecoverySubmission>(provider => provider.GetRequiredService<RecoverySpool>());
+        services.AddHostedService(provider => provider.GetRequiredService<RecoverySpool>());
         services.AddHttpContextAccessor();
         services.AddAuthentication().AddCookie(AccountAccess.ChallengeScheme, options =>
         {

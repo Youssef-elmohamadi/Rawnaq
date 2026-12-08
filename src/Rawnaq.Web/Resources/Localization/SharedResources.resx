@@ -403,4 +403,19 @@
   <data name="Session.Browser.Chrome" xml:space="preserve"><value>Chrome</value></data>
   <data name="Session.Browser.Safari" xml:space="preserve"><value>Safari</value></data>
   <data name="Session.Browser.Other" xml:space="preserve"><value>Unknown browser</value></data>
+  <data name="Recovery.Title.forgot" xml:space="preserve"><value>Forgot password?</value></data>
+  <data name="Recovery.Title.reset" xml:space="preserve"><value>Reset password</value></data>
+  <data name="Recovery.Title.change" xml:space="preserve"><value>Change password</value></data>
+  <data name="Recovery.Sent" xml:space="preserve"><value>If the account is eligible, a recovery link will be sent.</value></data>
+  <data name="Recovery.LinkInvalid" xml:space="preserve"><value>This recovery link is invalid or has expired.</value></data>
+  <data name="Recovery.Done" xml:space="preserve"><value>Your password has been updated.</value></data>
+  <data name="Recovery.CurrentRequired" xml:space="preserve"><value>Enter the current password.</value></data>
+  <data name="Recovery.PasswordLength" xml:space="preserve"><value>Enter 12 to 256 characters.</value></data>
+  <data name="Recovery.Current" xml:space="preserve"><value>Current password</value></data>
+  <data name="Recovery.New" xml:space="preserve"><value>New password</value></data>
+  <data name="Recovery.Send" xml:space="preserve"><value>Send recovery link</value></data>
+  <data name="Recovery.Save" xml:space="preserve"><value>Save password</value></data>
+  <data name="Recovery.CurrentInvalid" xml:space="preserve"><value>The current password is incorrect.</value></data>
+  <data name="Recovery.SamePassword" xml:space="preserve"><value>Choose a different password.</value></data>
+  <data name="Development.Navigation" xml:space="preserve"><value>Development navigation</value></data>
 </root>
