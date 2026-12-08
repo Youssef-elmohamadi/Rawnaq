@@ -1,4 +1,4 @@
-# StoreFlow — Responsive Specification
+# Rawnaq — Responsive Specification
 
 Version: 1.0 | Status: Approved | Target: MVP
 

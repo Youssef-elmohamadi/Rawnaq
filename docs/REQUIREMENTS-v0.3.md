@@ -1,12 +1,12 @@
-# StoreFlow — Product Requirements
+# Rawnaq — Product Requirements
 Version: 0.3 | Status: Consolidated MVP baseline; delegated design defaults and launch gates identified
 
 ## 1. Product vision
-StoreFlow is a self-service SaaS that converts unstructured product catalogs into professional, platform-ready catalogs. Preserve the real product and authoritative merchant data while improving presentation and discoverability.
+Rawnaq (رونق), marketed as «منتجاتك برونق جديد», is a self-service SaaS that converts unstructured product catalogs into professional, platform-ready catalogs. Preserve the real product and authoritative merchant data while improving presentation and discoverability.
 
 ## 2. Scope and priorities
-- MVP: Salla file-based import/export, Arabic and English content, image enhancement, customer dashboard, super-admin dashboard, credit-based billing.
-- Later: Zid, then Shopify; official API integrations for catalog synchronization; advanced image compositions.
+- MVP: file-based catalog intake and manual export for Salla, Zid and Shopify, in that implementation order, Arabic and English content, image enhancement, customer dashboard, super-admin dashboard, credit-based billing.
+- Later: official API integrations for catalog synchronization; advanced image compositions.
 - MVP includes before/after comparison and export validation as a release gate.
 - Approved MVP additions: three-product free trial, explainable quality score and selective regeneration.
 - Prefer free-tier or open-source AI services initially, subject to commercial-use terms, privacy, quotas and infrastructure costs. Paid providers must be replaceable without changing core workflows.
@@ -24,7 +24,7 @@ StoreFlow is a self-service SaaS that converts unstructured product catalogs int
 
 ### FR-02 — Projects and brand profiles
 - Merchant selects source store platform (if applicable) and target export platform.
-- Only Salla export is enabled at MVP launch; other platforms must not be advertised as supported.
+- The merchant selects Salla, Zid or Shopify as the export platform. Advertise compatibility only after validating that platform. Direct platform API integration is deferred.
 - Merchant can provide a public store URL or configure brand identity manually.
 - Analyze permitted public pages for colors, backgrounds, writing tone, categories and product presentation.
 - Show extracted settings for merchant correction; save reusable brand profiles.
@@ -34,7 +34,7 @@ StoreFlow is a self-service SaaS that converts unstructured product catalogs int
 - Accept Excel and CSV with flexible column ordering and naming.
 - Accept separately uploaded images and image URLs in spreadsheets.
 - Infer column mappings and image-to-product associations; show ambiguities and require confirmation before processing.
-- Preserve original files and source values.
+- Preserve original files during retention and preserve source values subject to privacy and account deletion.
 - Optional image-only intake: suggest names and descriptions, flag uncertain facts, and require merchant confirmation before export.
 - Never invent prices, stock, SKUs, measurements, materials or other factual attributes.
 
@@ -51,21 +51,21 @@ StoreFlow is a self-service SaaS that converts unstructured product catalogs int
 ### FR-05 — Review and export
 - Merchant reviews and edits results before export; no super-admin approval required.
 - Compare original and enhanced images/text. Allow regeneration of individual images or descriptions. Show an explainable before/after quality score from 0 to 100 based on image quality, data completeness, description quality and SEO checks. Use consistent criteria; the score is advisory, not a ranking guarantee.
-- Generate Salla-compatible files using a dedicated adapter and a platform-neutral internal product model.
+- Generate files using a separate export adapter per platform and a platform-neutral internal product model.
 - Preserve identifiers for updates and prevent unintended duplicate products.
 - Validate required fields, formats and image references before export.
-- Merchant downloads the file and imports it manually into Salla.
-- Verify actual Salla templates, image hosting requirements and update semantics with real test files before release. Do not assume bilingual field support or successful updates.
+- The merchant downloads the file and uploads it manually to the selected platform. Enhanced images can also be downloaded separately through authorized access.
+- Review each platform's official documentation and latest import templates before implementing its adapter. Before release, test required fields, image access and lifetime, languages, variants, creation and updates in authorized test stores. Record verified behavior for each template version.
 
 ### FR-06 — Credits
 - Use prepaid credits rather than mandatory monthly subscriptions.
 - Display balance, estimated cost before processing, and transaction history.
 - Reserve credits before jobs, settle successful work, release unused reservations and prevent duplicate charging on retries.
-- Each new account receives a free trial covering three products, including image enhancement, descriptions and Salla export, without card details.
+- Each eligible account receives a free trial covering three products, up to three original images per product and nine original images in total, including image enhancement, descriptions and supported export, without card details. Enforce limits server-side with atomic reservations and stable product/image identities. Require verified email, deduplicate reservations and retries by stable identifiers, rate-limit trial entry points, and audit suspicious repeated attempts. Keep eligibility and abuse checks server-side and tenant-scoped. Technical failures do not count as successful trial consumption.
 - Charge credits by selected service, including per-image processing and description generation. Show total estimated charges before confirmation. Admin can configure service rates without code changes.
-- First regeneration of each image or description is free; subsequent successful regenerations consume credits. Technical failures are not charged.
-- Defer online payment integration. Initial credit sales may be handled manually, with authorized super-admin credit grants after payment verification. Use the manual verification workflow in ADMIN_PANEL.md.
-- Credits do not expire (approved). Credit prices, refunds, trial image limits and payment provider remain undecided.
+- First successful regeneration of each image or description is free; subsequent successful regenerations consume credits. Technical failures are not charged.
+- Defer online payment integration. An authorized Finance employee verifies and approves a manual payment, automatically granting credits exactly once. Independent manual adjustments are restricted to Super Admin. Audit approvals and adjustments, and preserve the approved operation price through execution and retries even if configured rates change.
+- Credits do not expire (approved). Credit prices, refunds, payment channels and payment provider remain undecided.
 
 ### FR-07 — Merchant dashboard
 - Projects, brand profiles, uploads, product review, processing status, exports, credit balance and account settings.
@@ -81,26 +81,26 @@ StoreFlow is a self-service SaaS that converts unstructured product catalogs int
 - Tenant isolation, role-based authorization and secure secret storage.
 - Validate uploaded file types and sizes; protect against malicious files, spreadsheet formula injection and unsafe remote URLs.
 - Do not send unnecessary customer data to AI providers; verify retention and commercial terms.
-- Keep original assets and processed versions distinct; define deletion and retention policies.
+- Keep original assets and processed versions distinct and private. Use Local Storage in development and Cloudflare R2 in production through a storage abstraction. Product files and images expire 30 days after processing ends by default, with a Super Admin-configurable duration. Notify the merchant seven days and 24 hours before deletion. Protect files for projects still processing. Keep project and financial records subject to privacy and account-deletion rules.
 - Track processing failures and costs; support safe retries and avoid duplicate jobs or charges.
 - Responsive, accessible interface; clear Arabic and English content handling.
-- Technical baseline: ASP.NET Core Razor Pages, MySQL, modular monolith, background jobs, provider abstraction and platform adapters. Detailed design belongs in ARCHITECTURE.md.
+- Technical baseline: ASP.NET Core Razor Pages, MySQL, modular monolith, Hangfire for background and scheduled jobs, provider abstraction and platform adapters. Detailed design belongs in ARCHITECTURE.md.
 
 ## 6. MVP acceptance criteria
 1. A merchant can create a project and configure a brand manually or from an eligible public store URL.
 2. A merchant can upload a flexible spreadsheet and images, resolve ambiguous mappings and confirm product data.
 3. A batch can produce enhanced real-product images and bilingual descriptions with automatic or custom settings.
 4. The merchant can review and edit output without admin intervention.
-5. A validated export can be imported into a Salla test store; update tests preserve existing identifiers and unrelated product fields.
-6. Credit balances and processing charges are accurate: three-product trial, per-service rates, one free regeneration per asset, no charges for technical failures, and no duplicate charges on retries. Authorized admins can grant credits manually.
+5. A validated export imports successfully into an authorized test store for each of Salla, Zid and Shopify. Creation and update tests verify variants, identifiers, and preservation of unrelated fields.
+6. Credit balances and processing charges are accurate: trial limits of three products and three original images per product (nine total), accepted per-service rates, one successful free regeneration per asset, no charges for technical failures, and no duplicate charges or grants. Verify Finance payment approval and Super Admin-only independent adjustments.
 7. One merchant cannot access another merchant's data; admin operations require authorized roles.
 8. Provider failures and quota exhaustion are visible and do not silently corrupt data or charge twice.
 
 ## 7. Launch gates and unresolved external facts
-- Validate real Salla templates, image URL lifetime, bilingual fields and update semantics in a test store.
-- Set actual credit prices, trial image limits, payment channels and refund terms before commercial launch. Legal review is required for privacy, terms, refunds and statutory retention.
+- Validate current official templates for all three platforms in authorized test stores, including required fields, images and URL lifetime, language fields, variants, creation and update semantics.
+- Set actual credit prices, payment channels and refund terms before commercial launch. Legal review is required for privacy, terms, refunds and statutory retention.
 - Select AI/email providers only after testing quality, commercial terms, privacy, quotas and costs. No paid activation without owner approval.
-- Benchmark batch/file limits, hosting, retention and recovery targets before launch. Image-only intake is deferred by default under delegated scope control.
+- Benchmark batch/file limits, hosting and recovery targets before launch. Image-only intake is deferred by default under delegated scope control.
 
 ## 8. Implementation guardrails
 Use this baseline and the specialized specifications below. Routine design decisions are delegated; material scope changes, paid commitments, legal policies, production deployment and destructive operations still require authorization. Do not claim unverified compatibility or completed implementation.
@@ -131,4 +131,4 @@ The MVP must record sensitive administrative changes, including credit adjustmen
 - Verify account deletion cancellation window and backup restoration; test both languages, themes, mobile/tablet/desktop, keyboard and reduced motion.
 
 ## 11. Specification map and decision provenance
-DESIGN_SYSTEM.md, UI.md, UX.md, ANIMATIONS.md, RESPONSIVE.md and ADMIN_PANEL.md define detailed interface and operational behavior. ADMIN_PANEL.md documents delegated defaults including Operations role, no impersonation, coupon non-stacking and manual payment states. DATABASE.md and AGENTS.md require synchronization with this version; ARCHITECTURE.md and implementation/test plans remain separate deliverables. This file supersedes v0.2 for requirements, not evidence of implementation. Older versions are retained.
+DESIGN_SYSTEM.md, UI.md, UX.md, ANIMATIONS.md, RESPONSIVE.md and ADMIN_PANEL.md define detailed interface and operational behavior. ADMIN_PANEL.md documents delegated defaults including Operations role, no impersonation, coupon non-stacking and manual payment states. DATABASE-v1.0.md, ARCHITECTURE.md, AGENTS.md, IMPLEMENTATION_PLAN.md and TESTING.md define the corresponding persistence, architecture, workflow, sequencing and verification specifications.

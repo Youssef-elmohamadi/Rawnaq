@@ -1,4 +1,4 @@
-# StoreFlow — Animation Specification
+# Rawnaq — Animation Specification
 Version: 1.0 | Target: MVP
 References: DESIGN_SYSTEM.md, UI.md, UX.md
 

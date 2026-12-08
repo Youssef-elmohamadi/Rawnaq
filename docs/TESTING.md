@@ -1,4 +1,4 @@
-# StoreFlow — Testing and Quality Assurance
+# Rawnaq — Testing and Quality Assurance
 Version 1.0 | MVP | Release acceptance specification
 
 ## 1. Scope and authority
@@ -6,7 +6,7 @@ Follow REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, 
 
 ## 2. Test strategy
 - Unit tests: domain invariants, application validation, pricing, quality scoring, state transitions and adapter mappings.
-- Integration tests: disposable real MySQL, EF migrations, constraints, transactions, concurrency, Identity, authorization, private storage, queue and outbox. Do not substitute an in-memory database for relational integrity tests.
+- Integration tests: disposable real MySQL, EF migrations, constraints, transactions, concurrency, Identity, authorization, Local Storage and authorized R2 integration, Hangfire jobs and outbox. Do not substitute an in-memory database for relational integrity tests.
 - Architecture tests: inward dependencies, module boundaries, no direct persistence in Razor handlers.
 - End-to-end tests: browser workflows, Arabic/English, desktop/tablet/mobile, light/dark/system, keyboard and reduced motion. Choose compatible test tooling with owner approval where new dependencies are needed.
 - Use deterministic provider fakes by default; real provider calls only with approved credentials, quotas and commercial terms. Never use production customer data.
@@ -25,11 +25,12 @@ For each form test valid input, empty input, boundary values, invalid formats, c
 - Tenant isolation: cross-account IDs, direct endpoints, downloads, SignalR subscriptions, composite foreign keys; staff least privilege, no self-escalation, protect last super admin, case-linked asset access and audit.
 - Catalog: flexible Excel/CSV mapping, Arabic text, malformed files, image association ambiguity, original preservation, duplicate SKU handling, permitted URL crawling and SSRF defense.
 - Processing: automatic/custom settings, verified measurements, fidelity to original product, bilingual descriptions without invented facts, explainable quality score, selective regeneration, pause/resume, actual progress, retry and restart recovery.
-- Credits: three-product trial, non-expiring balances, first regeneration per asset free, subsequent successful regeneration charged, technical failures free, concurrent reservation, settlement/release, idempotency and ledger reconciliation. Trial image limit and actual rates require approved configuration.
-- Payments: manual evidence access, unique reference, approval races, single grant, compensating entries, versioned prices; coupon validity, limits, non-stacking and nonnegative payable amount.
+- Credits: eligible-account trial of three products, three original images per product and nine total, with boundary and concurrent tests, deduplication, verified eligibility, trial-entry rate limits and release after technical failures. Verify non-expiring balances, first successful regeneration per asset free, subsequent successful regenerations charged, settlement/release, idempotency, and ledger reconciliation. Change rates after confirmation and verify the accepted price for both execution and retry.
+- Payments: manual evidence access, reference uniqueness per method/provider, authorized Finance approval triggering exactly one automatic grant under races, Super Admin-only independent adjustments, compensating entries, audit and versioned prices; coupon validity, limits, non-stacking and nonnegative payable amount.
 - Providers: capabilities, approved routing, quotas, circuit breaker, ambiguous outcomes, usage/cost reporting, no unauthorized paid fallback; no secrets in logs.
-- Review/export: merchant approval, immutable snapshots, partial eligible subset, free re-export, identifiers preserved, formula injection protection. Validate actual Salla templates, bilingual fields, image URL lifetime and update behavior in an authorized test store before launch.
-- Support: private attachments, authorized real-time messages, internal notes hidden, assignment/status history, reconnect and notifications.
+- Review/export: merchant approval, immutable snapshots, partial eligible subset, free re-export, identifiers preserved, formula injection protection. Verify manual upload, independent image downloads, correct platform/template version tracking and results. Per Salla, Zid and Shopify, test official template required fields, languages, variants, image URL lifetime, creation and updates in authorized test stores before launch.
+- Support: private attachments, authorized real-time messages, internal notes hidden from merchant views, exports and events, assignment/status history with actor and timestamp, reconnect and notifications.
+- Retention: default 30 days after processing ends, configurable only by Super Admin and audited. Exercise Hangfire notices seven days and 24 hours before deletion, duplicate/retry handling, active-project protection including concurrent processing, tenant-authorized downloads and preservation of project/financial records subject to privacy and deletion policy.
 - Content: bilingual articles, localized slugs, draft privacy, scheduled publication, sanitized rich text, SEO and sitemap.
 - Notifications: outbox retry, duplicate prevention, batch email aggregation, preferences, quota deferral and in-app fallback.
 - Admin: role-specific permissions, redacted audit, report reconciliation, distinguish receipts/credits/provider estimates and currencies.
@@ -41,7 +42,7 @@ Test CSRF, XSS, injection, malicious uploads, SSRF including redirects and DNS r
 For each approved task run relevant build and tests (dotnet build / dotnet test once solution exists), record commands, environment, commit or revision, pass/fail/skip counts, failures and evidence. Use CI gates once configured; test migrations on disposable MySQL. Keep fixtures synthetic, repeatable and free of secrets. Regression tests accompany fixes. Maintain traceability from requirements to test IDs, locale, expected result and actual result. Never weaken tests or claim unexecuted tests passed.
 
 ## 7. Release gates
-All mandatory acceptance cases and bilingual validation checks pass; no unresolved critical/high security or data-integrity defects; no known blocking accessibility or functional defects. Lower-severity exceptions require documented owner approval, impact and remediation plan. Real Salla compatibility, provider commercial/privacy terms, pricing, refund/legal policies, hosting, limits and restore evidence must be resolved before launch. No paid calls, production migrations or deployment without explicit authorization. No claim of 100% defect-free software; the goal is complete coverage of specified acceptance cases and verified results.
+All mandatory acceptance cases and bilingual validation checks pass; no unresolved critical/high security or data-integrity defects; no known blocking accessibility or functional defects. Lower-severity exceptions require documented owner approval, impact and remediation plan. Real template compatibility for Salla, Zid and Shopify, provider commercial/privacy terms, pricing, refund/legal policies, hosting, limits and restore evidence must be resolved before launch. No paid calls, production migrations or deployment without explicit authorization. No claim of 100% defect-free software; the goal is complete coverage of specified acceptance cases and verified results.
 
 ## 8. Delegated decisions and limitations
-Test matrix, severity gates, localized error-code contract and evidence format are delegated defaults. Exact test framework versions and performance targets remain implementation decisions subject to compatibility and approval. No tests have been executed by this document. Update AGENTS.md and implementation references to recognize this completed specification when assembling the canonical project files.
+Test matrix, severity gates, localized error-code contract and evidence format are delegated defaults. Exact test framework versions and performance targets remain implementation decisions subject to compatibility and approval. No tests have been executed by this document. AGENTS.md and IMPLEMENTATION_PLAN.md reference this specification as the verification baseline.

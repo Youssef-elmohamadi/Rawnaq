@@ -1,13 +1,16 @@
-# StoreFlow — Implementation Plan
+# Rawnaq — Implementation Plan
 Version 1.0 | MVP | Dependency-ordered delivery plan
 
 ## Baseline and execution rules
-Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AGENTS-v1.0.md and all five UI/UX specifications. Use Clean Architecture plus Modular Monolith, Razor Pages, MySQL, EF Core, Tailwind, Alpine.js, Lucide and SignalR. Salla file workflow only. Each phase below is a planning unit, not permission to edit code: Codex must inspect the repository, propose a bounded task and obtain owner approval before implementation. Record actual build/test results, changes and blockers. No paid calls, production deployment, new dependencies or migrations without applicable approval.
+Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AGENTS.md and all five UI/UX specifications. Use Clean Architecture plus Modular Monolith, Razor Pages, MySQL, EF Core, Tailwind, Alpine.js, Lucide SignalR and Hangfire. MVP file export covers Salla, Zid and Shopify in that order, with manual upload. Each phase below is a planning unit, not permission to edit code: Codex must inspect the repository, propose a bounded task and obtain owner approval before implementation. Record actual build/test results, changes and blockers. No paid calls, production deployment, new dependencies or migrations without applicable approval.
+
+## Phase 0.1 — Documentation reconciliation
+- Synchronize scope, architecture, persistence, UI/UX and test gates using the approved product decisions. Obtain owner approval before starting Phase 1. This documentation task does not authorize scaffolding or migrations.
 
 ## Phase 0 — Discovery and foundation
 - Inspect repository and existing work; verify compatible supported SDK, EF and MySQL provider versions; propose pinned dependencies and local environment.
 - Establish Domain, Application, Infrastructure and Web projects plus unit, integration, architecture and E2E test projects. Organize by business module; enforce inward references.
-- Set up disposable MySQL, configuration, secret handling, CI build/test and private storage abstraction. Review migrations before execution.
+- Set up disposable MySQL, configuration, secret handling, CI build/test and private storage abstraction with Local Storage for development and Cloudflare R2 for production. Verify compatible durable Hangfire storage and package versions before introducing dependencies. Review migrations before execution.
 - Gate: clean build, architecture checks, reproducible local startup, no secrets committed.
 
 ## Phase 1 — Identity and tenant security
@@ -23,35 +26,35 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 ## Phase 3 — Stores, branding and catalog intake
 - Stores and reusable brand profiles, manual settings and permitted public URL analysis with SSRF protection.
 - Projects, CSV/Excel mapping, image uploads/URLs, ambiguity resolution, original preservation and product/image version models.
-- Obtain real Salla sample templates early; validate identifier and field assumptions before finalizing adapter. Defer image-only intake.
+- Obtain official specifications and current templates for Salla, Zid and Shopify before implementing their adapters. Review required fields, images, languages, variants, identifiers, creation and updates. Defer image-only intake.
 - Gate: fixture imports, mapping confirmation, unsafe file/URL rejection, tenant isolation and original data preservation.
 
 ## Phase 4 — Credits and manual commerce
-- Wallet, immutable ledger, reservation/settlement/release, idempotency, versioned service rates, three-product trial and first free regeneration per asset.
-- Packages, manual payment verification, coupons with atomic limits and no stacking, customer transaction history; no online gateway.
-- Gate: concurrent reservations cannot overspend; repeated approval/retry cannot duplicate charges or grants; failures release credits. Actual prices and trial image limits remain owner decisions.
+- Wallet, immutable ledger, reservation/settlement/release, idempotency, versioned service rates, eligible-account trial of three products, three original images per product and nine total, with atomic reservation and deduplication. The first successful regeneration per asset is free. Technical failures do not consume successful entitlement. Snapshot merchant-accepted prices for execution and retries.
+- Packages, automatic single credit grant on authorized Finance approval, audited Super Admin-only independent adjustments, scoped payment-reference uniqueness, coupons with atomic limits and no stacking, customer transaction history; no online gateway.
+- Gate: concurrent reservations cannot overspend; repeated approval/retry cannot duplicate charges or grants; failures release credits. Actual prices, approved payment channels and provider remain owner decisions.
 
 ## Phase 5 — Processing and AI
-- Durable leased database queue, hosted worker, bounded concurrency, retries, reconciliation and pause/resume; transactional outbox.
+- Hangfire workers and scheduling, persisted leased business state, bounded concurrency, retries, reconciliation and pause/resume; transactional outbox.
 - Provider ports and fakes first; approved provider routing by capability, priority, quota and budget. No silent paid fallback.
 - Image enhancement and bilingual descriptions, automatic/custom settings, per-product overrides, verified measurement overlays and explainable quality score. Preserve factual attributes and originals.
 - Gate: restart recovery, real persisted progress, technical failures uncharged, quota exhaustion safe, provider outputs validated. Live provider tests require approved terms and budget.
 
-## Phase 6 — Review and Salla export
+## Phase 6 — Review and platform export
 - Before/after review, edits, selective regeneration, immutable approval snapshots, selected partial exports and history; free re-export.
-- Dedicated Salla adapter, required-field validation, formula-injection protection and authorized file access. Verify image URL lifetime, bilingual fields and update semantics in a real test store.
-- Gate: merchant journey from import through reviewed export; no unintended duplicate products or changes to unrelated fields. No compatibility claim until real test succeeds.
+- Separate export adapters in priority order for Salla, Zid and Shopify, with versioned templates, required-field validation, formula-injection protection and authorized file and independent image downloads. Verify languages, variants, image URL lifetimes, creation and updates with the official templates in authorized test stores.
+- Gate: merchant journey from import through reviewed export; verify successful manual upload and creation and update behavior for each platform, with no unintended duplicates or changes to unrelated fields. Record evidence per template version.
 
 ## Phase 7 — Operations and customer service
 - Complete Admin area: analytics, customers/staff, jobs, credits/payments, packages/coupons, provider limits, support, content, notifications, settings, audit and backup monitoring.
-- Support tickets with private attachments, internal notes, status history and authorized SignalR; in-app/email outbox with batch aggregation and quota controls.
+- Support tickets with private attachments, internal notes, status history and authorized SignalR; schedule retention notices and cleanup with Hangfire. Default to 30 days after processing ends, configurable by Super Admin. Notify seven days and 24 hours before deletion, protect active projects and preserve project/financial records subject to privacy and account deletion. Use the in-app/email outbox with batch aggregation and quota controls.
 - Bilingual blog with draft/scheduled/published states, SEO and sanitized content.
 - Gate: role boundaries, report reconciliation, private downloads, draft privacy, notification deduplication and no secret leakage.
 
 ## Phase 8 — Hardening and release readiness
 - Run TESTING.md suite; benchmark batch/file limits, queue throughput and resource usage; address security, accessibility and reliability defects.
 - Verify encrypted separate backups every 24 hours, seven-day retention, isolated restoration and deletion record replay. Define recovery targets and operational runbooks.
-- Confirm hosting, providers, commercial/privacy terms, prices, trial limits, payment channels, refunds and legal retention with owner. Validate Salla test store and release acceptance.
+- Confirm hosting, providers, commercial/privacy terms, prices, payment channels, refunds and legal retention with owner. Require verified template compatibility and release acceptance for Salla, Zid and Shopify.
 - Gate: no unresolved critical security/data-integrity defects; documented test evidence, recovery exercise and explicit owner release approval. No production deployment implied.
 
 ## Tracking and change control

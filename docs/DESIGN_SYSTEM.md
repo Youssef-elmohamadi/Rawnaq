@@ -1,4 +1,4 @@
-# StoreFlow — Design System
+# Rawnaq — Design System
 
 **Version:** 1.0  
 **Target:** MVP / First Release
