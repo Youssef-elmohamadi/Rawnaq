@@ -11,6 +11,8 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     : IdentityDbContext<RawnaqUser, IdentityRole<long>, long>(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
+    internal DbSet<RegistrationConsent> RegistrationConsents => Set<RegistrationConsent>();
+    internal DbSet<VerificationOutbox> VerificationOutbox => Set<VerificationOutbox>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,6 +39,24 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             user.Property(value => value.OnboardingCompletedAtUtc).HasColumnType("datetime(6)");
             user.HasOne(value => value.Account).WithMany().HasForeignKey(value => value.AccountId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<RegistrationConsent>(consent =>
+        {
+            consent.ToTable("RegistrationConsents");
+            consent.HasKey(value => value.UserId);
+            consent.Property(value => value.TermsVersion).HasMaxLength(64);
+            consent.Property(value => value.PrivacyVersion).HasMaxLength(64);
+            consent.Property(value => value.AcceptedAtUtc).HasColumnType("datetime(6)");
+            consent.HasOne<RawnaqUser>().WithOne().HasForeignKey<RegistrationConsent>(value => value.UserId);
+        });
+        builder.Entity<VerificationOutbox>(outbox =>
+        {
+            outbox.ToTable("VerificationOutbox");
+            outbox.HasIndex(value => new { value.UserId, value.RequestedAtUtc });
+            outbox.Property(value => value.RequestedAtUtc).HasColumnType("datetime(6)");
+            outbox.Property(value => value.SentAtUtc).HasColumnType("datetime(6)");
+            outbox.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
         });
 
         builder.Entity<IdentityUserLogin<long>>(login =>

@@ -279,4 +279,95 @@
   <data name="Ui.Progress" xml:space="preserve">
     <value>Sample progress</value>
   </data>
+  <data name="Registration.Title" xml:space="preserve">
+    <value>Create a merchant account</value>
+  </data>
+  <data name="Registration.Name" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Registration.NameRequired" xml:space="preserve">
+    <value>Enter your display name.</value>
+  </data>
+  <data name="Registration.NameLength" xml:space="preserve">
+    <value>Use a display name of {1} characters or fewer.</value>
+  </data>
+  <data name="Registration.Email" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="Registration.EmailRequired" xml:space="preserve">
+    <value>Enter your email address.</value>
+  </data>
+  <data name="Registration.EmailInvalid" xml:space="preserve">
+    <value>Enter a valid email address.</value>
+  </data>
+  <data name="Registration.EmailLength" xml:space="preserve">
+    <value>Use an email address of {1} characters or fewer.</value>
+  </data>
+  <data name="Registration.PasswordRequired" xml:space="preserve">
+    <value>Enter a password.</value>
+  </data>
+  <data name="Registration.PasswordLength" xml:space="preserve">
+    <value>Use between {2} and {1} characters.</value>
+  </data>
+  <data name="Registration.PasswordHint" xml:space="preserve">
+    <value>Use at least 12 characters. A long passphrase works.</value>
+  </data>
+  <data name="Registration.Strength" xml:space="preserve">
+    <value>Password strength estimate</value>
+  </data>
+  <data name="Registration.Confirmation" xml:space="preserve">
+    <value>Repeat password</value>
+  </data>
+  <data name="Registration.ConfirmationRequired" xml:space="preserve">
+    <value>Repeat your password.</value>
+  </data>
+  <data name="Registration.ConfirmationMismatch" xml:space="preserve">
+    <value>The passwords must match.</value>
+  </data>
+  <data name="Registration.AcceptTerms" xml:space="preserve">
+    <value>I accept the terms of service</value>
+  </data>
+  <data name="Registration.AcceptPrivacy" xml:space="preserve">
+    <value>I accept the privacy policy</value>
+  </data>
+  <data name="Registration.Terms" xml:space="preserve">
+    <value>Terms of service</value>
+  </data>
+  <data name="Registration.Privacy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Registration.TermsRequired" xml:space="preserve">
+    <value>Accept the terms to continue.</value>
+  </data>
+  <data name="Registration.PrivacyRequired" xml:space="preserve">
+    <value>Accept the privacy policy to continue.</value>
+  </data>
+  <data name="Registration.Submit" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Registration.CheckTitle" xml:space="preserve">
+    <value>Check your email</value>
+  </data>
+  <data name="Registration.CheckDetail" xml:space="preserve">
+    <value>If this address is eligible, a confirmation link will be sent. Check your inbox or request another link.</value>
+  </data>
+  <data name="Registration.ResendTitle" xml:space="preserve">
+    <value>Request another link</value>
+  </data>
+  <data name="Registration.ConfirmTitle" xml:space="preserve">
+    <value>Confirm email</value>
+  </data>
+  <data name="Registration.ConfirmDetail" xml:space="preserve">
+    <value>Confirm that you want to verify this email address.</value>
+  </data>
+  <data name="Registration.Confirmed" xml:space="preserve">
+    <value>Your email is confirmed.</value>
+  </data>
+  <data name="Registration.InvalidLink" xml:space="preserve">
+    <value>This link could not be used. Request another confirmation link.</value>
+  </data>
+  <data name="Registration.TestLegal" xml:space="preserve">
+    <value>Test document for automated verification</value>
+  </data>
+  <data name="Registration.OtherLanguage" xml:space="preserve"><value>العربية</value></data>
 </root>

@@ -1,0 +1,36 @@
+@page
+@model ConfirmModel
+<div class="ui-stack">
+    <h1>@Text["Registration.ConfirmTitle"]</h1>
+    @if (Model.Verified is { } verified)
+    {
+        <partial name="Components/_Feedback" model='new FeedbackSpec(
+            Text[verified ? "Registration.Confirmed" : "Registration.InvalidLink"],
+            verified ? FeedbackKind.Success : FeedbackKind.Error)' />
+        @if (!verified)
+        {
+            <a asp-page="./Resend" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Registration.ResendTitle"]</a>
+        }
+    }
+    else
+    {
+        <p>@Text["Registration.ConfirmDetail"]</p>
+        @if (Model.Flow is null)
+        {
+            <form method="post" asp-page-handler="Stage" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
+                  data-confirmation-link hidden>
+                <input type="hidden" name="userId" />
+                <input type="hidden" name="token" />
+            </form>
+        }
+        <form method="post" asp-route-flow="@Model.Flow" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
+              data-single-submit class="ui-stack">
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Registration.ConfirmTitle"], Submit: true)' />
+            <p data-submit-status role="status" hidden>@Text["Ui.Loading"]</p>
+        </form>
+        <a asp-page="./Confirm" asp-route-flow="@Model.Flow"
+           asp-route-culture="@(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "en" : "ar")"
+           lang="@(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "en" : "ar")">@Text["Registration.OtherLanguage"]</a>
+        <a asp-page="./Resend" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Registration.ResendTitle"]</a>
+    }
+</div>

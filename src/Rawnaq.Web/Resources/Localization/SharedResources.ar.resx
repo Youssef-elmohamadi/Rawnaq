@@ -279,4 +279,95 @@
   <data name="Ui.Progress" xml:space="preserve">
     <value>معاينة التقدم</value>
   </data>
+  <data name="Registration.Title" xml:space="preserve">
+    <value>إنشاء حساب تاجر</value>
+  </data>
+  <data name="Registration.Name" xml:space="preserve">
+    <value>اسم العرض</value>
+  </data>
+  <data name="Registration.NameRequired" xml:space="preserve">
+    <value>أدخل اسم العرض.</value>
+  </data>
+  <data name="Registration.NameLength" xml:space="preserve">
+    <value>استخدم اسم عرض بطول {1} حرفًا أو أقل.</value>
+  </data>
+  <data name="Registration.Email" xml:space="preserve">
+    <value>البريد الإلكتروني</value>
+  </data>
+  <data name="Registration.EmailRequired" xml:space="preserve">
+    <value>أدخل بريدك الإلكتروني.</value>
+  </data>
+  <data name="Registration.EmailInvalid" xml:space="preserve">
+    <value>أدخل بريدًا إلكترونيًا صالحًا.</value>
+  </data>
+  <data name="Registration.EmailLength" xml:space="preserve">
+    <value>استخدم بريدًا بطول {1} حرفًا أو أقل.</value>
+  </data>
+  <data name="Registration.PasswordRequired" xml:space="preserve">
+    <value>أدخل كلمة مرور.</value>
+  </data>
+  <data name="Registration.PasswordLength" xml:space="preserve">
+    <value>استخدم ما بين {2} و{1} حرفًا.</value>
+  </data>
+  <data name="Registration.PasswordHint" xml:space="preserve">
+    <value>استخدم 12 حرفًا على الأقل. يمكنك استخدام عبارة مرور طويلة.</value>
+  </data>
+  <data name="Registration.Strength" xml:space="preserve">
+    <value>تقدير قوة كلمة المرور</value>
+  </data>
+  <data name="Registration.Confirmation" xml:space="preserve">
+    <value>كرر كلمة المرور</value>
+  </data>
+  <data name="Registration.ConfirmationRequired" xml:space="preserve">
+    <value>كرر كلمة المرور.</value>
+  </data>
+  <data name="Registration.ConfirmationMismatch" xml:space="preserve">
+    <value>يجب أن تتطابق كلمتا المرور.</value>
+  </data>
+  <data name="Registration.AcceptTerms" xml:space="preserve">
+    <value>أوافق على شروط الخدمة</value>
+  </data>
+  <data name="Registration.AcceptPrivacy" xml:space="preserve">
+    <value>أوافق على سياسة الخصوصية</value>
+  </data>
+  <data name="Registration.Terms" xml:space="preserve">
+    <value>شروط الخدمة</value>
+  </data>
+  <data name="Registration.Privacy" xml:space="preserve">
+    <value>سياسة الخصوصية</value>
+  </data>
+  <data name="Registration.TermsRequired" xml:space="preserve">
+    <value>وافق على الشروط للمتابعة.</value>
+  </data>
+  <data name="Registration.PrivacyRequired" xml:space="preserve">
+    <value>وافق على سياسة الخصوصية للمتابعة.</value>
+  </data>
+  <data name="Registration.Submit" xml:space="preserve">
+    <value>إنشاء الحساب</value>
+  </data>
+  <data name="Registration.CheckTitle" xml:space="preserve">
+    <value>تحقق من بريدك</value>
+  </data>
+  <data name="Registration.CheckDetail" xml:space="preserve">
+    <value>إذا كان العنوان مؤهلًا، فسيُرسل إليه رابط تأكيد. تحقّق من بريدك أو اطلب رابطًا آخر.</value>
+  </data>
+  <data name="Registration.ResendTitle" xml:space="preserve">
+    <value>طلب رابط آخر</value>
+  </data>
+  <data name="Registration.ConfirmTitle" xml:space="preserve">
+    <value>تأكيد البريد</value>
+  </data>
+  <data name="Registration.ConfirmDetail" xml:space="preserve">
+    <value>أكّد رغبتك في التحقق من هذا البريد الإلكتروني.</value>
+  </data>
+  <data name="Registration.Confirmed" xml:space="preserve">
+    <value>تم تأكيد بريدك الإلكتروني.</value>
+  </data>
+  <data name="Registration.InvalidLink" xml:space="preserve">
+    <value>تعذر استخدام هذا الرابط. اطلب رابط تأكيد آخر.</value>
+  </data>
+  <data name="Registration.TestLegal" xml:space="preserve">
+    <value>مستند اختباري للتحقق الآلي</value>
+  </data>
+  <data name="Registration.OtherLanguage" xml:space="preserve"><value>English</value></data>
 </root>

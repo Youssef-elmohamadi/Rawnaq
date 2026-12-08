@@ -1,0 +1,14 @@
+@page
+@model ResendModel
+<form class="ui-stack" method="post" data-single-submit>
+    <h1>@Text["Registration.ResendTitle"]</h1>
+    <partial name="Components/_ValidationSummary" />
+    <div class="ui-field">
+        <label asp-for="Email">@Text["Registration.Email"]</label>
+        <input asp-for="Email" type="email" autocomplete="email" required maxlength="256" aria-describedby="resend-error"
+               data-required-message="@Text["Registration.EmailRequired"]" data-type-message="@Text["Registration.EmailInvalid"]" />
+        <span asp-validation-for="Email" id="resend-error"></span>
+    </div>
+    <partial name="Components/_Button" model='new ButtonSpec(Text["Registration.ResendTitle"], Submit: true)' />
+    <p data-submit-status role="status" hidden>@Text["Ui.Loading"]</p>
+</form>

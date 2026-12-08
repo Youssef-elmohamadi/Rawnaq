@@ -1,0 +1,6 @@
+@page
+<div class="ui-stack">
+    <h1>@Text["Registration.CheckTitle"]</h1>
+    <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Registration.CheckDetail"])' />
+    <a asp-page="./Resend" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Registration.ResendTitle"]</a>
+</div>

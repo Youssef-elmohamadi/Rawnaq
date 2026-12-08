@@ -13,6 +13,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.AddScoped<UiText>();
+builder.Services.AddScoped<RegistrationSite>();
 builder.Services.AddRazorPages()
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResources)));
@@ -38,13 +39,10 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy(IdentityAccess.AccountAttemptPolicy, context =>
-        RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 20,
-                Window = TimeSpan.FromMinutes(1)
-            }));
+    options.AddPolicy(IdentityAccess.AccountAttemptPolicy, AccountAttempts);
+    options.AddPolicy(IdentityAccess.RegistrationAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context)
+        : RateLimitPartition.GetNoLimiter("registration-view"));
     options.OnRejected = async (context, token) =>
     {
         var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
@@ -76,5 +74,9 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 
 app.Run();
+
+static RateLimitPartition<string> AccountAttempts(HttpContext context) =>
+    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) });
 
 public partial class Program;

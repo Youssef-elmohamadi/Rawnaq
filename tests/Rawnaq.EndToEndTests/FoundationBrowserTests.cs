@@ -4,6 +4,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rawnaq.EndToEndTests;
 
+[Collection("BrowserHost")]
 public sealed class FoundationBrowserTests
 {
     [Fact]

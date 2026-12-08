@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rawnaq.Infrastructure.Accounts;
+using Rawnaq.Application.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 using Rawnaq.Infrastructure.Persistence;
 
@@ -30,6 +31,7 @@ public static class DependencyInjection
         {
             options.User.RequireUniqueEmail = true;
             options.SignIn.RequireConfirmedEmail = true;
+            options.Tokens.EmailConfirmationTokenProvider = "RawnaqEmail";
             options.Password.RequiredLength = 12;
             options.Password.RequireDigit = false;
             options.Password.RequireLowercase = false;
@@ -42,7 +44,11 @@ public static class DependencyInjection
         })
         .AddEntityFrameworkStores<RawnaqDbContext>()
         .AddClaimsPrincipalFactory<RawnaqClaimsPrincipalFactory>()
-        .AddDefaultTokenProviders();
+        .AddDefaultTokenProviders()
+        .AddTokenProvider<EmailConfirmationTokens>("RawnaqEmail");
+
+        services.TryAddScoped<IRegistration, Registration>();
+        services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
 
         services.AddScoped<IdentitySessionEvents>();
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)

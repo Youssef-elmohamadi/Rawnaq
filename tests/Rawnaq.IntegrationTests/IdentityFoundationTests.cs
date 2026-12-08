@@ -21,6 +21,7 @@ using Rawnaq.Infrastructure.Persistence;
 
 namespace Rawnaq.IntegrationTests;
 
+[Collection("IsolatedMySql")]
 public sealed class IdentityFoundationTests
 {
     private const string MigrationVariable = "RAWNAQ_IDENTITY_MIGRATION_MYSQL";
@@ -41,12 +42,13 @@ public sealed class IdentityFoundationTests
 
         await using var admin = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
             .UseMySQL(migration.ConnectionString).Options);
-        await admin.Database.MigrateAsync(cancellation);
-        Assert.Single(await admin.Database.GetAppliedMigrationsAsync(cancellation));
+        var initial = admin.Database.GetMigrations().Single(name => name.EndsWith("_InitialIdentity", StringComparison.Ordinal));
         var migrator = admin.GetService<IMigrator>();
+        await migrator.MigrateAsync(initial, cancellation);
+        Assert.Single(await admin.Database.GetAppliedMigrationsAsync(cancellation));
         await migrator.MigrateAsync(Migration.InitialDatabase, cancellation);
         Assert.Empty(await admin.Database.GetAppliedMigrationsAsync(cancellation));
-        await migrator.MigrateAsync(cancellationToken: cancellation);
+        await migrator.MigrateAsync(initial, cancellation);
         Assert.Single(await admin.Database.GetAppliedMigrationsAsync(cancellation));
 
         var clock = new TestClock();

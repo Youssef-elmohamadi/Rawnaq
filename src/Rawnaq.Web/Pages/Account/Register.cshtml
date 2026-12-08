@@ -1,0 +1,47 @@
+@page
+@model RegisterModel
+<form method="post" class="ui-stack" data-single-submit>
+    <h1>@Text["Registration.Title"]</h1>
+    <input type="hidden" name="termsVersion" value="@Model.Documents.TermsVersion" />
+    <input type="hidden" name="privacyVersion" value="@Model.Documents.PrivacyVersion" />
+    <partial name="Components/_ValidationSummary" />
+    <div class="ui-field">
+        <label asp-for="Input.Name">@Text["Registration.Name"]</label>
+        <input asp-for="Input.Name" autocomplete="name" required maxlength="160" aria-describedby="name-error"
+               data-required-message="@Text["Registration.NameRequired"]" />
+        <span asp-validation-for="Input.Name" id="name-error"></span>
+    </div>
+    <div class="ui-field">
+        <label asp-for="Input.Email">@Text["Registration.Email"]</label>
+        <input asp-for="Input.Email" type="email" autocomplete="email" required maxlength="256" aria-describedby="email-error"
+               data-required-message="@Text["Registration.EmailRequired"]" data-type-message="@Text["Registration.EmailInvalid"]" />
+        <span asp-validation-for="Input.Email" id="email-error"></span>
+    </div>
+    <partial name="Components/_Password" model='new FieldSpec("registration-password", Text["Ui.Password"], Name: "Input.Password",
+        ErrorId: "password-error", Required: true, ShowStrength: true, MinimumLength: 12, MaximumLength: 256,
+        RequiredMessage: Text["Registration.PasswordRequired"], LengthMessage: Text["Registration.PasswordLength", "", 256, 12])' />
+    <span asp-validation-for="Input.Password" id="password-error"></span>
+    <partial name="Components/_Password" model='new FieldSpec("registration-confirmation", Text["Registration.Confirmation"], Name: "Input.Confirmation",
+        ErrorId: "confirmation-error", Required: true, MaximumLength: 256,
+        RequiredMessage: Text["Registration.ConfirmationRequired"], MatchId: "registration-password",
+        MatchMessage: Text["Registration.ConfirmationMismatch"])' />
+    <span asp-validation-for="Input.Confirmation" id="confirmation-error"></span>
+    <div>
+        <div class="ui-row">
+        <label class="ui-check"><input asp-for="Input.AcceptTerms" required aria-describedby="terms-error"
+             data-required-message="@Text["Registration.TermsRequired"]" /> @Text["Registration.AcceptTerms"]</label>
+        <a class="whitespace-nowrap" href="@Model.Documents.TermsUrl">@Text["Registration.Terms"]</a>
+        </div>
+        <span class="block" asp-validation-for="Input.AcceptTerms" id="terms-error"></span>
+    </div>
+    <div>
+        <div class="ui-row">
+        <label class="ui-check"><input asp-for="Input.AcceptPrivacy" required aria-describedby="privacy-error"
+             data-required-message="@Text["Registration.PrivacyRequired"]" /> @Text["Registration.AcceptPrivacy"]</label>
+        <a class="whitespace-nowrap" href="@Model.Documents.PrivacyUrl">@Text["Registration.Privacy"]</a>
+        </div>
+        <span class="block" asp-validation-for="Input.AcceptPrivacy" id="privacy-error"></span>
+    </div>
+    <partial name="Components/_Button" model='new ButtonSpec(Text["Registration.Submit"], Submit: true)' />
+    <p data-submit-status role="status" hidden>@Text["Ui.Loading"]</p>
+</form>
