@@ -85,7 +85,8 @@ public sealed class RegistrationDatabaseTests
         Assert.Equal(accountsBefore + 1, await admin.Accounts.CountAsync(cancellation));
         var merchant = await admin.Users.AsNoTracking().SingleAsync(user => user.Email == address, cancellation);
         Assert.Equal(UserKind.Merchant, merchant.Kind);
-        Assert.NotNull(merchant.AccountId);
+        Assert.Equal(1, await admin.Database.SqlQuery<long>(
+            $"SELECT COUNT(*) AS Value FROM MerchantMemberships WHERE UserId={merchant.Id} AND Role=1").SingleAsync(cancellation));
         Assert.False(merchant.EmailConfirmed);
         var original = Assert.Single(mailbox.Messages);
         await using var scope = provider.CreateAsyncScope();

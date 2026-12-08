@@ -487,4 +487,41 @@
   <data name="Platform.Jobs.Read" xml:space="preserve"><value>View jobs</value></data>
   <data name="Platform.Jobs.Retry" xml:space="preserve"><value>Retry jobs</value></data>
   <data name="Platform.Providers.Health.Read" xml:space="preserve"><value>View provider health</value></data>
+  <data name="Team.Scopes" xml:space="preserve"><value>Merchant accounts</value></data>
+  <data name="Team.EmptyScopes" xml:space="preserve"><value>You have no active merchant accounts.</value></data>
+  <data name="Team.Account" xml:space="preserve"><value>Merchant account</value></data>
+  <data name="Team.Title" xml:space="preserve"><value>Merchant team</value></data>
+  <data name="Team.Email" xml:space="preserve"><value>Email address</value></data>
+  <data name="Team.Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Team.Invite" xml:space="preserve"><value>Send invitation</value></data>
+  <data name="Team.Purchase" xml:space="preserve"><value>Allow credit purchases</value></data>
+  <data name="Team.Consume" xml:space="preserve"><value>Allow credit consumption</value></data>
+  <data name="Team.Save" xml:space="preserve"><value>Save changes</value></data>
+  <data name="Team.Remove" xml:space="preserve"><value>Remove member</value></data>
+  <data name="Team.Cancel" xml:space="preserve"><value>Cancel invitation</value></data>
+  <data name="Team.Resend" xml:space="preserve"><value>Resend invitation</value></data>
+  <data name="Team.Audit" xml:space="preserve"><value>Team activity</value></data>
+  <data name="Team.Accept" xml:space="preserve"><value>Accept invitation</value></data>
+  <data name="Team.Accepted" xml:space="preserve"><value>Invitation accepted. You can sign in or open your merchant accounts.</value></data>
+  <data name="Team.OpenEmail" xml:space="preserve"><value>Open the invitation link from your email.</value></data>
+  <data name="Team.ExistingSignIn" xml:space="preserve"><value>Sign in with your existing identity</value></data>
+  <data name="Team.Name" xml:space="preserve"><value>Full name</value></data>
+  <data name="Team.Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Team.Confirmation" xml:space="preserve"><value>Confirm password</value></data>
+  <data name="Team.Consent" xml:space="preserve"><value>I accept the terms and privacy policy.</value></data>
+  <data name="Team.Terms" xml:space="preserve"><value>Terms</value></data>
+  <data name="Team.Privacy" xml:space="preserve"><value>Privacy policy</value></data>
+  <data name="Team.Result.Invalid" xml:space="preserve"><value>The request could not be completed. Check your details or request a new invitation.</value></data>
+  <data name="Team.Result.Success" xml:space="preserve"><value>The change was saved.</value></data>
+  <data name="Team.Role.Owner" xml:space="preserve"><value>Owner</value></data>
+  <data name="Team.Role.Manager" xml:space="preserve"><value>Manager</value></data>
+  <data name="Team.Role.Editor" xml:space="preserve"><value>Editor</value></data>
+  <data name="Team.Role.Reviewer" xml:space="preserve"><value>Reviewer</value></data>
+  <data name="Team.Role.Viewer" xml:space="preserve"><value>Viewer</value></data>
+  <data name="Team.Event.Invited" xml:space="preserve"><value>Invitation created</value></data>
+  <data name="Team.Event.Cancelled" xml:space="preserve"><value>Invitation cancelled</value></data>
+  <data name="Team.Event.Resent" xml:space="preserve"><value>Invitation resent</value></data>
+  <data name="Team.Event.Accepted" xml:space="preserve"><value>Invitation accepted</value></data>
+  <data name="Team.Event.Changed" xml:space="preserve"><value>Member access changed</value></data>
+  <data name="Team.Event.Removed" xml:space="preserve"><value>Member removed</value></data>
 </root>

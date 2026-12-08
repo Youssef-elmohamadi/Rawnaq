@@ -98,7 +98,8 @@ public sealed class RegistrationLiveBrowserTests
             var accountsBefore = await db.Accounts.CountAsync(cancellation);
             await SubmitRegistration(address);
             var merchant = await db.Users.AsNoTracking().SingleAsync(user => user.Email == address, cancellation);
-            accountId = merchant.AccountId;
+            accountId = await db.Database.SqlQuery<long>(
+                $"SELECT AccountId AS Value FROM MerchantMemberships WHERE UserId={merchant.Id} AND Role=1").SingleAsync(cancellation);
             Assert.NotNull(accountId);
             Assert.Equal(UserKind.Merchant, merchant.Kind);
             Assert.False(merchant.EmailConfirmed);
@@ -357,9 +358,8 @@ public sealed class RegistrationLiveBrowserTests
             }
             if (accountId is { } id)
             {
-                await db.Users.Where(user => user.AccountId == id && user.Email == address).ExecuteDeleteAsync(cancellation);
-                await db.Accounts.Where(account => account.Id == id &&
-                    !db.Users.Any(user => user.AccountId == id)).ExecuteDeleteAsync(cancellation);
+                await db.Users.Where(user => user.Email == address).ExecuteDeleteAsync(cancellation);
+                await db.Accounts.Where(account => account.Id == id).ExecuteDeleteAsync(cancellation);
             }
         }
     }

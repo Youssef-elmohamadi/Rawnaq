@@ -21,6 +21,20 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     internal DbSet<PlatformAccessGuard> PlatformAccessGuards => Set<PlatformAccessGuard>();
     internal DbSet<PlatformSessionVerification> PlatformSessionVerifications => Set<PlatformSessionVerification>();
     internal DbSet<PlatformAuditRecord> AuditLog => Set<PlatformAuditRecord>();
+    internal DbSet<MerchantMembership> MerchantMemberships => Set<MerchantMembership>();
+    internal DbSet<MerchantInvitation> MerchantInvitations => Set<MerchantInvitation>();
+    internal DbSet<MerchantTeamAudit> MerchantTeamAudit => Set<MerchantTeamAudit>();
+    internal DbSet<MerchantInvitationDelivery> MerchantInvitationDeliveries => Set<MerchantInvitationDelivery>();
+
+    internal IQueryable<MerchantMembership> ActiveMerchantMemberships(long userId) =>
+        MerchantMemberships.Where(membership => membership.UserId == userId && membership.IsActive &&
+            Accounts.Any(account => account.Id == membership.AccountId && account.IsActive));
+
+    internal async Task<bool> CanEnterMerchantAsync(RawnaqUser user, DateTime now, CancellationToken cancellationToken) =>
+        user.Kind == UserKind.Merchant && (await ActiveMerchantMemberships(user.Id).AnyAsync(cancellationToken) ||
+            await MerchantInvitations.AnyAsync(invite => invite.NormalizedAddress == user.NormalizedEmail &&
+                invite.ClosedAtUtc == null && invite.ExpiresAtUtc > now &&
+                Accounts.Any(account => account.Id == invite.AccountId && account.IsActive), cancellationToken));
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,8 +50,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         builder.Entity<RawnaqUser>(user =>
         {
             user.ToTable("AspNetUsers", table => table.HasCheckConstraint(
-                "CK_AspNetUsers_AccountKind",
-                "(Kind = 1 AND AccountId IS NOT NULL) OR (Kind = 2 AND AccountId IS NULL)"));
+                "CK_AspNetUsers_Kind", "Kind IN (1, 2)"));
             user.Property(value => value.Email).IsRequired();
             user.Property(value => value.NormalizedEmail).IsRequired();
             user.HasIndex(value => value.NormalizedEmail).IsUnique();
@@ -45,8 +58,6 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             user.Property(value => value.Locale).HasMaxLength(16);
             user.Property(value => value.Theme).HasMaxLength(16);
             user.Property(value => value.OnboardingCompletedAtUtc).HasColumnType("datetime(6)");
-            user.HasOne(value => value.Account).WithMany().HasForeignKey(value => value.AccountId)
-                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<RegistrationConsent>(consent =>
@@ -125,6 +136,46 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             permission.HasOne<PlatformPermissionRecord>().WithMany().HasForeignKey(value => value.Code);
         });
         builder.Entity<PlatformAccessGuard>(guard => guard.Property(value => value.Id).ValueGeneratedNever());
+        builder.Entity<MerchantMembership>(membership =>
+        {
+            membership.ToTable("MerchantMemberships", table => table.HasCheckConstraint("CK_MerchantMembership_Role", "Role BETWEEN 1 AND 5"));
+            membership.HasKey(value => new { value.AccountId, value.UserId });
+            membership.HasIndex(value => new { value.UserId, value.IsActive });
+            membership.Property(value => value.JoinedAtUtc).HasColumnType("datetime(6)");
+            membership.HasOne<Account>().WithMany().HasForeignKey(value => value.AccountId).OnDelete(DeleteBehavior.Restrict);
+            membership.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<MerchantInvitation>(invitation =>
+        {
+            invitation.Property(value => value.Address).HasMaxLength(256);
+            invitation.Property(value => value.NormalizedAddress).HasMaxLength(256);
+            invitation.Property(value => value.Digest).HasMaxLength(64).IsFixedLength();
+            invitation.Property(value => value.SentAtUtc).HasColumnType("datetime(6)");
+            invitation.Property(value => value.ExpiresAtUtc).HasColumnType("datetime(6)");
+            invitation.Property(value => value.ClosedAtUtc).HasColumnType("datetime(6)");
+            invitation.HasIndex(value => value.Digest).IsUnique();
+            invitation.HasIndex(value => new { value.AccountId, value.NormalizedAddress });
+            invitation.HasOne<Account>().WithMany().HasForeignKey(value => value.AccountId).OnDelete(DeleteBehavior.Restrict);
+            invitation.HasOne<MerchantMembership>().WithMany().HasForeignKey(value => new { value.AccountId, UserId = value.IssuerId }).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<MerchantTeamAudit>(audit =>
+        {
+            audit.ToTable("MerchantTeamAudit");
+            audit.Property(value => value.Action).HasMaxLength(32);
+            audit.Property(value => value.AtUtc).HasColumnType("datetime(6)");
+            audit.HasIndex(value => new { value.AccountId, value.AtUtc });
+            audit.HasOne<Account>().WithMany().HasForeignKey(value => value.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<MerchantInvitationDelivery>(delivery =>
+        {
+            delivery.HasKey(row => row.InvitationId);
+            delivery.Property(row => row.Digest).HasMaxLength(64).IsFixedLength();
+            delivery.Property(row => row.Locale).HasMaxLength(16);
+            delivery.Property(row => row.AvailableAtUtc).HasColumnType("datetime(6)");
+            delivery.Property(row => row.LeaseUntilUtc).HasColumnType("datetime(6)");
+            delivery.HasIndex(row => new { row.AvailableAtUtc, row.LeaseUntilUtc });
+            delivery.HasOne<MerchantInvitation>().WithOne().HasForeignKey<MerchantInvitationDelivery>(row => row.InvitationId);
+        });
         builder.Entity<PlatformSessionVerification>(verification =>
         {
             verification.HasKey(value => value.SessionId);

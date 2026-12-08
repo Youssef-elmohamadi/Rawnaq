@@ -28,9 +28,9 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
     {
         await Context.SignOutAsync(ChallengeScheme);
         var normalized = users.NormalizeEmail(email.Trim());
-        var user = await database.Users.Include(value => value.Account)
+        var user = await database.Users
             .SingleOrDefaultAsync(value => value.NormalizedEmail == normalized, cancellationToken);
-        if (!Eligible(user, portal) || await users.IsLockedOutAsync(user!))
+        if (!await EligibleAsync(user, portal, cancellationToken) || await users.IsLockedOutAsync(user!))
         {
             _ = passwords.VerifyHashedPassword(DummyUser, DummyHash, password);
             return LoginOutcome.Rejected;
@@ -108,16 +108,16 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
         if (!ticket.Succeeded || !long.TryParse(ticket.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
             return default;
 
-        var user = await database.Users.Include(value => value.Account).SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
-        if (!Eligible(user, portal) || user is not { TwoFactorEnabled: true } || await users.IsLockedOutAsync(user) ||
+        var user = await database.Users.SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
+        if (!await EligibleAsync(user, portal, cancellationToken) || user is not { TwoFactorEnabled: true } || await users.IsLockedOutAsync(user) ||
             ticket.Principal!.FindFirstValue(StampClaim) != await users.GetSecurityStampAsync(user))
             return default;
 
         return (user, portal == LoginPortal.Merchant && ticket.Properties!.Items.TryGetValue(RememberKey, out var value) && value == "1");
     }
 
-    private static bool Eligible(RawnaqUser? user, LoginPortal portal) =>
+    private async Task<bool> EligibleAsync(RawnaqUser? user, LoginPortal portal, CancellationToken cancellationToken) =>
         user is { IsActive: true, EmailConfirmed: true } && (portal == LoginPortal.Merchant
-            ? user is { Kind: UserKind.Merchant, Account.IsActive: true }
-            : user is { Kind: UserKind.Staff, AccountId: null, TwoFactorEnabled: true });
+            ? await database.CanEnterMerchantAsync(user, clock.GetUtcNow().UtcDateTime, cancellationToken)
+            : user is { Kind: UserKind.Staff, TwoFactorEnabled: true });
 }

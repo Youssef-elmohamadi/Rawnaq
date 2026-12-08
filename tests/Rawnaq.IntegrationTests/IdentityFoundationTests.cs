@@ -84,7 +84,7 @@ public sealed class IdentityFoundationTests
             var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
             var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<RawnaqUser>>();
             var password = Guid.NewGuid().ToString("N") + " " + new string('x', 100);
-            var merchant = NewUser(UserKind.Merchant, first.Id);
+            var merchant = NewUser(UserKind.Merchant);
             Assert.Contains((await users.CreateAsync(merchant, "too short")).Errors, error => error.Code == "PasswordTooShort");
             Assert.True((await users.CreateAsync(merchant, password)).Succeeded);
             Assert.NotEqual(password, merchant.PasswordHash);
@@ -93,9 +93,14 @@ public sealed class IdentityFoundationTests
             Assert.True((await users.UpdateAsync(merchant)).Succeeded);
             Assert.True((await signIn.CheckPasswordSignInAsync(merchant, password, true)).Succeeded);
 
-            var lockout = NewUser(UserKind.Merchant, second.Id);
+            var lockout = NewUser(UserKind.Merchant);
             lockout.EmailConfirmed = true;
             Assert.True((await users.CreateAsync(lockout, password)).Succeeded);
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO MerchantMemberships (AccountId, UserId, Role, IsActive, Purchase, Consume, Version, JoinedAtUtc)
+                VALUES ({first.Id}, {merchant.Id}, 1, 1, 0, 0, 1, UTC_TIMESTAMP(6)),
+                       ({second.Id}, {lockout.Id}, 1, 1, 0, 0, 1, UTC_TIMESTAMP(6))
+                """, cancellation);
             for (var attempt = 1; attempt <= 5; attempt++)
             {
                 var result = await signIn.CheckPasswordSignInAsync(lockout, "incorrect password", true);
@@ -104,7 +109,7 @@ public sealed class IdentityFoundationTests
             Assert.InRange(lockout.LockoutEnd!.Value - DateTimeOffset.UtcNow,
                 TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
 
-            var staff = NewUser(UserKind.Staff, null);
+            var staff = NewUser(UserKind.Staff);
             staff.EmailConfirmed = true;
             staff.TwoFactorEnabled = true;
             Assert.True((await users.CreateAsync(staff, password)).Succeeded);
@@ -112,10 +117,12 @@ public sealed class IdentityFoundationTests
             merchantId = merchant.Id;
             staffId = staff.Id;
 
-            await AssertRejectedRow(database, NewUser(UserKind.Merchant, null), cancellation);
-            await AssertRejectedRow(database, NewUser(UserKind.Staff, first.Id), cancellation);
-            await AssertRejectedRow(database, NewUser(UserKind.Merchant, long.MaxValue), cancellation);
-            var duplicate = NewUser(UserKind.Merchant, second.Id);
+            await AssertRejectedRow(database, NewUser((UserKind)99), cancellation);
+            await Assert.ThrowsAsync<MySqlException>(() => database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO MerchantMemberships (AccountId, UserId, Role, IsActive, Purchase, Consume, Version, JoinedAtUtc)
+                VALUES ({long.MaxValue}, {merchant.Id}, 5, 1, 0, 0, 1, UTC_TIMESTAMP(6))
+                """, cancellation));
+            var duplicate = NewUser(UserKind.Merchant);
             duplicate.NormalizedEmail = merchant.NormalizedEmail;
             await AssertRejectedRow(database, duplicate, cancellation);
         }
@@ -221,12 +228,12 @@ public sealed class IdentityFoundationTests
         return connection;
     }
 
-    private static RawnaqUser NewUser(UserKind kind, long? accountId)
+    private static RawnaqUser NewUser(UserKind kind)
     {
         var email = $"{Guid.NewGuid():N}@example.invalid";
         return new RawnaqUser
         {
-            Kind = kind, AccountId = accountId, Email = email, UserName = email,
+            Kind = kind, Email = email, UserName = email,
             NormalizedEmail = email.ToUpperInvariant(), NormalizedUserName = email.ToUpperInvariant()
         };
     }

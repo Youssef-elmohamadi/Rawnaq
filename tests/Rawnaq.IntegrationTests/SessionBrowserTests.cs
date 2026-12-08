@@ -76,6 +76,7 @@ public sealed class SessionBrowserTests
         var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
         var db = scope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
         var fixtures = new List<RawnaqUser>();
+        var fixtureAccounts = new List<long>();
 
         async Task<RawnaqUser> CreateUserAsync(UserKind kind, bool confirmed = true, bool active = true)
         {
@@ -83,9 +84,20 @@ public sealed class SessionBrowserTests
             var user = new RawnaqUser
             {
                 Kind = kind, Email = address, UserName = address, DisplayName = "Session test",
-                EmailConfirmed = confirmed, IsActive = active, Account = kind == UserKind.Merchant ? new Account() : null
+                EmailConfirmed = confirmed, IsActive = active
             };
+            var account = kind == UserKind.Merchant ? new Account() : null;
+            if (account is not null)
+                db.Accounts.Add(account);
             Assert.True((await users.CreateAsync(user, Password)).Succeeded);
+            if (account is not null)
+            {
+                fixtureAccounts.Add(account.Id);
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO MerchantMemberships (AccountId, UserId, Role, IsActive, Purchase, Consume, Version, JoinedAtUtc)
+                    VALUES ({account.Id}, {user.Id}, 1, 1, 0, 0, 1, UTC_TIMESTAMP(6))
+                    """, cancellation);
+            }
             fixtures.Add(user);
             return user;
         }
@@ -265,7 +277,7 @@ public sealed class SessionBrowserTests
         finally
         {
             var userIds = fixtures.Select(user => user.Id).ToArray();
-            var accountIds = fixtures.Select(user => user.Account?.Id).OfType<long>().ToArray();
+            var accountIds = fixtureAccounts.ToArray();
             await db.Users.Where(user => userIds.Contains(user.Id)).ExecuteDeleteAsync(cancellation);
             await db.Accounts.Where(account => accountIds.Contains(account.Id)).ExecuteDeleteAsync(cancellation);
         }

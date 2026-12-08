@@ -1,0 +1,62 @@
+@page "{tenantId:long}"
+@model Rawnaq.Web.Pages.Account.TeamModel
+@using Rawnaq.Application.Accounts
+@using Rawnaq.Domain.Accounts
+@{ Layout = "_CustomerLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Team.Title"] <bdi>#@Model.TenantId</bdi></h1>
+    @if (Model.Notice is { } notice) { <p role="status">@Text[notice]</p> }
+    @if (Model.Team is { } team)
+    {
+        <form method="post" asp-page-handler="Invite" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
+            <label class="ui-field">@Text["Team.Email"] <input name="address" type="email" maxlength="256" required /></label>
+            <label class="ui-field">@Text["Team.Role"]
+                <select name="role">
+                    @foreach (var role in Enum.GetValues<MerchantRole>().Where(role => MerchantPermissions.CanManage(team.Role, role)))
+                    { <option value="@role">@Text[$"Team.Role.{role}"]</option> }
+                </select>
+            </label>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Invite"], Submit: true)' />
+        </form>
+        @foreach (var member in team.Members)
+        {
+            <article class="ui-card ui-stack">
+                <h2>@member.Name · @Text[$"Team.Role.{member.Role}"]</h2>
+                @if (MerchantPermissions.CanManage(team.Role, member.Role))
+                {
+                    <form method="post" asp-page-handler="Member" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack">
+                        <input type="hidden" name="memberId" value="@member.UserId" />
+                        <label class="ui-field">@Text["Team.Role"]
+                            <select name="role">
+                                @foreach (var role in Enum.GetValues<MerchantRole>().Where(role => MerchantPermissions.CanManage(team.Role, role)))
+                                { <option selected="@(role == member.Role)" value="@role">@Text[$"Team.Role.{role}"]</option> }
+                            </select>
+                        </label>
+                        @if (team.Role == MerchantRole.Owner)
+                        {
+                            <label><input name="purchase" value="true" type="checkbox" checked="@member.Purchase" /> @Text["Team.Purchase"]</label>
+                            <label><input name="consume" value="true" type="checkbox" checked="@member.Consume" /> @Text["Team.Consume"]</label>
+                        }
+                        <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Save"], Submit: true)' />
+                        <button class="ui-button ui-button--secondary" name="remove" value="true" type="submit">@Text["Team.Remove"]</button>
+                    </form>
+                }
+            </article>
+        }
+        @foreach (var invitation in team.Invitations.Where(invitation => MerchantPermissions.CanManage(team.Role, invitation.Role)))
+        {
+            <form method="post" asp-page-handler="Invitation" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack">
+                <input type="hidden" name="invitationId" value="@invitation.Id" />
+                <p><bdi>@invitation.Address</bdi> · @Text[$"Team.Role.{invitation.Role}"]</p>
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Resend"], Submit: true)' />
+                <button class="ui-button ui-button--secondary" name="cancel" value="true" type="submit">@Text["Team.Cancel"]</button>
+            </form>
+        }
+        @if (team.Role == MerchantRole.Owner)
+        {
+            <h2>@Text["Team.Audit"]</h2>
+            @foreach (var item in team.Events)
+            { <p>@Text[$"Team.Event.{item.Action}"] · <bdi>#@item.ActorId</bdi> · @item.AtUtc.ToString("g")</p> }
+        }
+    }
+</section>

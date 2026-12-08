@@ -79,11 +79,18 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
         var principal = context.Principal;
         var cancellation = context.HttpContext.RequestAborted;
         var now = time.GetUtcNow().UtcDateTime;
-        var user = await database.Users.AsNoTracking().Include(value => value.Account)
+        var user = await database.Users.AsNoTracking()
             .SingleOrDefaultAsync(value => value.Id == userId, cancellation);
         var stamp = principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
-        var merchant = user is { Kind: UserKind.Merchant, Account.IsActive: true };
-        var staff = user is { Kind: UserKind.Staff, AccountId: null, TwoFactorEnabled: true } &&
+        var memberships = user is { Kind: UserKind.Merchant }
+            ? await (from membership in database.MerchantMemberships.AsNoTracking()
+                     join account in database.Accounts on membership.AccountId equals account.Id
+                     where membership.UserId == userId && membership.IsActive && account.IsActive
+                     orderby account.Id
+                     select account.Id).ToListAsync(cancellation) : [];
+        var merchant = user is { Kind: UserKind.Merchant } && (memberships.Count > 0 ||
+            await database.CanEnterMerchantAsync(user, now, cancellation));
+        var staff = user is { Kind: UserKind.Staff, TwoFactorEnabled: true } &&
             context.Properties.Items.TryGetValue(Mfa, out var mfa) && mfa == "1";
         var session = database.AccountSessions.Where(value => value.UserId == userId && value.SecretHash == hash &&
             value.RevokedAtUtc == null);
@@ -110,12 +117,22 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
         foreach (var candidate in principal.Identities)
         {
             foreach (var claim in candidate.FindAll(IdentityAccess.TenantClaim)
+                .Concat(candidate.FindAll(IdentityAccess.MerchantClaim))
                 .Concat(candidate.FindAll(IdentityAccess.StaffMfaClaim)).ToArray())
                 candidate.RemoveClaim(claim);
         }
 
         if (merchant)
-            identity.AddClaim(new Claim(IdentityAccess.TenantClaim, user.Account!.Id.ToString(CultureInfo.InvariantCulture)));
+        {
+            identity.AddClaim(new Claim(IdentityAccess.MerchantClaim, "true"));
+            var supplied = context.Request.RouteValues["tenantId"]?.ToString();
+            long? scoped = supplied is null && memberships.Count == 1 ? memberships[0] : null;
+            if (long.TryParse(supplied, NumberStyles.None, CultureInfo.InvariantCulture, out var accountId) &&
+                memberships.Contains(accountId))
+                scoped = accountId;
+            if (scoped is { } tenant)
+                identity.AddClaim(new Claim(IdentityAccess.TenantClaim, tenant.ToString(CultureInfo.InvariantCulture)));
+        }
         else
             identity.AddClaim(new Claim(IdentityAccess.StaffMfaClaim, "true"));
     }

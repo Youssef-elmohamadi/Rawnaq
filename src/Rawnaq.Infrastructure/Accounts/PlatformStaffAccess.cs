@@ -17,7 +17,7 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
     private static readonly TimeSpan VerificationWindow = TimeSpan.FromMinutes(5);
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
-    private IQueryable<RawnaqUser> Staff => database.Users.Where(user => user.Kind == UserKind.Staff && user.AccountId == null);
+    private IQueryable<RawnaqUser> Staff => database.Users.Where(user => user.Kind == UserKind.Staff);
 
     public async Task<bool> AllowsAsync(string permission, CancellationToken cancellationToken)
     {

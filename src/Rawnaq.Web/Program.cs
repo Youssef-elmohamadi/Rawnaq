@@ -53,6 +53,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(IdentityAccess.StaffMfaPolicy, policy => policy
         .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
         .RequireAuthenticatedUser().RequireClaim(IdentityAccess.StaffMfaClaim, "true"));
+    options.AddPolicy(IdentityAccess.MerchantPolicy, policy => policy
+        .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
+        .RequireAuthenticatedUser().RequireClaim(IdentityAccess.MerchantClaim, "true"));
     options.AddPolicy("Platform.Deny", policy => policy.RequireAssertion(_ => false));
     foreach (var permission in PlatformAccess.Permissions)
         options.AddPolicy(permission.Code, policy => policy.RequireAuthenticatedUser()
@@ -73,6 +76,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(PlatformAccess.AttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context, "platform-staff:")
         : RateLimitPartition.GetNoLimiter("platform-staff-view"));
+    options.AddPolicy("MerchantTeamAttempts", context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context, "merchant-team:")
+        : RateLimitPartition.GetNoLimiter("merchant-team-view"));
     options.OnRejected = async (context, token) =>
     {
         var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();

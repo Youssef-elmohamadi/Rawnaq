@@ -27,14 +27,19 @@ public sealed class RegistrationSite(IConfiguration configuration, IWebHostEnvir
         }
     }
 
-    public Uri? ConfirmationPage(HttpRequest request, string culture)
+    public Uri? ConfirmationPage(HttpRequest request, string culture) => AccountPage(request, culture, "Confirm");
+
+    public Uri? InvitationPage(HttpRequest request, string culture) =>
+        email.IsAvailable ? AccountPage(request, culture, "AcceptTeamInvitation") : null;
+
+    private Uri? AccountPage(HttpRequest request, string culture, string page)
     {
         var origin = TrustedOrigin();
         if (origin is null && (environment.IsDevelopment() || environment.IsEnvironment("Testing")) &&
             request.Host.Host is "localhost" or "127.0.0.1")
             Uri.TryCreate($"{request.Scheme}://{request.Host.Value}/", UriKind.Absolute, out origin);
 
-        return origin is null ? null : new Uri(origin, $"Account/Confirm?culture={(culture == "ar" ? "ar" : "en")}");
+        return origin is null ? null : new Uri(origin, $"Account/{page}?culture={(culture == "ar" ? "ar" : "en")}");
     }
 
     private Uri? TrustedOrigin()

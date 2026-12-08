@@ -73,6 +73,15 @@ window.addEventListener('pageshow', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const invitation = document.querySelector('[data-team-invitation]');
+    if (invitation && window.location.hash) {
+        const token = /^#([A-F0-9]{64})$/.exec(window.location.hash);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (token) {
+            invitation.elements.namedItem('token').value = token[1];
+            invitation.requestSubmit();
+        }
+    }
     const recovery = document.querySelector('[data-password-recovery]');
     if (recovery && window.location.hash) {
         const token = /^#([A-F0-9]{64})$/.exec(window.location.hash);

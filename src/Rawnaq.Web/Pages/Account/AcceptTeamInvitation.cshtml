@@ -1,0 +1,38 @@
+@page
+@model Account.AcceptTeamInvitationModel
+@{ Layout = "_AuthenticationLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Team.Accept"]</h1>
+    @if (Model.Notice is { } notice) { <p role="status">@Text[notice]</p> }
+    @if (!Model.HasStagedInvitation)
+    {
+        <form method="post" asp-page-handler="Stage" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-team-invitation hidden>
+            <input type="hidden" name="token" />
+        </form>
+        <p>@Text["Team.OpenEmail"]</p>
+    }
+    else
+    {
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-page="./Login" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
+               asp-route-returnUrl="@Url.Page("./AcceptTeamInvitation", new { flow = Model.Flow, culture = CultureInfo.CurrentUICulture.Name })">@Text["Team.ExistingSignIn"]</a>
+        }
+        @if (User.Identity?.IsAuthenticated == true || Model.Documents is not null)
+        {
+            <form method="post" asp-page-handler="Accept" asp-route-flow="@Model.Flow" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+                @if (User.Identity?.IsAuthenticated != true && Model.Documents is { } documents)
+                {
+                    <label class="ui-field">@Text["Team.Name"] <input name="name" maxlength="160" required /></label>
+                    <partial name="Components/_Password" model='new FieldSpec("team-password", Text["Team.Password"], Name: "password", Required: true, Autocomplete: "new-password", MinimumLength: 12, MaximumLength: 256)' />
+                    <partial name="Components/_Password" model='new FieldSpec("team-confirmation", Text["Team.Confirmation"], Name: "confirmation", Required: true, Autocomplete: "new-password", MaximumLength: 256, MatchId: "team-password", MatchMessage: Text["Registration.ConfirmationMismatch"])' />
+                    <input type="hidden" name="termsVersion" value="@documents.TermsVersion" />
+                    <input type="hidden" name="privacyVersion" value="@documents.PrivacyVersion" />
+                    <label><input type="checkbox" name="consent" value="true" required /> @Text["Team.Consent"]</label>
+                    <div class="ui-row"><a href="@documents.TermsUrl">@Text["Team.Terms"]</a><a href="@documents.PrivacyUrl">@Text["Team.Privacy"]</a></div>
+                }
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Accept"], Submit: true)' />
+            </form>
+        }
+    }
+</section>

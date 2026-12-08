@@ -1,0 +1,16 @@
+@page
+@model Account.ScopesModel
+@{ Layout = "_CustomerLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Team.Scopes"]</h1>
+    @if (Model.Scopes.Count == 0)
+    {
+        <p>@Text["Team.EmptyScopes"]</p>
+    }
+    @foreach (var scope in Model.Scopes)
+    {
+        <a class="ui-card" asp-page="./Team" asp-route-tenantId="@scope.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+            @Text["Team.Account"] <bdi>#@scope.AccountId</bdi> · @Text[$"Team.Role.{scope.Role}"]
+        </a>
+    }
+</section>

@@ -86,6 +86,14 @@ After the approved database has the `RolesPermissionsAndAudit` migration, initia
 
 For local provisioning with the development mailbox, set `ASPNETCORE_ENVIRONMENT` to `Development` in the terminal before running the command and confirm `rawnaq_dev` at the prompt. For a new identity, retrieve the email proof from the private local mailbox, enroll the authenticator with the key shown in the interactive terminal, and enter its current code. Starting the web host by itself does not run the command.
 
+## Merchant teams
+
+After applying the approved merchant team migrations on the intended environment, a merchant can open `/Account/Scopes` from the sessions page. The selected account stays in the URL, so simultaneous tabs can work in separate accounts. Owners and authorized managers can invite people to the team. A recipient opens the private email link, then accepts using the matching existing merchant identity or creates an independent identity without a new merchant account. Invited users do not receive an additional wallet or trial.
+
+Invitation delivery uses a transactional MySQL outbox and Data Protection. The worker retries the same link after a delivery failure or an expired worker lease. The development mailbox uses the per-link delivery key for deduplication while the message file is present. Production instances need a persistent shared key ring and an approved mail provider. A resend by the Owner or an authorized Manager replaces the link and its pending delivery. Acceptance, cancellation and expiry stop future attempts.
+
+The development database has `MerchantTeamMemberships`, `MerchantInvitationOutbox` and `MerchantTenantMembershipCutover` applied. Account writes use merchant memberships. The pre-cutover backup was verified by an isolated restore and is retained outside Git.
+
 For Visual Studio, stop the running debug instance, select Rawnaq.Web as startup project, and rebuild before launching the Rawnaq.Web profile. Check the active port from the launch output and verify `/health/ready`. For local account testing, configure the development connection using User Secrets and provide the approved registration document URLs, versions, and trusted HTTPS public origin. Register at `/Account/Register`, open the confirmation from the local mailbox, then use `/Account/Login` or `/Account/Password/forgot`. Recovery submissions are encrypted and queued outside the web root at `LocalApplicationData/Rawnaq/RecoveryQueue`. Keep the development runtime account separate from the account used for schema updates.
 
 On a loopback Development instance, the User Secrets flag `Registration:UseDevelopmentLegal` opts into clearly marked demo legal documents. The Development-only route `/Development/Navigation` links to implemented pages and leaves their authorization in force. The local inbox is `LocalApplicationData/Rawnaq/VerificationMail`.

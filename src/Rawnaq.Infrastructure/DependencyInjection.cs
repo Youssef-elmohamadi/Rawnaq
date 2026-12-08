@@ -51,6 +51,9 @@ public static class DependencyInjection
         services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<IAccountSessions, AccountSessions>();
+        services.AddScoped<IMerchantTeam, MerchantTeam>();
+        services.AddScoped<MerchantInvitationDispatcher>();
+        services.AddHostedService<MerchantInvitationWorker>();
         services.AddScoped<PlatformStaffAccess>();
         services.AddScoped<IPlatformStaffAccess>(provider => provider.GetRequiredService<PlatformStaffAccess>());
         services.AddScoped<IPlatformBootstrap>(provider => provider.GetRequiredService<PlatformStaffAccess>());

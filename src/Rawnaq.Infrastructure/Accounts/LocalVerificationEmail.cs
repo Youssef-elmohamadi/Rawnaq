@@ -36,8 +36,25 @@ internal sealed class LocalVerificationEmail(IHostEnvironment environment) : IEm
                 subject = "Confirm your Rawnaq platform account";
                 body = $"Your five-minute confirmation code is {message.VerificationCode}.";
             }
-            await File.WriteAllTextAsync(Path.Combine(directory, $"{Guid.NewGuid():N}.txt"),
-                $"{message.Address}\n{subject}\n{body}\n{message.ConfirmationLink?.AbsoluteUri}", cancellationToken);
+            if (message.Kind == AccountEmailKind.MerchantInvitation)
+            {
+                subject = arabic ? "دعوة للانضمام إلى فريق في رونق" : "Invitation to a Rawnaq team";
+                body = arabic ? "افتح الرابط لقبول الدعوة خلال 48 ساعة." : "Open the link to accept the invitation within 48 hours.";
+            }
+            var content = $"{message.Address}\n{subject}\n{body}\n{message.ConfirmationLink?.AbsoluteUri}";
+            var pickupName = message.DeliveryKey is { Length: 64 } key && key.All(Uri.IsHexDigit)
+                ? $"invitation-{key}.txt" : $"{Guid.NewGuid():N}.txt";
+            var destination = Path.Combine(directory, pickupName);
+            if (File.Exists(destination))
+                return true;
+            var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
+            try
+            {
+                await File.WriteAllTextAsync(temporary, content, cancellationToken);
+                try { File.Move(temporary, destination); }
+                catch (IOException) when (File.Exists(destination)) { }
+            }
+            finally { File.Delete(temporary); }
             return true;
         }
         catch (IOException)

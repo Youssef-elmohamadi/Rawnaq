@@ -487,4 +487,41 @@
   <data name="Platform.Jobs.Read" xml:space="preserve"><value>عرض المهام</value></data>
   <data name="Platform.Jobs.Retry" xml:space="preserve"><value>إعادة محاولة المهام</value></data>
   <data name="Platform.Providers.Health.Read" xml:space="preserve"><value>عرض حالة المزوّدين</value></data>
+  <data name="Team.Scopes" xml:space="preserve"><value>حسابات التجار</value></data>
+  <data name="Team.EmptyScopes" xml:space="preserve"><value>لا توجد لديك حسابات تجار نشطة.</value></data>
+  <data name="Team.Account" xml:space="preserve"><value>حساب التاجر</value></data>
+  <data name="Team.Title" xml:space="preserve"><value>فريق التاجر</value></data>
+  <data name="Team.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Team.Role" xml:space="preserve"><value>الدور</value></data>
+  <data name="Team.Invite" xml:space="preserve"><value>إرسال الدعوة</value></data>
+  <data name="Team.Purchase" xml:space="preserve"><value>السماح بشراء الرصيد</value></data>
+  <data name="Team.Consume" xml:space="preserve"><value>السماح باستهلاك الرصيد</value></data>
+  <data name="Team.Save" xml:space="preserve"><value>حفظ التغييرات</value></data>
+  <data name="Team.Remove" xml:space="preserve"><value>إزالة العضو</value></data>
+  <data name="Team.Cancel" xml:space="preserve"><value>إلغاء الدعوة</value></data>
+  <data name="Team.Resend" xml:space="preserve"><value>إعادة إرسال الدعوة</value></data>
+  <data name="Team.Audit" xml:space="preserve"><value>نشاط الفريق</value></data>
+  <data name="Team.Accept" xml:space="preserve"><value>قبول الدعوة</value></data>
+  <data name="Team.Accepted" xml:space="preserve"><value>تم قبول الدعوة. يمكنك تسجيل الدخول أو فتح حسابات التجار.</value></data>
+  <data name="Team.OpenEmail" xml:space="preserve"><value>افتح رابط الدعوة من بريدك الإلكتروني.</value></data>
+  <data name="Team.ExistingSignIn" xml:space="preserve"><value>تسجيل الدخول بحسابك الحالي</value></data>
+  <data name="Team.Name" xml:space="preserve"><value>الاسم الكامل</value></data>
+  <data name="Team.Password" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="Team.Confirmation" xml:space="preserve"><value>تأكيد كلمة المرور</value></data>
+  <data name="Team.Consent" xml:space="preserve"><value>أوافق على الشروط وسياسة الخصوصية.</value></data>
+  <data name="Team.Terms" xml:space="preserve"><value>الشروط</value></data>
+  <data name="Team.Privacy" xml:space="preserve"><value>سياسة الخصوصية</value></data>
+  <data name="Team.Result.Invalid" xml:space="preserve"><value>تعذر إكمال الطلب. راجع البيانات أو اطلب دعوة جديدة.</value></data>
+  <data name="Team.Result.Success" xml:space="preserve"><value>تم حفظ التغيير.</value></data>
+  <data name="Team.Role.Owner" xml:space="preserve"><value>المالك</value></data>
+  <data name="Team.Role.Manager" xml:space="preserve"><value>المدير</value></data>
+  <data name="Team.Role.Editor" xml:space="preserve"><value>المحرر</value></data>
+  <data name="Team.Role.Reviewer" xml:space="preserve"><value>المراجع</value></data>
+  <data name="Team.Role.Viewer" xml:space="preserve"><value>المشاهد</value></data>
+  <data name="Team.Event.Invited" xml:space="preserve"><value>أُنشئت دعوة</value></data>
+  <data name="Team.Event.Cancelled" xml:space="preserve"><value>أُلغيت دعوة</value></data>
+  <data name="Team.Event.Resent" xml:space="preserve"><value>أُعيد إرسال دعوة</value></data>
+  <data name="Team.Event.Accepted" xml:space="preserve"><value>قُبلت دعوة</value></data>
+  <data name="Team.Event.Changed" xml:space="preserve"><value>تغيّرت صلاحيات عضو</value></data>
+  <data name="Team.Event.Removed" xml:space="preserve"><value>أُزيل عضو</value></data>
 </root>

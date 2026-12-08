@@ -19,7 +19,7 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
         var account = new Account();
         var user = new RawnaqUser
         {
-            Account = account, Kind = UserKind.Merchant, Email = address, UserName = address,
+            Kind = UserKind.Merchant, Email = address, UserName = address,
             DisplayName = request.Name.Trim(), Locale = request.Locale
         };
         VerificationOutbox outbox;
@@ -33,6 +33,8 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
                 return;
 
             var now = clock.GetUtcNow().UtcDateTime;
+            database.MerchantMemberships.Add(new MerchantMembership { AccountId = account.Id, UserId = user.Id,
+                Role = MerchantRole.Owner, JoinedAtUtc = now });
             database.RegistrationConsents.Add(new RegistrationConsent
             {
                 UserId = user.Id, TermsVersion = request.TermsVersion, PrivacyVersion = request.PrivacyVersion,
@@ -67,7 +69,8 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
                 $"SELECT Id FROM AspNetUsers WHERE NormalizedEmail = {normalized} FOR UPDATE", cancellationToken);
             user = await database.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.NormalizedEmail == normalized
                 && candidate.Kind == UserKind.Merchant && candidate.IsActive && !candidate.EmailConfirmed
-                && candidate.Account != null && candidate.Account.IsActive, cancellationToken);
+                && database.MerchantMemberships.Any(membership => membership.UserId == candidate.Id && membership.IsActive &&
+                    database.Accounts.Any(account => account.Id == membership.AccountId && account.IsActive)), cancellationToken);
             if (user is null)
                 return;
 
@@ -103,7 +106,8 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
 
         var user = await database.Users.SingleOrDefaultAsync(candidate => candidate.Id == userId &&
             candidate.Kind == UserKind.Merchant && candidate.IsActive && !candidate.EmailConfirmed &&
-            candidate.Account != null && candidate.Account.IsActive, cancellationToken);
+            database.MerchantMemberships.Any(membership => membership.UserId == candidate.Id && membership.IsActive &&
+                database.Accounts.Any(account => account.Id == membership.AccountId && account.IsActive)), cancellationToken);
         return user is not null && (await users.ConfirmEmailAsync(user, decoded)).Succeeded;
     }
 

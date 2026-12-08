@@ -216,6 +216,166 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.ToTable("AccountSessions", (string)null);
                 });
 
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantInvitation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("AccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("IssuerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("NormalizedAddress")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Digest")
+                        .IsUnique();
+
+                    b.HasIndex("AccountId", "IssuerId");
+
+                    b.HasIndex("AccountId", "NormalizedAddress");
+
+                    b.ToTable("MerchantInvitations");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantInvitationDelivery", b =>
+                {
+                    b.Property<long>("InvitationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AvailableAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("LeaseUntilUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("ProtectedLink")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("InvitationId");
+
+                    b.HasIndex("AvailableAtUtc", "LeaseUntilUtc");
+
+                    b.ToTable("MerchantInvitationDeliveries");
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantMembership", b =>
+                {
+                    b.Property<long>("AccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Consume")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("Purchase")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AccountId", "UserId");
+
+                    b.HasIndex("UserId", "IsActive");
+
+                    b.ToTable("MerchantMemberships", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MerchantMembership_Role", "Role BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantTeamAudit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("AccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long>("ActorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("InvitationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("TargetId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "AtUtc");
+
+                    b.ToTable("MerchantTeamAudit", (string)null);
+                });
+
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformAccessGuard", b =>
                 {
                     b.Property<int>("Id")
@@ -344,9 +504,6 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
-                    b.Property<long?>("AccountId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("longtext");
@@ -419,8 +576,6 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AccountId");
-
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("EmailIndex");
@@ -431,7 +586,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
 
                     b.ToTable("AspNetUsers", null, t =>
                         {
-                            t.HasCheckConstraint("CK_AspNetUsers_AccountKind", "(Kind = 1 AND AccountId IS NOT NULL) OR (Kind = 2 AND AccountId IS NULL)");
+                            t.HasCheckConstraint("CK_AspNetUsers_Kind", "Kind IN (1, 2)");
                         });
                 });
 
@@ -579,6 +734,54 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantInvitation", b =>
+                {
+                    b.HasOne("Rawnaq.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.MerchantMembership", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId", "IssuerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantInvitationDelivery", b =>
+                {
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.MerchantInvitation", null)
+                        .WithOne()
+                        .HasForeignKey("Rawnaq.Infrastructure.Accounts.MerchantInvitationDelivery", "InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantMembership", b =>
+                {
+                    b.HasOne("Rawnaq.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Rawnaq.Infrastructure.Accounts.RawnaqUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.MerchantTeamAudit", b =>
+                {
+                    b.HasOne("Rawnaq.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.PlatformRolePermission", b =>
                 {
                     b.HasOne("Rawnaq.Infrastructure.Accounts.PlatformPermissionRecord", null)
@@ -616,16 +819,6 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RawnaqUser", b =>
-                {
-                    b.HasOne("Rawnaq.Domain.Accounts.Account", "Account")
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("Rawnaq.Infrastructure.Accounts.RecoveryRequest", b =>
