@@ -2,6 +2,7 @@
 @model Account.SessionsModel
 <section class="ui-stack">
     <h1>@Text["Session.Title"]</h1>
+    <a asp-page="./TwoFactor" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Mfa.Title"]</a>
     @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.MerchantClaim, "true"))
     {
         <a asp-page="./Scopes" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Team.Scopes"]</a>

@@ -25,6 +25,10 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     internal DbSet<MerchantInvitation> MerchantInvitations => Set<MerchantInvitation>();
     internal DbSet<MerchantTeamAudit> MerchantTeamAudit => Set<MerchantTeamAudit>();
     internal DbSet<MerchantInvitationDelivery> MerchantInvitationDeliveries => Set<MerchantInvitationDelivery>();
+    internal DbSet<TwoFactorProof> TwoFactorProofs => Set<TwoFactorProof>();
+    internal DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes => Set<TwoFactorRecoveryCode>();
+    internal DbSet<StaffAuthenticatorEnrollment> StaffAuthenticatorEnrollments => Set<StaffAuthenticatorEnrollment>();
+    internal DbSet<TwoFactorAudit> TwoFactorAudit => Set<TwoFactorAudit>();
 
     internal IQueryable<MerchantMembership> ActiveMerchantMemberships(long userId) =>
         MerchantMemberships.Where(membership => membership.UserId == userId && membership.IsActive &&
@@ -136,6 +140,33 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             permission.HasOne<PlatformPermissionRecord>().WithMany().HasForeignKey(value => value.Code);
         });
         builder.Entity<PlatformAccessGuard>(guard => guard.Property(value => value.Id).ValueGeneratedNever());
+        builder.Entity<TwoFactorProof>(proof =>
+        {
+            proof.HasKey(row => new { row.UserId, row.Digest });
+            proof.Property(row => row.Digest).HasMaxLength(64).IsFixedLength();
+            proof.Property(row => row.AcceptedAtUtc).HasColumnType("datetime(6)");
+            proof.HasOne<RawnaqUser>().WithMany().HasForeignKey(row => row.UserId);
+        });
+        builder.Entity<TwoFactorRecoveryCode>(code =>
+        {
+            code.HasKey(row => new { row.UserId, row.Digest });
+            code.Property(row => row.Digest).HasMaxLength(64).IsFixedLength();
+            code.HasOne<RawnaqUser>().WithMany().HasForeignKey(row => row.UserId);
+        });
+        builder.Entity<StaffAuthenticatorEnrollment>(enrollment =>
+        {
+            enrollment.HasKey(row => row.UserId);
+            enrollment.Property(row => row.Digest).HasMaxLength(64).IsFixedLength();
+            enrollment.Property(row => row.ExpiresAtUtc).HasColumnType("datetime(6)");
+            enrollment.HasOne<RawnaqUser>().WithOne().HasForeignKey<StaffAuthenticatorEnrollment>(row => row.UserId);
+        });
+        builder.Entity<TwoFactorAudit>(audit =>
+        {
+            audit.ToTable("TwoFactorAudit");
+            audit.Property(row => row.Action).HasMaxLength(32);
+            audit.Property(row => row.AtUtc).HasColumnType("datetime(6)");
+            audit.HasIndex(row => new { row.UserId, row.AtUtc });
+        });
         builder.Entity<MerchantMembership>(membership =>
         {
             membership.ToTable("MerchantMemberships", table => table.HasCheckConstraint("CK_MerchantMembership_Role", "Role BETWEEN 1 AND 5"));

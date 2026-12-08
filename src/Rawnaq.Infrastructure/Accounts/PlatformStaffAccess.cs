@@ -11,7 +11,7 @@ using Rawnaq.Infrastructure.Persistence;
 namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<RawnaqUser> users,
-    IUserStore<RawnaqUser> userStore, IHttpContextAccessor accessor, TimeProvider clock, IEmailService email)
+    ProtectedIdentityStore userStore, IHttpContextAccessor accessor, TimeProvider clock, IEmailService email, TwoFactorProofs proofs)
     : IPlatformStaffAccess, IPlatformBootstrap
 {
     private static readonly TimeSpan VerificationWindow = TimeSpan.FromMinutes(5);
@@ -38,14 +38,17 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
             return PlatformAccessResult.Forbidden;
 
         var user = await users.FindByIdAsync(actor.Value.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (user is null || await users.IsLockedOutAsync(user) || !await CredentialsValidAsync(user, password, code))
+        if (user is null || await users.IsLockedOutAsync(user) || password.Length > 1024 || !await users.CheckPasswordAsync(user, password))
             return PlatformAccessResult.Invalid;
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockGuardAsync(cancellationToken);
+        await proofs.LockUserAsync(user.Id, cancellationToken);
         if (await ReadActorAsync(cancellationToken) is null ||
             !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
             return PlatformAccessResult.Forbidden;
+        if (!await proofs.ConsumeAuthenticatorAsync(user, code, cancellationToken))
+            return PlatformAccessResult.Invalid;
         var sessionId = await CurrentSession(actor.Value).Select(session => (Guid?)session.Id).SingleOrDefaultAsync(cancellationToken);
         if (sessionId is null)
             return PlatformAccessResult.Forbidden;
@@ -65,7 +68,7 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
             return [];
 
         var page = await Staff.AsNoTracking().Where(user => user.Id > after).OrderBy(user => user.Id).Take(30)
-            .Select(user => new { user.Id, user.DisplayName, user.IsActive }).ToListAsync(cancellationToken);
+            .Select(user => new { user.Id, user.DisplayName, user.IsActive, user.TwoFactorEnabled }).ToListAsync(cancellationToken);
         var ids = page.Select(user => user.Id).ToArray();
         var roles = await (from membership in database.UserRoles.AsNoTracking()
                            join role in database.Roles.AsNoTracking() on membership.RoleId equals role.Id
@@ -73,9 +76,57 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
                            select new { membership.UserId, role.Name }).ToListAsync(cancellationToken);
         var overrides = await database.PlatformUserPermissions.AsNoTracking()
             .Where(rule => ids.Contains(rule.UserId)).ToListAsync(cancellationToken);
-        return page.Select(user => new PlatformStaff(user.Id, user.DisplayName, user.IsActive,
+        return page.Select(user => new PlatformStaff(user.Id, user.DisplayName, user.IsActive, user.TwoFactorEnabled,
             roles.Where(role => role.UserId == user.Id).Select(role => role.Name!).Order().ToArray(),
             overrides.Where(rule => rule.UserId == user.Id).ToDictionary(rule => rule.Code, rule => rule.Allowed))).ToArray();
+    }
+
+    public async Task<string?> IssueAuthenticatorEnrollmentAsync(long targetId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await LockGuardAsync(cancellationToken);
+        await proofs.LockUserAsync(targetId, cancellationToken);
+        var actor = await ReadActorAsync(cancellationToken);
+        if (actor is null || actor.Value.UserId == targetId ||
+            !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken) ||
+            !await RecentlyVerifiedAsync(actor.Value, cancellationToken) ||
+            !await Staff.AnyAsync(user => user.Id == targetId && user.IsActive && user.EmailConfirmed &&
+                !user.TwoFactorEnabled, cancellationToken))
+            return null;
+
+        var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        var existing = await database.StaffAuthenticatorEnrollments.FindAsync([targetId], cancellationToken);
+        if (existing is null)
+            database.StaffAuthenticatorEnrollments.Add(new StaffAuthenticatorEnrollment { UserId = targetId,
+                Digest = TwoFactorProofs.Digest(code), ExpiresAtUtc = Now.AddMinutes(30) });
+        else
+        {
+            existing.Digest = TwoFactorProofs.Digest(code);
+            existing.ExpiresAtUtc = Now.AddMinutes(30);
+        }
+        database.TwoFactorAudit.Add(new TwoFactorAudit { UserId = targetId, ActorId = actor.Value.UserId,
+            Action = "StaffEnrollmentIssued", AtUtc = Now });
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return code;
+    }
+
+    public async Task<int> SealExistingAuthenticatorsAsync(CancellationToken cancellationToken)
+    {
+        var ids = await database.UserTokens.AsNoTracking()
+            .Where(row => row.LoginProvider == "[AspNetUserStore]" && row.Name == "AuthenticatorKey" &&
+                row.Value != null && !row.Value.StartsWith(ProtectedIdentityStore.Prefix))
+            .Select(row => row.UserId).ToListAsync(cancellationToken);
+        foreach (var id in ids)
+        {
+            await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+            await proofs.LockUserAsync(id, cancellationToken);
+            var user = await database.Users.SingleAsync(row => row.Id == id, cancellationToken);
+            await userStore.SealExistingAsync(user, cancellationToken);
+            await database.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        return ids.Count;
     }
 
     public async Task<IReadOnlyList<PlatformAudit>> ListAuditAsync(CancellationToken cancellationToken)
@@ -173,7 +224,7 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         var normalized = users.NormalizeEmail(emailAddress.Trim());
         var user = await Staff.SingleOrDefaultAsync(candidate => candidate.NormalizedEmail == normalized, cancellationToken);
         if (user is null || !await EligibleAdministratorAsync(user) || await users.IsLockedOutAsync(user) ||
-            !await CredentialsValidAsync(user, password, code))
+            !await CredentialsValidAsync(user, password, code, cancellationToken))
             return PlatformAccessResult.Invalid;
 
         var result = await CompleteBootstrapAsync(guard, user, cancellationToken);
@@ -217,9 +268,9 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
             UserName = request.Email, EmailConfirmed = true, LockoutEnabled = true };
         if (!(await users.CreateAsync(user, request.Password)).Succeeded)
             return PlatformAccessResult.Invalid;
-        await ((IUserAuthenticatorKeyStore<RawnaqUser>)userStore).SetAuthenticatorKeyAsync(user, key, cancellationToken);
+        await userStore.SetAuthenticatorKeyAsync(user, key, cancellationToken);
         if (!(await users.UpdateAsync(user)).Succeeded ||
-            !await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, authenticator) ||
+            !await proofs.ConsumeAuthenticatorAsync(user, authenticator, cancellationToken) ||
             !(await users.SetTwoFactorEnabledAsync(user, true)).Succeeded)
             return PlatformAccessResult.Invalid;
 
@@ -268,10 +319,10 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         user is { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true } &&
         !string.IsNullOrWhiteSpace(await users.GetAuthenticatorKeyAsync(user));
 
-    private async Task<bool> CredentialsValidAsync(RawnaqUser user, string password, string code) =>
+    private async Task<bool> CredentialsValidAsync(RawnaqUser user, string password, string code, CancellationToken cancellationToken) =>
         password.Length <= 1024 && code.Length == 6 && code.All(char.IsAsciiDigit) &&
         await users.CheckPasswordAsync(user, password) &&
-        await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, code);
+        await proofs.ConsumeAuthenticatorAsync(user, code, cancellationToken);
 
     private async Task<bool> AllowsAsync(long userId, string permission, CancellationToken cancellationToken)
     {

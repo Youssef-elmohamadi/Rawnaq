@@ -11,7 +11,7 @@ using Rawnaq.Web.Localization;
 
 namespace Rawnaq.Web.Pages.Account;
 
-[EnableRateLimiting(IdentityAccess.LoginAttemptPolicy)]
+[EnableRateLimiting(IdentityAccess.PasswordAttemptPolicy)]
 public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmission submissions, RegistrationSite site, IDataProtectionProvider protection,
     UiText text) : PageModel
 {

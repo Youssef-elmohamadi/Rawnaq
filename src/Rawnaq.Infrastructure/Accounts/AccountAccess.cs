@@ -12,10 +12,13 @@ namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class AccountAccess(RawnaqDbContext database, UserManager<RawnaqUser> users,
     SignInManager<RawnaqUser> signIn, IHttpContextAccessor accessor,
-    IPasswordHasher<RawnaqUser> passwords, TimeProvider clock) : IAccountAccess
+    IPasswordHasher<RawnaqUser> passwords, TimeProvider clock, TwoFactorProofs proofs) : IAccountAccess
 {
     internal const string ChallengeScheme = "Rawnaq.PendingMfa";
-    private const string StampClaim = "rawnaq:challenge-stamp";
+    internal const string StampClaim = "rawnaq:challenge-stamp";
+    internal const string ModeClaim = "rawnaq:challenge-mode";
+    internal const string PortalClaim = "rawnaq:challenge-portal";
+    internal const string ChallengeIdClaim = "rawnaq:challenge-id";
     private const string RememberKey = "rawnaq:remember";
     private static readonly RawnaqUser DummyUser = new();
     private static readonly string DummyHash = new PasswordHasher<RawnaqUser>()
@@ -41,17 +44,20 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
             return LoginOutcome.Rejected;
 
         var persistent = portal == LoginPortal.Merchant && remember;
+        if (portal == LoginPortal.Staff && !user!.TwoFactorEnabled)
+        {
+            if (!await database.StaffAuthenticatorEnrollments.AnyAsync(row => row.UserId == user.Id &&
+                row.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime, cancellationToken))
+                return LoginOutcome.Rejected;
+            await IssueChallengeAsync(Context, users, user, portal, "enroll", false, clock.GetUtcNow());
+            return LoginOutcome.StaffEnrollment;
+        }
         if (user!.TwoFactorEnabled)
         {
             if (string.IsNullOrWhiteSpace(await users.GetAuthenticatorKeyAsync(user)))
                 return LoginOutcome.Rejected;
 
-            var identity = new ClaimsIdentity(ChallengeScheme);
-            identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)));
-            identity.AddClaim(new Claim(StampClaim, await users.GetSecurityStampAsync(user)));
-            var properties = new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddMinutes(5) };
-            properties.Items[RememberKey] = persistent ? "1" : "0";
-            await Context.SignInAsync(ChallengeScheme, new ClaimsPrincipal(identity), properties);
+            await IssueChallengeAsync(Context, users, user, portal, "login", persistent, clock.GetUtcNow());
             return LoginOutcome.Challenge;
         }
 
@@ -64,6 +70,7 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
 
     public async Task<bool> CompleteChallengeAsync(LoginPortal portal, string code, CancellationToken cancellationToken)
     {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var (user, remember) = await ReadChallengeAsync(portal, cancellationToken);
         if (user is null)
         {
@@ -71,19 +78,54 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
             return false;
         }
 
-        if (!await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, code))
+        if (!await proofs.ConsumeAuthenticatorAsync(user, code, cancellationToken))
         {
             var failure = await users.AccessFailedAsync(user);
             if (!failure.Succeeded || await users.IsLockedOutAsync(user))
                 await Context.SignOutAsync(ChallengeScheme);
+            await transaction.CommitAsync(cancellationToken);
             return false;
         }
 
         if (!(await users.ResetAccessFailedCountAsync(user)).Succeeded)
             return false;
 
+        await transaction.CommitAsync(cancellationToken);
         await Context.SignOutAsync(ChallengeScheme);
         await signIn.SignInWithClaimsAsync(user, remember, [new Claim("amr", "mfa")]);
+        return true;
+    }
+
+    public async Task<bool> StartRecoveryAsync(LoginPortal portal, string code, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var (user, _) = await ReadChallengeAsync(portal, cancellationToken);
+        if (user is null)
+            return false;
+        var normalized = code.Replace("-", "", StringComparison.Ordinal).Trim().ToUpperInvariant();
+        var consumed = normalized.Length == 32 && normalized.All(Uri.IsHexDigit) &&
+            await database.TwoFactorRecoveryCodes.Where(row => row.UserId == user.Id &&
+                row.Digest == TwoFactorProofs.Digest(normalized)).ExecuteDeleteAsync(cancellationToken) == 1;
+        if (!consumed)
+        {
+            await users.AccessFailedAsync(user);
+            if (await users.IsLockedOutAsync(user))
+                await Context.SignOutAsync(ChallengeScheme);
+            await transaction.CommitAsync(cancellationToken);
+            return false;
+        }
+
+        if (!(await users.UpdateSecurityStampAsync(user)).Succeeded)
+            return false;
+        var now = clock.GetUtcNow();
+        database.TwoFactorAudit.Add(new TwoFactorAudit { UserId = user.Id, ActorId = user.Id,
+            Action = "RecoveryStarted", AtUtc = now.UtcDateTime });
+        await database.AccountSessions.Where(row => row.UserId == user.Id && row.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.RevokedAtUtc, now.UtcDateTime), cancellationToken);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await Context.SignOutAsync(IdentityConstants.ApplicationScheme);
+        await IssueChallengeAsync(Context, users, user, portal, "rebind", false, now);
         return true;
     }
 
@@ -105,9 +147,13 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
     private async Task<(RawnaqUser? User, bool Remember)> ReadChallengeAsync(LoginPortal portal, CancellationToken cancellationToken)
     {
         var ticket = await Context.AuthenticateAsync(ChallengeScheme);
-        if (!ticket.Succeeded || !long.TryParse(ticket.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+        if (!ticket.Succeeded || ticket.Principal?.FindFirstValue(ModeClaim) != "login" ||
+            ticket.Principal.FindFirstValue(PortalClaim) != portal.ToString() ||
+            !long.TryParse(ticket.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
             return default;
 
+        if (database.Database.CurrentTransaction is not null)
+            await proofs.LockUserAsync(id, cancellationToken);
         var user = await database.Users.SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
         if (!await EligibleAsync(user, portal, cancellationToken) || user is not { TwoFactorEnabled: true } || await users.IsLockedOutAsync(user) ||
             ticket.Principal!.FindFirstValue(StampClaim) != await users.GetSecurityStampAsync(user))
@@ -119,5 +165,19 @@ internal sealed class AccountAccess(RawnaqDbContext database, UserManager<Rawnaq
     private async Task<bool> EligibleAsync(RawnaqUser? user, LoginPortal portal, CancellationToken cancellationToken) =>
         user is { IsActive: true, EmailConfirmed: true } && (portal == LoginPortal.Merchant
             ? await database.CanEnterMerchantAsync(user, clock.GetUtcNow().UtcDateTime, cancellationToken)
-            : user is { Kind: UserKind.Staff, TwoFactorEnabled: true });
+            : user.Kind == UserKind.Staff);
+
+    internal static async Task IssueChallengeAsync(HttpContext context, UserManager<RawnaqUser> users, RawnaqUser user,
+        LoginPortal portal, string mode, bool remember, DateTimeOffset now)
+    {
+        var identity = new ClaimsIdentity(ChallengeScheme);
+        identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)));
+        identity.AddClaim(new Claim(StampClaim, await users.GetSecurityStampAsync(user)));
+        identity.AddClaim(new Claim(ModeClaim, mode));
+        identity.AddClaim(new Claim(PortalClaim, portal.ToString()));
+        identity.AddClaim(new Claim(ChallengeIdClaim, Convert.ToHexString(RandomNumberGenerator.GetBytes(16))));
+        var properties = new AuthenticationProperties { ExpiresUtc = now.AddMinutes(5) };
+        properties.Items[RememberKey] = remember ? "1" : "0";
+        await context.SignInAsync(ChallengeScheme, new ClaimsPrincipal(identity), properties);
+    }
 }

@@ -6,7 +6,7 @@ namespace Rawnaq.Web.Accounts;
 
 internal static class PlatformBootstrapCommand
 {
-    public static async Task<int> RunAsync(IServiceProvider services, IConfiguration configuration)
+    public static async Task<int> RunAsync(IServiceProvider services, IConfiguration configuration, bool sealAuthenticators)
     {
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
             return 1;
@@ -21,14 +21,20 @@ internal static class PlatformBootstrapCommand
         Console.Write("Confirm the configured database name: ");
         if (!string.Equals(Console.ReadLine(), database.ToString(), StringComparison.Ordinal))
             return 1;
+        await using var scope = services.CreateAsyncScope();
+        var bootstrap = scope.ServiceProvider.GetRequiredService<IPlatformBootstrap>();
+        if (sealAuthenticators)
+        {
+            var count = await bootstrap.SealExistingAuthenticatorsAsync(default);
+            Console.WriteLine($"Authenticator keys protected: {count}.");
+            return 0;
+        }
         Console.Write("Staff email: ");
         var address = Console.ReadLine()?.Trim() ?? "";
         Console.Write("Provision a new staff identity using verified mail and an authenticator? [y/N] ");
         var provision = string.Equals(Console.ReadLine(), "y", StringComparison.OrdinalIgnoreCase);
         Console.Write("Staff password: ");
         var password = ReadSecret(1024);
-        await using var scope = services.CreateAsyncScope();
-        var bootstrap = scope.ServiceProvider.GetRequiredService<IPlatformBootstrap>();
         var result = provision
             ? await bootstrap.ProvisionAsync(new PlatformBootstrapRequest(address, ReadName(), password, ReadAuthenticator, ReadEmailCode), default)
             : await bootstrap.PromoteAsync(address, password, ReadCode(), default);

@@ -524,4 +524,26 @@
   <data name="Team.Event.Accepted" xml:space="preserve"><value>Invitation accepted</value></data>
   <data name="Team.Event.Changed" xml:space="preserve"><value>Member access changed</value></data>
   <data name="Team.Event.Removed" xml:space="preserve"><value>Member removed</value></data>
+  <data name="Mfa.Title" xml:space="preserve"><value>Two-factor authentication</value></data>
+  <data name="Mfa.Recover" xml:space="preserve"><value>Use a recovery code</value></data>
+  <data name="Mfa.RecoveryCode" xml:space="preserve"><value>Recovery code</value></data>
+  <data name="Mfa.Rejected" xml:space="preserve"><value>Verification failed. Check your details and try again.</value></data>
+  <data name="Mfa.Required" xml:space="preserve"><value>Enter a recovery code.</value></data>
+  <data name="Mfa.StaffEnrollment" xml:space="preserve"><value>Staff enrollment code</value></data>
+  <data name="Mfa.StaffEnrollmentRequired" xml:space="preserve"><value>Enter the staff enrollment code.</value></data>
+  <data name="Mfa.ShareStaffCode" xml:space="preserve"><value>Share this one-time code with the verified employee using an approved secure channel. It expires in 30 minutes.</value></data>
+  <data name="Mfa.SaveCodes" xml:space="preserve"><value>Save your recovery codes</value></data>
+  <data name="Mfa.SaveCodesDetail" xml:space="preserve"><value>These codes are shown once. Store them somewhere private. Each code can be used once.</value></data>
+  <data name="Mfa.Download" xml:space="preserve"><value>Download recovery codes</value></data>
+  <data name="Mfa.Print" xml:space="preserve"><value>Print recovery codes</value></data>
+  <data name="Mfa.Scan" xml:space="preserve"><value>Scan the QR code in Google Authenticator or Microsoft Authenticator, then enter the current six-digit code.</value></data>
+  <data name="Mfa.QrAlt" xml:space="preserve"><value>QR code for connecting your authenticator</value></data>
+  <data name="Mfa.ManualKey" xml:space="preserve"><value>Manual setup key</value></data>
+  <data name="Mfa.Enable" xml:space="preserve"><value>Confirm authenticator</value></data>
+  <data name="Mfa.Restricted" xml:space="preserve"><value>Complete authenticator setup before signing in again.</value></data>
+  <data name="Mfa.Optional" xml:space="preserve"><value>Add an authenticator to protect your identity across all merchant accounts.</value></data>
+  <data name="Mfa.Start" xml:space="preserve"><value>Start setup</value></data>
+  <data name="Mfa.Remaining" xml:space="preserve"><value>Recovery codes remaining</value></data>
+  <data name="Mfa.Regenerate" xml:space="preserve"><value>Generate new recovery codes</value></data>
+  <data name="Mfa.Disable" xml:space="preserve"><value>Disable two-factor authentication</value></data>
 </root>

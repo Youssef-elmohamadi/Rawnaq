@@ -4,6 +4,15 @@
 @{ Layout = "_AdministrationLayout"; }
 <section class="ui-stack">
     <h1>@Text["Platform.Staff"]</h1>
+    <a asp-page="/Account/TwoFactor" asp-route-staff="true" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Mfa.Title"]</a>
+    @if (Model.EnrollmentCode is { } enrollment)
+    {
+        <section class="ui-card ui-stack">
+            <h2>@Text["Mfa.StaffEnrollment"]</h2>
+            <p>@Text["Mfa.ShareStaffCode"]</p>
+            <p><code dir="ltr">@enrollment</code></p>
+        </section>
+    }
     @if (Model.StaffNotice is { } feedback)
     {
         <p class="ui-card" role="@(Response.StatusCode >= 400 ? "alert" : "status")">@Text[feedback]</p>
@@ -33,6 +42,13 @@
         <article class="ui-card ui-stack">
             <h2>@staff.Name <bdi>#@staff.Id</bdi></h2>
             <p>@Text[staff.Active ? "Platform.Active" : "Platform.Suspended"]</p>
+            @if (Model.Verified && staff.Active && !staff.TwoFactorEnabled)
+            {
+                <form method="post" asp-page-handler="Authenticator" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                    <input type="hidden" name="targetId" value="@staff.Id" />
+                    <partial name="Components/_Button" model='new ButtonSpec(Text["Mfa.StaffEnrollment"], Submit: true)' />
+                </form>
+            }
             <ul>
                 @foreach (var role in staff.Roles.Where(PlatformAccess.Roles.Contains))
                 {

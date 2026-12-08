@@ -55,6 +55,8 @@ public abstract class LoginPageModel(LoginPortal portal, IAccountAccess access, 
         Input.Password = "";
         if (result == LoginOutcome.SignedIn)
             return Destination();
+        if (result == LoginOutcome.StaffEnrollment)
+            return RedirectToPage("/Account/TwoFactor", new { culture = Locale, staff = true });
         if (result == LoginOutcome.Challenge)
             return RedirectToPage(IsStaff ? "/Admin/Challenge" : "/Account/Challenge",
                 new { culture = Locale, returnUrl = ReturnUrl });
@@ -102,6 +104,17 @@ public abstract class ChallengePageModel(LoginPortal portal, IAccountAccess acce
             ModelState.AddModelError(string.Empty, text["Login.ChallengeRejected"]);
         }
         Code = "";
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostRecoverAsync(string? recoveryCode, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        KeepLocalReturnUrl();
+        ModelState.Clear();
+        if (recoveryCode is { Length: <= 64 } && await access.StartRecoveryAsync(Portal, recoveryCode, cancellationToken))
+            return RedirectToPage("/Account/TwoFactor", new { culture = Locale, staff = IsStaff });
+        ModelState.AddModelError(string.Empty, text["Mfa.Rejected"]);
         return Page();
     }
 }

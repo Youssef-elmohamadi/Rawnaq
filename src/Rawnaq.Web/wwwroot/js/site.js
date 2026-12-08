@@ -73,6 +73,18 @@ window.addEventListener('pageshow', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const codes = document.querySelector('[data-mfa-recovery]');
+    if (codes) window.addEventListener('pagehide', () => codes.replaceChildren(), { once: true });
+    codes?.querySelector('[data-mfa-print]')?.addEventListener('click', () => window.print());
+    codes?.querySelector('[data-mfa-download]')?.addEventListener('click', () => {
+        const text = Array.from(codes.querySelectorAll('[data-mfa-code]'), item => item.textContent).join('\n');
+        const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'rawnaq-recovery-codes.txt';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
     const invitation = document.querySelector('[data-team-invitation]');
     if (invitation && window.location.hash) {
         const token = /^#([A-F0-9]{64})$/.exec(window.location.hash);

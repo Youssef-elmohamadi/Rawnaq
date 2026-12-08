@@ -16,6 +16,16 @@ public sealed class StaffModel(IPlatformStaffAccess access) : PageModel
     [TempData] public string? StaffNotice { get; set; }
     public IReadOnlyList<PlatformStaff> Staff { get; private set; } = [];
     public bool Verified { get; private set; }
+    public string? EnrollmentCode { get; private set; }
+
+    public async Task<IActionResult> OnPostAuthenticatorAsync(long targetId, CancellationToken cancellationToken)
+    {
+        EnrollmentCode = await access.IssueAuthenticatorEnrollmentAsync(targetId, cancellationToken);
+        if (EnrollmentCode is null)
+            return Forbid();
+        await LoadAsync(cancellationToken);
+        return Page();
+    }
 
     public Task OnGetAsync(CancellationToken cancellationToken) => LoadAsync(cancellationToken);
 

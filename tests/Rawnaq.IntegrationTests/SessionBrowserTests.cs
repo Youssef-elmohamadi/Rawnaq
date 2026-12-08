@@ -235,7 +235,11 @@ public sealed class SessionBrowserTests
                     await Task.Delay(100, cancellation);
             }
             Assert.NotNull(staffLink);
-            await page.EvaluateAsync("url => { window.location.assign(url); }", staffLink);
+            var stage = await page.RunAndWaitForResponseAsync(
+                () => page.EvaluateAsync("url => { window.location.assign(url); }", staffLink),
+                response => response.Request.Method == "POST" &&
+                    new Uri(response.Url).AbsolutePath.EndsWith("/Password/reset", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(302, stage.Status);
             await page.WaitForURLAsync("**/Account/Password/reset?culture=en&flow=*");
             await page.Locator("#new-password").FillAsync(recoveredPassword);
             await page.Locator("#confirm-password").FillAsync(recoveredPassword);
@@ -395,7 +399,9 @@ public sealed class SessionBrowserTests
         });
     }
 
-    internal static string AuthenticatorCode(string secret)
+    internal static string AuthenticatorCode(string secret) => AuthenticatorCode(secret, 0);
+
+    internal static string AuthenticatorCode(string secret, int stepOffset)
     {
         const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
         var key = new List<byte>();
@@ -412,11 +418,22 @@ public sealed class SessionBrowserTests
         }
 
         Span<byte> step = stackalloc byte[8];
-        BinaryPrimitives.WriteInt64BigEndian(step, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30);
+        BinaryPrimitives.WriteInt64BigEndian(step, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30 + stepOffset);
         var hashed = HMACSHA1.HashData(key.ToArray(), step);
         var offset = hashed[^1] & 15;
         var code = (BinaryPrimitives.ReadInt32BigEndian(hashed.AsSpan(offset, 4)) & int.MaxValue) % 1_000_000;
         return code.ToString("D6", CultureInfo.InvariantCulture);
+    }
+
+    internal static string NextAuthenticatorCode(string secret, HashSet<string> used)
+    {
+        for (var offset = -1; offset <= 2; offset++)
+        {
+            var code = AuthenticatorCode(secret, offset);
+            if (used.Add(code))
+                return code;
+        }
+        throw new InvalidOperationException("All current test time steps have already been used.");
     }
 
     private sealed class SessionClock : TimeProvider

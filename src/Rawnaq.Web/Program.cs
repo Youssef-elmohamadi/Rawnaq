@@ -10,7 +10,8 @@ using Rawnaq.Infrastructure;
 using Rawnaq.Web.Localization;
 
 var bootstrapRequested = args.Contains("--platform-bootstrap", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--platform-bootstrap").ToArray());
+var sealRequested = args.Contains("--seal-authenticators", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--platform-bootstrap" or "--seal-authenticators")).ToArray());
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
@@ -70,6 +71,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(IdentityAccess.AccountAttemptPolicy, context => AccountAttempts(context));
     options.AddPolicy(IdentityAccess.LoginAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context) : RateLimitPartition.GetNoLimiter("login-view"));
+    options.AddPolicy(IdentityAccess.PasswordAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context, "password:")
+        : RateLimitPartition.GetNoLimiter("password-view"));
     options.AddPolicy(IdentityAccess.RegistrationAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context)
         : RateLimitPartition.GetNoLimiter("registration-view"));
@@ -79,6 +83,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("MerchantTeamAttempts", context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context, "merchant-team:")
         : RateLimitPartition.GetNoLimiter("merchant-team-view"));
+    options.AddPolicy("TwoFactorAttempts", context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context, "two-factor:")
+        : RateLimitPartition.GetNoLimiter("two-factor-view"));
     options.OnRejected = async (context, token) =>
     {
         var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
@@ -88,9 +95,10 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-if (bootstrapRequested)
+if (bootstrapRequested || sealRequested)
 {
-    Environment.ExitCode = await PlatformBootstrapCommand.RunAsync(app.Services, app.Configuration);
+    Environment.ExitCode = bootstrapRequested && sealRequested ? 1 :
+        await PlatformBootstrapCommand.RunAsync(app.Services, app.Configuration, sealRequested);
     return;
 }
 

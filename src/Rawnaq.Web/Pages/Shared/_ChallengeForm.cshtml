@@ -15,6 +15,16 @@
         <partial name="Components/_Button" model='new ButtonSpec(Text["Login.Verify"], Submit: true)' />
         <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
     </form>
+    <details class="ui-disclosure">
+        <summary>@Text["Mfa.Recover"]</summary>
+        <form method="post" asp-page-handler="Recover" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+            <label class="ui-field">@Text["Mfa.RecoveryCode"]
+                <input name="recoveryCode" type="password" autocomplete="off" maxlength="64" required
+                       data-required-message="@Text["Mfa.Required"]" />
+            </label>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Mfa.Recover"], Submit: true)' />
+        </form>
+    </details>
     <div class="ui-row">
         <a asp-page="@(Model.IsStaff ? "/Admin/Login" : "/Account/Login")" asp-route-culture="@Model.Locale">@Text["Login.Submit"]</a>
         <a asp-page="@(Model.IsStaff ? "/Admin/Challenge" : "/Account/Challenge")" asp-route-culture="@Model.OtherLocale"

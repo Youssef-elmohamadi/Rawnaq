@@ -524,4 +524,26 @@
   <data name="Team.Event.Accepted" xml:space="preserve"><value>قُبلت دعوة</value></data>
   <data name="Team.Event.Changed" xml:space="preserve"><value>تغيّرت صلاحيات عضو</value></data>
   <data name="Team.Event.Removed" xml:space="preserve"><value>أُزيل عضو</value></data>
+  <data name="Mfa.Title" xml:space="preserve"><value>المصادقة الثنائية</value></data>
+  <data name="Mfa.Recover" xml:space="preserve"><value>استخدم كود استرداد</value></data>
+  <data name="Mfa.RecoveryCode" xml:space="preserve"><value>كود الاسترداد</value></data>
+  <data name="Mfa.Rejected" xml:space="preserve"><value>تعذر التحقق. راجع البيانات وحاول مجددًا.</value></data>
+  <data name="Mfa.Required" xml:space="preserve"><value>أدخل كود الاسترداد.</value></data>
+  <data name="Mfa.StaffEnrollment" xml:space="preserve"><value>كود إعداد الموظف</value></data>
+  <data name="Mfa.StaffEnrollmentRequired" xml:space="preserve"><value>أدخل كود إعداد الموظف.</value></data>
+  <data name="Mfa.ShareStaffCode" xml:space="preserve"><value>شارك هذا الكود أحادي الاستخدام مع الموظف الذي تم التحقق من هويته عبر قناة آمنة معتمدة. تنتهي صلاحيته بعد 30 دقيقة.</value></data>
+  <data name="Mfa.SaveCodes" xml:space="preserve"><value>احفظ أكواد الاسترداد</value></data>
+  <data name="Mfa.SaveCodesDetail" xml:space="preserve"><value>تُعرض هذه الأكواد مرة واحدة. احفظها في مكان خاص. يمكن استخدام كل كود مرة واحدة.</value></data>
+  <data name="Mfa.Download" xml:space="preserve"><value>تنزيل أكواد الاسترداد</value></data>
+  <data name="Mfa.Print" xml:space="preserve"><value>طباعة أكواد الاسترداد</value></data>
+  <data name="Mfa.Scan" xml:space="preserve"><value>امسح رمز QR في Google Authenticator أو Microsoft Authenticator، ثم أدخل الرمز الحالي المكوّن من ستة أرقام.</value></data>
+  <data name="Mfa.QrAlt" xml:space="preserve"><value>رمز QR لربط تطبيق المصادقة</value></data>
+  <data name="Mfa.ManualKey" xml:space="preserve"><value>مفتاح الإعداد اليدوي</value></data>
+  <data name="Mfa.Enable" xml:space="preserve"><value>تأكيد تطبيق المصادقة</value></data>
+  <data name="Mfa.Restricted" xml:space="preserve"><value>أكمل إعداد المصادقة قبل تسجيل الدخول مجددًا.</value></data>
+  <data name="Mfa.Optional" xml:space="preserve"><value>أضف تطبيق مصادقة لحماية هويتك في جميع حسابات التجار.</value></data>
+  <data name="Mfa.Start" xml:space="preserve"><value>بدء الإعداد</value></data>
+  <data name="Mfa.Remaining" xml:space="preserve"><value>أكواد الاسترداد المتبقية</value></data>
+  <data name="Mfa.Regenerate" xml:space="preserve"><value>توليد أكواد استرداد جديدة</value></data>
+  <data name="Mfa.Disable" xml:space="preserve"><value>تعطيل المصادقة الثنائية</value></data>
 </root>

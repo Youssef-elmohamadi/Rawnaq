@@ -46,10 +46,15 @@ public static class DependencyInjection
         .AddClaimsPrincipalFactory<RawnaqClaimsPrincipalFactory>()
         .AddDefaultTokenProviders()
         .AddTokenProvider<EmailConfirmationTokens>("RawnaqEmail");
+        services.AddScoped<ProtectedIdentityStore>();
+        services.Replace(ServiceDescriptor.Scoped<IUserStore<RawnaqUser>>(provider =>
+            provider.GetRequiredService<ProtectedIdentityStore>()));
 
         services.TryAddScoped<IRegistration, Registration>();
         services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
         services.AddScoped<IAccountAccess, AccountAccess>();
+        services.AddScoped<TwoFactorProofs>();
+        services.AddScoped<ITwoFactor, TwoFactorAccess>();
         services.AddScoped<IAccountSessions, AccountSessions>();
         services.AddScoped<IMerchantTeam, MerchantTeam>();
         services.AddScoped<MerchantInvitationDispatcher>();

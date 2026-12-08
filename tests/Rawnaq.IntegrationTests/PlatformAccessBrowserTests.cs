@@ -22,6 +22,7 @@ namespace Rawnaq.IntegrationTests;
 public sealed class PlatformAccessBrowserTests
 {
     private const string Password = "disposable platform test passphrase";
+    private readonly Dictionary<string, HashSet<string>> usedCodes = [];
     public static bool HasIsolatedConnections => RegistrationDatabaseTests.HasIsolatedConnections;
 
     [Fact(Skip = "Dedicated runtime and migration credentials for rawnaq_identity_test are required.",
@@ -56,6 +57,7 @@ public sealed class PlatformAccessBrowserTests
                        where role == PlatformAccess.SuperAdmin || permission.DefaultRoles.Contains(role)
                        select $"{role}|{permission.Code}";
         Assert.Equal(expected.Order(StringComparer.Ordinal), assigned.Order(StringComparer.Ordinal));
+        await migrator.MigrateAsync(cancellationToken: cancellation);
 
         using var playwright = await Playwright.CreateAsync();
         var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
@@ -154,6 +156,44 @@ public sealed class PlatformAccessBrowserTests
             await Expect(survivor.GetByRole(AriaRole.Heading, new() { Name = "Deny permission" })).ToHaveCountAsync(1);
             await Expect(survivor.GetByRole(AriaRole.Heading, new() { Name = "Suspend access" })).ToHaveCountAsync(1);
             Assert.DoesNotContain(Password, await survivor.ContentAsync());
+
+            var unenrolled = await CreateStaffAsync("Unenrolled staff", PlatformAccess.Finance, enroll: false);
+            await using var enrollmentSession = await browser.NewContextAsync(new() { BaseURL = origin });
+            var enrollPage = await enrollmentSession.NewPageAsync();
+            await EnterStaffPasswordAsync(enrollPage, unenrolled.Email);
+            await Expect(enrollPage.Locator("#login-password")).ToBeVisibleAsync();
+            await survivor.GotoAsync("/Admin/Staff?culture=en");
+            await survivor.Locator($"form[action*='Authenticator']:has(input[value='{unenrolled.Id}']) button").ClickAsync();
+            var enrollmentCode = await survivor.Locator("section:has(> p > code) code").InnerTextAsync();
+            await EnterStaffPasswordAsync(enrollPage, unenrolled.Email);
+            await Expect(enrollPage.Locator("input[name=enrollmentCode]")).ToBeVisibleAsync();
+            await enrollPage.GotoAsync("/Admin");
+            await Expect(enrollPage.Locator("#login-password")).ToBeVisibleAsync();
+            await EnterStaffPasswordAsync(enrollPage, unenrolled.Email);
+            await enrollPage.Locator("input[name=enrollmentCode]").FillAsync(enrollmentCode);
+            await enrollPage.Locator("form[action*='Start'] button").ClickAsync();
+            var enrolledKey = await enrollPage.Locator("input[readonly]").InputValueAsync();
+            await enrollPage.Locator("input[name=code]").FillAsync(NextCode(enrolledKey));
+            await enrollPage.Locator("form[action*='Finish'] button").ClickAsync();
+            await Expect(enrollPage.Locator("[data-mfa-code]")).ToHaveCountAsync(10);
+            var staffRecovery = await enrollPage.Locator("[data-mfa-code]").First.InnerTextAsync();
+            await EnterCredentialsAsync(enrollPage, unenrolled.Email);
+            await enrollPage.Locator("details:has(input[name=recoveryCode]) > summary").ClickAsync();
+            await enrollPage.Locator("input[name=recoveryCode]").FillAsync(staffRecovery);
+            await enrollPage.Locator("form[action*='Recover'] button").ClickAsync();
+            await Expect(enrollPage.Locator("form[action*='Start']")).ToBeVisibleAsync();
+            await enrollPage.GotoAsync("/Admin");
+            await Expect(enrollPage.Locator("#login-password")).ToBeVisibleAsync();
+            await enrollPage.GotoAsync("/Account/TwoFactor?staff=true");
+            await enrollPage.Locator("form[action*='Start'] button").ClickAsync();
+            var rebound = await enrollPage.Locator("input[readonly]").InputValueAsync();
+            await enrollPage.Locator("input[name=code]").FillAsync(NextCode(rebound));
+            await enrollPage.Locator("form[action*='Finish'] button").ClickAsync();
+            await Expect(enrollPage.Locator("[data-mfa-code]")).ToHaveCountAsync(10);
+            await SignInAsync(enrollPage, unenrolled.Email, rebound);
+            Assert.Equal(200, (await enrollPage.GotoAsync("/Admin"))!.Status);
+            await enrollPage.GotoAsync("/Account/TwoFactor?staff=true");
+            await Expect(enrollPage.Locator("button[formaction*='Disable']")).ToHaveCountAsync(0);
         }
         finally
         {
@@ -164,7 +204,7 @@ public sealed class PlatformAccessBrowserTests
                     Assert.True((await users.DeleteAsync(user)).Succeeded);
         }
 
-        async Task<(long Id, string Email, string Key)> CreateStaffAsync(string name, string? role = null)
+        async Task<(long Id, string Email, string Key)> CreateStaffAsync(string name, string? role = null, bool enroll = true)
         {
             await using var scope = app.Services.CreateAsyncScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
@@ -172,11 +212,14 @@ public sealed class PlatformAccessBrowserTests
             var user = new RawnaqUser { Kind = UserKind.Staff, DisplayName = name,
                 UserName = address, Email = address, EmailConfirmed = true };
             Assert.True((await users.CreateAsync(user, Password)).Succeeded);
-            Assert.True((await users.ResetAuthenticatorKeyAsync(user)).Succeeded);
-            Assert.True((await users.SetTwoFactorEnabledAsync(user, true)).Succeeded);
+            if (enroll)
+            {
+                Assert.True((await users.ResetAuthenticatorKeyAsync(user)).Succeeded);
+                Assert.True((await users.SetTwoFactorEnabledAsync(user, true)).Succeeded);
+            }
             if (role is not null)
                 Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
-            var fixture = (user.Id, address, (await users.GetAuthenticatorKeyAsync(user))!);
+            var fixture = (user.Id, address, await users.GetAuthenticatorKeyAsync(user) ?? "");
             fixtures.Add(fixture);
             return fixture;
         }
@@ -187,7 +230,7 @@ public sealed class PlatformAccessBrowserTests
             var bootstrap = scope.ServiceProvider.GetRequiredService<IPlatformBootstrap>();
             var address = $"phase251-{Guid.NewGuid():N}@example.invalid";
             var result = await bootstrap.ProvisionAsync(new PlatformBootstrapRequest(address, "First supervisor", Password,
-                SessionBrowserTests.AuthenticatorCode, () => ReadLocalVerificationCode(address)), cancellation);
+                NextCode, () => ReadLocalVerificationCode(address)), cancellation);
             Assert.Equal(PlatformAccessResult.Success, result);
             var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
             var user = await users.FindByEmailAsync(address);
@@ -216,28 +259,40 @@ public sealed class PlatformAccessBrowserTests
 
     private static async Task EnterCredentialsAsync(IPage page, string email)
     {
+        await EnterStaffPasswordAsync(page, email);
+        await Expect(page.Locator("#Code")).ToBeVisibleAsync();
+    }
+
+    private static async Task EnterStaffPasswordAsync(IPage page, string email)
+    {
         await page.GotoAsync("/Admin/Login?culture=en");
         await page.Locator("#Input_Email").FillAsync(email);
         await page.Locator("#login-password").FillAsync(Password);
         await page.Locator("form:has(#login-password) button[type=submit]").ClickAsync();
-        await Expect(page.Locator("#Code")).ToBeVisibleAsync();
     }
 
-    private static async Task SignInAsync(IPage page, string email, string key)
+    private async Task SignInAsync(IPage page, string email, string key)
     {
         await EnterCredentialsAsync(page, email);
-        await page.Locator("#Code").FillAsync(SessionBrowserTests.AuthenticatorCode(key));
+        await page.Locator("#Code").FillAsync(NextCode(key));
         await page.Locator("form:has(#Code) button[type=submit]").ClickAsync();
         await Expect(page.Locator("#Code")).ToHaveCountAsync(0);
     }
 
-    private static async Task VerifyAsync(IPage page, string key)
+    private async Task VerifyAsync(IPage page, string key)
     {
         await page.GotoAsync("/Admin/Staff");
         await page.Locator("#verify-password").FillAsync(Password);
-        await page.Locator("#verify-code").FillAsync(SessionBrowserTests.AuthenticatorCode(key));
+        await page.Locator("#verify-code").FillAsync(NextCode(key));
         await page.Locator("form:has(#verify-password) button[type=submit]").ClickAsync();
         await Expect(page.Locator("#verify-password")).ToHaveCountAsync(0);
+    }
+
+    private string NextCode(string key)
+    {
+        if (!usedCodes.TryGetValue(key, out var used))
+            usedCodes[key] = used = [];
+        return SessionBrowserTests.NextAuthenticatorCode(key, used);
     }
 
     private static Task<int> PostAsync(IPage page, long target, string action, string value) =>

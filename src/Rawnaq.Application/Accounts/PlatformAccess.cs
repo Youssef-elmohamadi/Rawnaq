@@ -46,7 +46,7 @@ public static class PlatformAccess
 
 public sealed record PlatformPermission(string Code, bool SuperAdminOnly, IReadOnlyList<string> DefaultRoles);
 public enum PlatformAccessResult { Success, Forbidden, Reauthenticate, Invalid, LastSuperAdmin, AlreadyInitialized }
-public sealed record PlatformStaff(long Id, string Name, bool Active, IReadOnlyList<string> Roles,
+public sealed record PlatformStaff(long Id, string Name, bool Active, bool TwoFactorEnabled, IReadOnlyList<string> Roles,
     IReadOnlyDictionary<string, bool> Overrides);
 public sealed record PlatformAudit(DateTime AtUtc, long? ActorId, long TargetId, string Action,
     string? Before, string? After, string Reason, string CorrelationId);
@@ -60,12 +60,14 @@ public interface IPlatformStaffAccess
     Task<IReadOnlyList<PlatformStaff>> ListStaffAsync(long after, CancellationToken cancellationToken);
     Task<IReadOnlyList<PlatformAudit>> ListAuditAsync(CancellationToken cancellationToken);
     Task<PlatformAccessResult> ChangeAsync(PlatformStaffChange change, CancellationToken cancellationToken);
+    Task<string?> IssueAuthenticatorEnrollmentAsync(long targetId, CancellationToken cancellationToken);
 }
 
 public interface IPlatformBootstrap
 {
     Task<PlatformAccessResult> PromoteAsync(string email, string password, string code, CancellationToken cancellationToken);
     Task<PlatformAccessResult> ProvisionAsync(PlatformBootstrapRequest request, CancellationToken cancellationToken);
+    Task<int> SealExistingAuthenticatorsAsync(CancellationToken cancellationToken);
 }
 
 public sealed record PlatformBootstrapRequest(string Email, string Name, string Password,
