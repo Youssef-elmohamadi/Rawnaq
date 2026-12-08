@@ -1,0 +1,23 @@
+﻿@model Rawnaq.Web.Accounts.ChallengePageModel
+<div class="ui-stack">
+    <form method="post" class="ui-stack" data-single-submit>
+        <h1>@Text["Login.ChallengeTitle"]</h1>
+        <p>@Text["Login.ChallengeDetail"]</p>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <partial name="Components/_ValidationSummary" />
+        <div class="ui-field">
+            <label for="Code">@Text["Login.Code"]</label>
+            <input id="Code" name="Code" type="text" inputmode="numeric" autocomplete="one-time-code" required
+                   maxlength="6" pattern="[0-9]{6}" aria-describedby="login-code-error"
+                   data-required-message="@Text["Login.CodeRequired"]" data-pattern-message="@Text["Login.CodeFormat"]" />
+            <span asp-validation-for="Code" id="login-code-error"></span>
+        </div>
+        <partial name="Components/_Button" model='new ButtonSpec(Text["Login.Verify"], Submit: true)' />
+        <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+    </form>
+    <div class="ui-row">
+        <a asp-page="@(Model.IsStaff ? "/Admin/Login" : "/Account/Login")" asp-route-culture="@Model.Locale">@Text["Login.Submit"]</a>
+        <a asp-page="@(Model.IsStaff ? "/Admin/Challenge" : "/Account/Challenge")" asp-route-culture="@Model.OtherLocale"
+           asp-route-returnUrl="@Model.ReturnUrl" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>
+    </div>
+</div>

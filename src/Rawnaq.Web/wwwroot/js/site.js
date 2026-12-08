@@ -85,13 +85,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function validateLocalizedField(field) {
-    const { requiredMessage, typeMessage, lengthMessage, matchId, matchMessage } = field.dataset;
-    if (!requiredMessage && !typeMessage && !lengthMessage && !matchId) return;
+    const { requiredMessage, typeMessage, lengthMessage, matchId, matchMessage, patternMessage } = field.dataset;
+    if (!requiredMessage && !typeMessage && !lengthMessage && !matchId && !patternMessage) return;
     field.setCustomValidity('');
     const comparison = matchId ? document.getElementById(matchId) : null;
     if (field.validity.valueMissing && requiredMessage) field.setCustomValidity(requiredMessage);
     else if (field.validity.typeMismatch && typeMessage) field.setCustomValidity(typeMessage);
     else if ((field.validity.tooShort || field.validity.tooLong) && lengthMessage) field.setCustomValidity(lengthMessage);
+    else if (field.validity.patternMismatch && patternMessage) field.setCustomValidity(patternMessage);
     else if (comparison && field.value && field.value !== comparison.value) field.setCustomValidity(matchMessage);
 }
 

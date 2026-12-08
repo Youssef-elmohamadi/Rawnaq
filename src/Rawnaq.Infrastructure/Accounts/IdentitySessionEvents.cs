@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Infrastructure.Persistence;
@@ -12,42 +15,83 @@ namespace Rawnaq.Infrastructure.Accounts;
 internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManager<RawnaqUser> users, TimeProvider time)
     : CookieAuthenticationEvents
 {
-    private const string Started = "rawnaq:started";
-    private const string Active = "rawnaq:active";
+    internal const string SecretKey = "rawnaq:session";
     private const string Mfa = "rawnaq:mfa";
     private static readonly TimeSpan MaximumAge = TimeSpan.FromHours(8);
     private static readonly TimeSpan StaffIdle = TimeSpan.FromMinutes(30);
 
-    public override Task SigningIn(CookieSigningInContext context)
+    public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)
     {
+        if (context.Request.Path.StartsWithSegments("/Admin"))
+        {
+            var request = context.Request;
+            var destination = request.PathBase + request.Path + request.QueryString;
+            context.Response.Redirect(QueryHelpers.AddQueryString(request.PathBase + "/Admin/Login", "returnUrl", destination));
+            return Task.CompletedTask;
+        }
+        return base.RedirectToLogin(context);
+    }
+
+    public override async Task SigningIn(CookieSigningInContext context)
+    {
+        if (!long.TryParse(users.GetUserId(context.Principal!), out var userId))
+            throw new InvalidOperationException("A session requires an Identity user.");
+
         var now = time.GetUtcNow();
-        WriteTime(context.Properties, Started, now);
-        WriteTime(context.Properties, Active, now);
-        context.Properties.ExpiresUtc = now + MaximumAge;
+        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var agent = context.Request.Headers.UserAgent.ToString();
+        database.AccountSessions.Add(new AccountSession
+        {
+            Id = Guid.NewGuid(), SecretHash = Hash(secret), UserId = userId, CreatedAtUtc = now.UtcDateTime,
+            LastActiveAtUtc = now.UtcDateTime, ExpiresAtUtc = (now + MaximumAge).UtcDateTime,
+            Device = Category(agent, [("iPad", "Tablet"), ("Tablet", "Tablet"), ("Mobile", "Mobile"),
+                ("Android", "Mobile"), ("Windows", "Desktop"), ("Macintosh", "Desktop"), ("Linux", "Desktop")]),
+            Browser = Category(agent, [("Edg", "Edge"), ("Firefox", "Firefox"), ("FxiOS", "Firefox"),
+                ("Chrome", "Chrome"), ("CriOS", "Chrome"), ("Safari", "Safari")])
+        });
+        await database.SaveChangesAsync(context.HttpContext.RequestAborted);
+        context.Properties.Items[SecretKey] = secret;
         context.Properties.Items[Mfa] = context.Principal?.HasClaim("amr", "mfa") == true ? "1" : "0";
-        return Task.CompletedTask;
+        context.Properties.IssuedUtc = now;
+        context.Properties.ExpiresUtc = now + MaximumAge;
     }
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        var principal = context.Principal;
-        var now = time.GetUtcNow();
-        var started = ReadTime(context.Properties, Started);
-        var active = ReadTime(context.Properties, Active);
-
-        if (principal?.Identity is not ClaimsIdentity identity || started is null || active is null ||
-            now < started || now < active || now - started >= MaximumAge ||
-            !long.TryParse(users.GetUserId(principal), out var userId))
+        if (context.Principal?.Identity is not ClaimsIdentity identity ||
+            !long.TryParse(users.GetUserId(context.Principal), out var userId) ||
+            SecretHash(context.Properties) is not { } hash)
         {
             await RejectAsync(context);
             return;
         }
 
+        var principal = context.Principal;
+        var cancellation = context.HttpContext.RequestAborted;
+        var now = time.GetUtcNow().UtcDateTime;
         var user = await database.Users.AsNoTracking().Include(value => value.Account)
-            .SingleOrDefaultAsync(value => value.Id == userId, context.HttpContext.RequestAborted);
+            .SingleOrDefaultAsync(value => value.Id == userId, cancellation);
         var stamp = principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
-        if (user is null || !user.IsActive || !user.EmailConfirmed || string.IsNullOrEmpty(stamp) ||
-            !string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal))
+        var merchant = user is { Kind: UserKind.Merchant, Account.IsActive: true };
+        var staff = user is { Kind: UserKind.Staff, AccountId: null, TwoFactorEnabled: true } &&
+            context.Properties.Items.TryGetValue(Mfa, out var mfa) && mfa == "1";
+        var session = database.AccountSessions.Where(value => value.UserId == userId && value.SecretHash == hash &&
+            value.RevokedAtUtc == null);
+        if (user is not { IsActive: true, EmailConfirmed: true } || string.IsNullOrEmpty(stamp) ||
+            !string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal) || (!merchant && !staff))
+        {
+            await session.ExecuteUpdateAsync(update => update.SetProperty(value => value.RevokedAtUtc, now), cancellation);
+            await RejectAsync(context);
+            return;
+        }
+
+        var idleCutoff = now - StaffIdle;
+        var valid = session.Where(value => value.CreatedAtUtc <= now && value.ExpiresAtUtc > now &&
+            (!staff || value.LastActiveAtUtc > idleCutoff));
+        // Keep activity monotonic and avoid a write when parallel requests arrive at the same instant.
+        var changed = await valid.Where(value => value.LastActiveAtUtc < now).ExecuteUpdateAsync(
+            update => update.SetProperty(value => value.LastActiveAtUtc, now), cancellation);
+        if (changed == 0 && !await valid.AnyAsync(cancellation))
         {
             await RejectAsync(context);
             return;
@@ -60,38 +104,23 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
                 candidate.RemoveClaim(claim);
         }
 
-        if (user.Kind == UserKind.Merchant && user.Account is { IsActive: true } account)
-        {
-            identity.AddClaim(new Claim(IdentityAccess.TenantClaim, account.Id.ToString(CultureInfo.InvariantCulture)));
-            return;
-        }
-
-        if (user.Kind != UserKind.Staff || user.AccountId is not null || !user.TwoFactorEnabled ||
-            !context.Properties.Items.TryGetValue(Mfa, out var mfa) || mfa != "1" || now - active >= StaffIdle)
-        {
-            await RejectAsync(context);
-            return;
-        }
-
-        identity.AddClaim(new Claim(IdentityAccess.StaffMfaClaim, "true"));
-        WriteTime(context.Properties, Active, now);
-        context.Properties.IssuedUtc = now;
-        context.Properties.ExpiresUtc = now + StaffIdle < started.Value + MaximumAge
-            ? now + StaffIdle : started.Value + MaximumAge;
-        context.ShouldRenew = true;
+        if (merchant)
+            identity.AddClaim(new Claim(IdentityAccess.TenantClaim, user.Account!.Id.ToString(CultureInfo.InvariantCulture)));
+        else
+            identity.AddClaim(new Claim(IdentityAccess.StaffMfaClaim, "true"));
     }
+
+    internal static string? SecretHash(AuthenticationProperties? properties) =>
+        properties?.Items.TryGetValue(SecretKey, out var secret) == true && secret is { Length: 64 } ? Hash(secret) : null;
+
+    private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(value)));
+
+    private static string Category(string agent, (string Marker, string Name)[] categories) =>
+        categories.FirstOrDefault(category => agent.Contains(category.Marker, StringComparison.OrdinalIgnoreCase)).Name ?? "Other";
 
     private static async Task RejectAsync(CookieValidatePrincipalContext context)
     {
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
     }
-
-    private static void WriteTime(AuthenticationProperties properties, string key, DateTimeOffset value) =>
-        properties.Items[key] = value.ToString("O", CultureInfo.InvariantCulture);
-
-    private static DateTimeOffset? ReadTime(AuthenticationProperties properties, string key) =>
-        properties.Items.TryGetValue(key, out var value) &&
-        DateTimeOffset.TryParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
-            ? time : null;
 }

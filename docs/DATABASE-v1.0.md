@@ -11,6 +11,7 @@ Each line identifies a table and its main fields beyond Id; FK names refer to th
 ### Identity and lifecycle
 - Account: Status, CreatedAt, DeletionRequestedAt?, DeleteAfter?, DeletedAt?.
 - User: AccountId? (null for staff), Identity fields, DisplayName, Status, Locale, Theme, OnboardingCompletedAt?. Unique normalized email; verified email required. Staff MFA mandatory, merchant optional.
+- AccountSession: UserId (FK), unique hash of a random ticket identifier, CreatedAtUtc, LastActiveAtUtc, ExpiresAtUtc, RevokedAtUtc?, and coarse Device and Browser labels. The ticket secret and full user agent are excluded. Each session belongs to one Identity user and is removed on user deletion.
 - Role, Permission, UserRole, RolePermission, UserPermission: unique association pairs; explicit permission overrides audited, default deny; no self-escalation. Separate staff from merchant authorization.
 - AccountDeletionRequest: AccountId, RequestedBy, RequestedAt, ExecuteAfter, Status, CancelledAt?, CompletedAt?. One active request per account, 14-day cancellation window.
 

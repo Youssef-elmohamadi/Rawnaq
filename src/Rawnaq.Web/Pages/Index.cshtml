@@ -2,6 +2,8 @@
 @model IndexModel
 
 <h1>@Text["Site.Title"]</h1>
+<a class="ui-button ui-button--secondary" asp-page="@(User.Identity?.IsAuthenticated == true ? "/Account/Sessions" : "/Account/Login")"
+   asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text[User.Identity?.IsAuthenticated == true ? "Session.Title" : "Login.MerchantTitle"]</a>
 <form method="post" asp-page-handler="Language" aria-label="@Text["Language.Label"]">
     <button type="submit" name="culture" value="ar" lang="ar">العربية</button>
     <button type="submit" name="culture" value="en" lang="en">English</button>

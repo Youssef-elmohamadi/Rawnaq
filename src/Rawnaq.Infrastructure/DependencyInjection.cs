@@ -49,6 +49,21 @@ public static class DependencyInjection
 
         services.TryAddScoped<IRegistration, Registration>();
         services.TryAddSingleton<IEmailService, LocalVerificationEmail>();
+        services.AddScoped<IAccountAccess, AccountAccess>();
+        services.AddScoped<IAccountSessions, AccountSessions>();
+        services.AddHttpContextAccessor();
+        services.AddAuthentication().AddCookie(AccountAccess.ChallengeScheme, options =>
+        {
+            options.Cookie.Name = "__Host-Rawnaq.Mfa";
+            options.Cookie.Path = "/";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+            options.SlidingExpiration = false;
+        });
+        services.AddOptions<CookieAuthenticationOptions>(AccountAccess.ChallengeScheme)
+            .Configure<TimeProvider>((options, time) => options.TimeProvider = time);
 
         services.AddScoped<IdentitySessionEvents>();
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
@@ -62,6 +77,7 @@ public static class DependencyInjection
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = false;
+            options.LoginPath = "/Account/Login";
             options.EventsType = typeof(IdentitySessionEvents);
         });
 

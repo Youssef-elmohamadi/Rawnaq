@@ -1,0 +1,6 @@
+@page
+@{ Layout = "_AdministrationLayout"; }
+<section class="ui-stack">
+    <h1>@Text["Login.AdminTitle"]</h1>
+    <a asp-page="/Account/Sessions" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Session.Title"]</a>
+</section>

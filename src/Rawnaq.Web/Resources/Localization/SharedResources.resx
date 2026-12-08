@@ -370,4 +370,37 @@
     <value>Test document for automated verification</value>
   </data>
   <data name="Registration.OtherLanguage" xml:space="preserve"><value>العربية</value></data>
+  <data name="Login.MerchantTitle" xml:space="preserve"><value>Merchant sign-in</value></data>
+  <data name="Login.StaffTitle" xml:space="preserve"><value>Staff sign-in</value></data>
+  <data name="Login.Submit" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Login.Remember" xml:space="preserve"><value>Remember me on this device</value></data>
+  <data name="Login.Rejected" xml:space="preserve"><value>Could not sign in with these details.</value></data>
+  <data name="Login.PasswordLength" xml:space="preserve"><value>Enter a password of up to 256 characters.</value></data>
+  <data name="Login.ChallengeTitle" xml:space="preserve"><value>Verify your sign-in</value></data>
+  <data name="Login.ChallengeDetail" xml:space="preserve"><value>Enter the six-digit code from your authenticator app.</value></data>
+  <data name="Login.Code" xml:space="preserve"><value>Authenticator code</value></data>
+  <data name="Login.CodeRequired" xml:space="preserve"><value>Enter your authenticator code.</value></data>
+  <data name="Login.CodeFormat" xml:space="preserve"><value>Enter six digits from 0 to 9.</value></data>
+  <data name="Login.Verify" xml:space="preserve"><value>Verify code</value></data>
+  <data name="Login.ChallengeRejected" xml:space="preserve"><value>Could not verify this sign-in. Check the code or sign in again.</value></data>
+  <data name="Login.AdminTitle" xml:space="preserve"><value>Administration</value></data>
+  <data name="Session.Title" xml:space="preserve"><value>Your sessions</value></data>
+  <data name="Session.Logout" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Session.Revoke" xml:space="preserve"><value>Revoke session</value></data>
+  <data name="Session.RevokeAll" xml:space="preserve"><value>Revoke all sessions</value></data>
+  <data name="Session.Current" xml:space="preserve"><value>Current session</value></data>
+  <data name="Session.Created" xml:space="preserve"><value>Created</value></data>
+  <data name="Session.Activity" xml:space="preserve"><value>Last activity</value></data>
+  <data name="Session.Expires" xml:space="preserve"><value>Maximum expiry</value></data>
+  <data name="Session.Revoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="Session.TimeZone" xml:space="preserve"><value>Times are in UTC.</value></data>
+  <data name="Session.Device.Tablet" xml:space="preserve"><value>Tablet</value></data>
+  <data name="Session.Device.Mobile" xml:space="preserve"><value>Mobile</value></data>
+  <data name="Session.Device.Desktop" xml:space="preserve"><value>Desktop</value></data>
+  <data name="Session.Device.Other" xml:space="preserve"><value>Unknown device</value></data>
+  <data name="Session.Browser.Edge" xml:space="preserve"><value>Edge</value></data>
+  <data name="Session.Browser.Firefox" xml:space="preserve"><value>Firefox</value></data>
+  <data name="Session.Browser.Chrome" xml:space="preserve"><value>Chrome</value></data>
+  <data name="Session.Browser.Safari" xml:space="preserve"><value>Safari</value></data>
+  <data name="Session.Browser.Other" xml:space="preserve"><value>Unknown browser</value></data>
 </root>

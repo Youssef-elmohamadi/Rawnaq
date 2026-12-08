@@ -50,6 +50,7 @@ public sealed class IdentityFoundationTests
         Assert.Empty(await admin.Database.GetAppliedMigrationsAsync(cancellation));
         await migrator.MigrateAsync(initial, cancellation);
         Assert.Single(await admin.Database.GetAppliedMigrationsAsync(cancellation));
+        await migrator.MigrateAsync(cancellationToken: cancellation);
 
         var clock = new TestClock();
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>

@@ -370,4 +370,37 @@
     <value>مستند اختباري للتحقق الآلي</value>
   </data>
   <data name="Registration.OtherLanguage" xml:space="preserve"><value>English</value></data>
+  <data name="Login.MerchantTitle" xml:space="preserve"><value>دخول التجار</value></data>
+  <data name="Login.StaffTitle" xml:space="preserve"><value>دخول الموظفين</value></data>
+  <data name="Login.Submit" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="Login.Remember" xml:space="preserve"><value>تذكّرني على هذا الجهاز</value></data>
+  <data name="Login.Rejected" xml:space="preserve"><value>تعذّر تسجيل الدخول بهذه البيانات.</value></data>
+  <data name="Login.PasswordLength" xml:space="preserve"><value>أدخل كلمة مرور لا تتجاوز 256 حرفًا.</value></data>
+  <data name="Login.ChallengeTitle" xml:space="preserve"><value>تحقّق من تسجيل الدخول</value></data>
+  <data name="Login.ChallengeDetail" xml:space="preserve"><value>أدخل الرمز المكوّن من ستة أرقام من تطبيق المصادقة.</value></data>
+  <data name="Login.Code" xml:space="preserve"><value>رمز المصادقة</value></data>
+  <data name="Login.CodeRequired" xml:space="preserve"><value>أدخل رمز المصادقة.</value></data>
+  <data name="Login.CodeFormat" xml:space="preserve"><value>أدخل ستة أرقام من 0 إلى 9.</value></data>
+  <data name="Login.Verify" xml:space="preserve"><value>تحقّق من الرمز</value></data>
+  <data name="Login.ChallengeRejected" xml:space="preserve"><value>تعذّر التحقق من تسجيل الدخول. راجع الرمز أو سجّل الدخول مجددًا.</value></data>
+  <data name="Login.AdminTitle" xml:space="preserve"><value>لوحة الإدارة</value></data>
+  <data name="Session.Title" xml:space="preserve"><value>جلساتك</value></data>
+  <data name="Session.Logout" xml:space="preserve"><value>تسجيل الخروج</value></data>
+  <data name="Session.Revoke" xml:space="preserve"><value>إبطال الجلسة</value></data>
+  <data name="Session.RevokeAll" xml:space="preserve"><value>إبطال جميع الجلسات</value></data>
+  <data name="Session.Current" xml:space="preserve"><value>الجلسة الحالية</value></data>
+  <data name="Session.Created" xml:space="preserve"><value>وقت الإنشاء</value></data>
+  <data name="Session.Activity" xml:space="preserve"><value>آخر نشاط</value></data>
+  <data name="Session.Expires" xml:space="preserve"><value>أقصى وقت للانتهاء</value></data>
+  <data name="Session.Revoked" xml:space="preserve"><value>وقت الإبطال</value></data>
+  <data name="Session.TimeZone" xml:space="preserve"><value>الأوقات بالتوقيت العالمي المنسق (UTC).</value></data>
+  <data name="Session.Device.Tablet" xml:space="preserve"><value>جهاز لوحي</value></data>
+  <data name="Session.Device.Mobile" xml:space="preserve"><value>هاتف</value></data>
+  <data name="Session.Device.Desktop" xml:space="preserve"><value>كمبيوتر</value></data>
+  <data name="Session.Device.Other" xml:space="preserve"><value>جهاز غير معروف</value></data>
+  <data name="Session.Browser.Edge" xml:space="preserve"><value>إيدج</value></data>
+  <data name="Session.Browser.Firefox" xml:space="preserve"><value>فايرفوكس</value></data>
+  <data name="Session.Browser.Chrome" xml:space="preserve"><value>كروم</value></data>
+  <data name="Session.Browser.Safari" xml:space="preserve"><value>سفاري</value></data>
+  <data name="Session.Browser.Other" xml:space="preserve"><value>متصفح غير معروف</value></data>
 </root>

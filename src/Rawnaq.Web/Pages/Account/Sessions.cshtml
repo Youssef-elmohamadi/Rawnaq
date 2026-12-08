@@ -1,0 +1,41 @@
+@page
+@model Account.SessionsModel
+<section class="ui-stack">
+    <h1>@Text["Session.Title"]</h1>
+    <a asp-page="./Sessions" asp-route-culture="@Model.OtherLocale" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>
+    <p>@Text["Session.TimeZone"]</p>
+    <div class="ui-row">
+        <form method="post" asp-page-handler="RevokeAll" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Session.RevokeAll"], ButtonVariant.Secondary, Submit: true)' />
+            <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+        </form>
+        <form method="post" asp-page="/Account/Logout" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+            <partial name="Components/_Button" model='new ButtonSpec(Text["Session.Logout"], Submit: true)' />
+            <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+        </form>
+    </div>
+    @foreach (var session in Model.Sessions)
+    {
+        <article class="ui-card ui-stack">
+            <h2>@Text[$"Session.Device.{session.Device}"] · @Text[$"Session.Browser.{session.Browser}"]</h2>
+            @if (session.IsCurrent) { <p>@Text["Session.Current"]</p> }
+            <dl class="ui-stack">
+                <div><dt>@Text["Session.Created"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(session.CreatedAtUtc)">@session.CreatedAtUtc.ToString("g")</time></dd></div>
+                <div><dt>@Text["Session.Activity"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(session.LastActiveAtUtc)">@session.LastActiveAtUtc.ToString("g")</time></dd></div>
+                <div><dt>@Text["Session.Expires"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(session.ExpiresAtUtc)">@session.ExpiresAtUtc.ToString("g")</time></dd></div>
+                @if (session.RevokedAtUtc is { } revoked)
+                {
+                    <div><dt>@Text["Session.Revoked"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(revoked)">@revoked.ToString("g")</time></dd></div>
+                }
+            </dl>
+            @if (session.RevokedAtUtc is null && session.ExpiresAtUtc > Model.Now)
+            {
+                <form method="post" asp-page-handler="Revoke" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+                    <input type="hidden" name="id" value="@session.Id" />
+                    <partial name="Components/_Button" model='new ButtonSpec(Text["Session.Revoke"], ButtonVariant.Secondary, Submit: true)' />
+                    <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+                </form>
+            }
+        </article>
+    }
+</section>

@@ -35,14 +35,17 @@ public sealed class RegistrationDatabaseTests
         await using var admin = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
             .UseMySQL(migration.ConnectionString).Options);
         var initial = admin.Database.GetMigrations().Single(name => name.EndsWith("_InitialIdentity", StringComparison.Ordinal));
+        var registrationMigration = admin.Database.GetMigrations()
+            .Single(name => name.EndsWith("_RegistrationAndEmailVerification", StringComparison.Ordinal));
         var migrator = admin.GetService<IMigrator>();
-        await migrator.MigrateAsync(cancellationToken: cancellation);
+        await migrator.MigrateAsync(registrationMigration, cancellation);
         Assert.Equal(2, (await admin.Database.GetAppliedMigrationsAsync(cancellation)).Count());
         await migrator.MigrateAsync(initial, cancellation);
         Assert.Single(await admin.Database.GetAppliedMigrationsAsync(cancellation));
-        await migrator.MigrateAsync(cancellationToken: cancellation);
+        await migrator.MigrateAsync(registrationMigration, cancellation);
         Assert.Equal(2, (await admin.Database.GetAppliedMigrationsAsync(cancellation)).Count());
 
+        await migrator.MigrateAsync(cancellationToken: cancellation);
         var clock = new RegistrationClock();
         var mailbox = new Mailbox();
         var fail = new FailingConsent();

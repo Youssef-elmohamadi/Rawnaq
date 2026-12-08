@@ -14,7 +14,12 @@ builder.Logging.AddJsonConsole();
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.AddScoped<UiText>();
 builder.Services.AddScoped<RegistrationSite>();
-builder.Services.AddRazorPages()
+builder.Services.AddRazorPages(options =>
+    {
+        options.Conventions.AuthorizeFolder("/Admin", IdentityAccess.StaffMfaPolicy);
+        options.Conventions.AllowAnonymousToPage("/Admin/Login");
+        options.Conventions.AllowAnonymousToPage("/Admin/Challenge");
+    })
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResources)));
 
@@ -40,6 +45,8 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy(IdentityAccess.AccountAttemptPolicy, AccountAttempts);
+    options.AddPolicy(IdentityAccess.LoginAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
+        ? AccountAttempts(context) : RateLimitPartition.GetNoLimiter("login-view"));
     options.AddPolicy(IdentityAccess.RegistrationAttemptPolicy, context => HttpMethods.IsPost(context.Request.Method)
         ? AccountAttempts(context)
         : RateLimitPartition.GetNoLimiter("registration-view"));

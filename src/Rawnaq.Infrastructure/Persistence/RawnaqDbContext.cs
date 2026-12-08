@@ -13,6 +13,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     public DbSet<Account> Accounts => Set<Account>();
     internal DbSet<RegistrationConsent> RegistrationConsents => Set<RegistrationConsent>();
     internal DbSet<VerificationOutbox> VerificationOutbox => Set<VerificationOutbox>();
+    internal DbSet<AccountSession> AccountSessions => Set<AccountSession>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -57,6 +58,22 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             outbox.Property(value => value.RequestedAtUtc).HasColumnType("datetime(6)");
             outbox.Property(value => value.SentAtUtc).HasColumnType("datetime(6)");
             outbox.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
+        });
+
+        builder.Entity<AccountSession>(session =>
+        {
+            session.ToTable("AccountSessions");
+            session.HasKey(value => value.Id);
+            session.HasIndex(value => value.SecretHash).IsUnique();
+            session.HasIndex(value => new { value.UserId, value.CreatedAtUtc });
+            session.Property(value => value.SecretHash).IsFixedLength().HasMaxLength(64);
+            session.Property(value => value.Device).HasMaxLength(12);
+            session.Property(value => value.Browser).HasMaxLength(12);
+            session.Property(value => value.CreatedAtUtc).HasColumnType("datetime(6)");
+            session.Property(value => value.LastActiveAtUtc).HasColumnType("datetime(6)");
+            session.Property(value => value.ExpiresAtUtc).HasColumnType("datetime(6)");
+            session.Property(value => value.RevokedAtUtc).HasColumnType("datetime(6)");
+            session.HasOne<RawnaqUser>().WithMany().HasForeignKey(value => value.UserId);
         });
 
         builder.Entity<IdentityUserLogin<long>>(login =>

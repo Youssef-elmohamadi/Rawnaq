@@ -1,0 +1,33 @@
+﻿@model Rawnaq.Web.Accounts.LoginPageModel
+<div class="ui-stack">
+    <form method="post" class="ui-stack" data-single-submit>
+        <h1>@Text[Model.IsStaff ? "Login.StaffTitle" : "Login.MerchantTitle"]</h1>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <partial name="Components/_ValidationSummary" />
+        <div class="ui-field">
+            <label asp-for="Input.Email">@Text["Registration.Email"]</label>
+            <input asp-for="Input.Email" type="email" autocomplete="username" required maxlength="256"
+                   aria-describedby="login-email-error" data-required-message="@Text["Registration.EmailRequired"]"
+                   data-type-message="@Text["Registration.EmailInvalid"]" />
+            <span asp-validation-for="Input.Email" id="login-email-error"></span>
+        </div>
+        <partial name="Components/_Password" model='new FieldSpec("login-password", Text["Ui.Password"],
+            Name: "Input.Password", Required: true, MaximumLength: 256, ErrorId: "login-password-error",
+            RequiredMessage: Text["Registration.PasswordRequired"], LengthMessage: Text["Login.PasswordLength"], Autocomplete: "current-password")' />
+        <span asp-validation-for="Input.Password" id="login-password-error"></span>
+        @if (!Model.IsStaff)
+        {
+            <label class="ui-check"><input asp-for="Input.Remember" /> @Text["Login.Remember"]</label>
+        }
+        <partial name="Components/_Button" model='new ButtonSpec(Text["Login.Submit"], Submit: true)' />
+        <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+    </form>
+    <div class="ui-row">
+        @if (Model.CanRegister)
+        {
+            <a asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Registration.Title"]</a>
+        }
+        <a asp-page="@(Model.IsStaff ? "/Admin/Login" : "/Account/Login")" asp-route-culture="@Model.OtherLocale"
+           asp-route-returnUrl="@Model.ReturnUrl" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>
+    </div>
+</div>

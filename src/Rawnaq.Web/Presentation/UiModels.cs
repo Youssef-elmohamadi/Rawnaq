@@ -19,7 +19,8 @@ public sealed record BreadcrumbSpec(string Label, string? Href = null);
 public sealed record FieldSpec(string Id, string Label, string Type = "text", string? Name = null, bool Disabled = false,
     string? ErrorId = null, bool Required = false, bool ShowStrength = false,
     int? MinimumLength = null, int? MaximumLength = null,
-    string? RequiredMessage = null, string? LengthMessage = null, string? MatchId = null, string? MatchMessage = null);
+    string? RequiredMessage = null, string? LengthMessage = null, string? MatchId = null, string? MatchMessage = null,
+    string Autocomplete = "new-password");
 
 public sealed record PaginationSpec(int Current, int Total);
 
