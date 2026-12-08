@@ -14,7 +14,7 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 - Set up disposable MySQL, configuration, secret handling, CI build/test and private storage abstraction with Local Storage for development and Cloudflare R2 for production. Verify compatible durable Hangfire storage and package versions before introducing dependencies. Review migrations before execution.
 - Gate: clean build, architecture checks, reproducible local startup, no secrets committed.
 - Foundation verification: restore and build succeeded on SDK 10.0.404; architecture, bilingual HTTP and browser checks passed.
-- Pending verification: the MySQL connection test is skipped because an isolated MySQL 8.4 instance and the RAWNAQ_TEST_MYSQL environment setting are unavailable. Run the test once both are provided.
+- MySQL verification: the EF Core connection test passed against MySQL 8.4.13 LTS using the isolated rawnaq_test database and a localhost-only account with SELECT permission on that database. The full suite passed 12 tests with zero failures and zero skips. Future runs require the RAWNAQ_TEST_MYSQL environment setting for the connection test.
 
 ## Phase 2 — Identity and tenant security
 - Account registration, verification, recovery, sessions, rate limiting, optional merchant MFA and mandatory staff MFA; server-derived tenant context.
