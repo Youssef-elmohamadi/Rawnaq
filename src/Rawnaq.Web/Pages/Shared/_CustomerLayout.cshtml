@@ -1,0 +1,9 @@
+@{ Layout = "_Layout"; }
+<div class="ui-shell" data-layout="customer">
+    <aside class="ui-sidebar" aria-label="@Text["Ui.Navigation"]">
+        <partial name="_ShellNavigation" model='Text["Ui.Customer"]' />
+    </aside>
+    <div class="ui-stack">
+        @RenderBody()
+    </div>
+</div>

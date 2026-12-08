@@ -1,0 +1,7 @@
+@model ChoiceSpec
+<label class="ui-check @(Model.Kind == "switch" ? "ui-switch" : null)" for="@Model.Id">
+    <input id="@Model.Id" name="@Model.Name" value="@Model.Value" checked="@Model.Selected"
+           type="@(Model.Kind == "radio" ? "radio" : "checkbox")"
+           role="@(Model.Kind == "switch" ? "switch" : null)" />
+    @Model.Label
+</label>

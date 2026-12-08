@@ -1,0 +1,5 @@
+@model TooltipSpec
+<span class="ui-tooltip">
+    <button type="button" class="ui-button ui-button--tertiary" aria-describedby="@Model.Id">@Model.Label</button>
+    <span role="tooltip" id="@Model.Id">@Model.Detail</span>
+</span>

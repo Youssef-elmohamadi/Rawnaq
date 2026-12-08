@@ -1,0 +1,17 @@
+@model DisclosureSpec
+<details class="ui-disclosure @(Model.Links is not null ? "ui-dropdown" : null)">
+    <summary>@Model.Label</summary>
+    @if (Model.Links is not null)
+    {
+        <nav data-panel aria-label="@Model.Label" class="ui-stack">
+            @foreach (var link in Model.Links)
+            {
+                <a href="@link.Href">@link.Label</a>
+            }
+        </nav>
+    }
+    else
+    {
+        <p data-panel>@Model.Detail</p>
+    }
+</details>

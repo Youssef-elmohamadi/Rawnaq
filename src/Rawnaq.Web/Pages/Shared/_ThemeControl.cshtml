@@ -1,0 +1,11 @@
+@model string
+<form method="post" asp-page="/Preferences" class="ui-row">
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <label class="ui-field" for="theme">@Text["Ui.Theme"]</label>
+    <select class="ui-control ui-theme-control" id="theme" name="theme">
+        <option value="light" selected="@(Model == "light")">@Text["Ui.Light"]</option>
+        <option value="dark" selected="@(Model == "dark")">@Text["Ui.Dark"]</option>
+        <option value="system" selected="@(Model == "system")">@Text["Ui.System"]</option>
+    </select>
+    <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Apply"], ButtonVariant.Secondary, Submit: true)' />
+</form>

@@ -1,0 +1,5 @@
+@model StatusSpec
+<div class="ui-card ui-stack">
+    <h3 class="font-semibold">@Model.Title</h3>
+    <partial name="Components/_Feedback" model="new FeedbackSpec(Model.Description, Model.Kind)" />
+</div>

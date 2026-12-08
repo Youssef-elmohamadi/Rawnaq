@@ -108,4 +108,175 @@
   <data name="Identity.TooManyRequests" xml:space="preserve">
     <value>محاولات كثيرة. حاول مرة أخرى لاحقًا.</value>
   </data>
+  <data name="Ui.Unavailable" xml:space="preserve">
+    <value>غير متاح</value>
+  </data>
+  <data name="Ui.Skip" xml:space="preserve">
+    <value>انتقل إلى المحتوى</value>
+  </data>
+  <data name="Ui.Theme" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Ui.Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Ui.Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Ui.System" xml:space="preserve">
+    <value>النظام</value>
+  </data>
+  <data name="Ui.Apply" xml:space="preserve">
+    <value>تطبيق المظهر</value>
+  </data>
+  <data name="Ui.Tagline" xml:space="preserve">
+    <value>منتجاتك برونق جديد</value>
+  </data>
+  <data name="Ui.Navigation" xml:space="preserve">
+    <value>التنقل</value>
+  </data>
+  <data name="Ui.Components" xml:space="preserve">
+    <value>نظام التصميم</value>
+  </data>
+  <data name="Ui.Previews" xml:space="preserve">
+    <value>معاينات القوالب</value>
+  </data>
+  <data name="Ui.Public" xml:space="preserve">
+    <value>الموقع العام</value>
+  </data>
+  <data name="Ui.Authentication" xml:space="preserve">
+    <value>المصادقة</value>
+  </data>
+  <data name="Ui.Customer" xml:space="preserve">
+    <value>لوحة العميل</value>
+  </data>
+  <data name="Ui.Administration" xml:space="preserve">
+    <value>لوحة الإدارة</value>
+  </data>
+  <data name="Ui.Arabic" xml:space="preserve">
+    <value>اللغة العربية</value>
+  </data>
+  <data name="Ui.English" xml:space="preserve">
+    <value>اللغة الإنجليزية</value>
+  </data>
+  <data name="Ui.Breadcrumbs" xml:space="preserve">
+    <value>مسار التنقل</value>
+  </data>
+  <data name="Ui.Buttons" xml:space="preserve">
+    <value>الأزرار</value>
+  </data>
+  <data name="Ui.Primary" xml:space="preserve">
+    <value>أساسي</value>
+  </data>
+  <data name="Ui.Secondary" xml:space="preserve">
+    <value>ثانوي</value>
+  </data>
+  <data name="Ui.Tertiary" xml:space="preserve">
+    <value>زر نصي</value>
+  </data>
+  <data name="Ui.Destructive" xml:space="preserve">
+    <value>إجراء خطر</value>
+  </data>
+  <data name="Ui.Disabled" xml:space="preserve">
+    <value>معطّل</value>
+  </data>
+  <data name="Ui.DisabledDetail" xml:space="preserve">
+    <value>هذا الإجراء غير متاح.</value>
+  </data>
+  <data name="Ui.Loading" xml:space="preserve">
+    <value>جارٍ التحميل</value>
+  </data>
+  <data name="Ui.Fields" xml:space="preserve">
+    <value>حقول النموذج</value>
+  </data>
+  <data name="Ui.Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Ui.Password" xml:space="preserve">
+    <value>كلمة المرور</value>
+  </data>
+  <data name="Ui.PasswordVisibility" xml:space="preserve">
+    <value>إظهار أو إخفاء كلمة المرور</value>
+  </data>
+  <data name="Ui.Textarea" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Ui.Select" xml:space="preserve">
+    <value>اختر خيارًا</value>
+  </data>
+  <data name="Ui.OptionOne" xml:space="preserve">
+    <value>الخيار الأول</value>
+  </data>
+  <data name="Ui.OptionTwo" xml:space="preserve">
+    <value>الخيار الثاني</value>
+  </data>
+  <data name="Ui.Checkbox" xml:space="preserve">
+    <value>مربع اختيار</value>
+  </data>
+  <data name="Ui.Switch" xml:space="preserve">
+    <value>مفتاح تبديل</value>
+  </data>
+  <data name="Ui.Radio" xml:space="preserve">
+    <value>اختر واحدًا</value>
+  </data>
+  <data name="Ui.Feedback" xml:space="preserve">
+    <value>التنبيهات</value>
+  </data>
+  <data name="Ui.Example" xml:space="preserve">
+    <value>معاينة المكوّن</value>
+  </data>
+  <data name="Ui.Warning" xml:space="preserve">
+    <value>راجع التفاصيل قبل المتابعة.</value>
+  </data>
+  <data name="Ui.Toast" xml:space="preserve">
+    <value>عرض إشعار</value>
+  </data>
+  <data name="Ui.Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Ui.Modal" xml:space="preserve">
+    <value>فتح نافذة حوار</value>
+  </data>
+  <data name="Ui.Dropdown" xml:space="preserve">
+    <value>عرض القائمة</value>
+  </data>
+  <data name="Ui.Tooltip" xml:space="preserve">
+    <value>معلومات إضافية</value>
+  </data>
+  <data name="Ui.Accordion" xml:space="preserve">
+    <value>عرض التفاصيل</value>
+  </data>
+  <data name="Ui.Table" xml:space="preserve">
+    <value>الجدول والتنقل بين الصفحات</value>
+  </data>
+  <data name="Ui.State" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Ui.Success" xml:space="preserve">
+    <value>نجاح</value>
+  </data>
+  <data name="Ui.Error" xml:space="preserve">
+    <value>خطأ</value>
+  </data>
+  <data name="Ui.Empty" xml:space="preserve">
+    <value>فارغ</value>
+  </data>
+  <data name="Ui.EmptyDetail" xml:space="preserve">
+    <value>لا توجد عناصر لعرضها.</value>
+  </data>
+  <data name="Ui.Pagination" xml:space="preserve">
+    <value>التنقل بين الصفحات</value>
+  </data>
+  <data name="Ui.Previous" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="Ui.Next" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="Ui.Page" xml:space="preserve">
+    <value>صفحة {0}</value>
+  </data>
+  <data name="Ui.Progress" xml:space="preserve">
+    <value>معاينة التقدم</value>
+  </data>
 </root>

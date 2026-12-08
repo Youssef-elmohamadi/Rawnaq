@@ -108,4 +108,175 @@
   <data name="Identity.TooManyRequests" xml:space="preserve">
     <value>Too many attempts. Try again later.</value>
   </data>
+  <data name="Ui.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Ui.Skip" xml:space="preserve">
+    <value>Skip to content</value>
+  </data>
+  <data name="Ui.Theme" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Ui.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Ui.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Ui.System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Ui.Apply" xml:space="preserve">
+    <value>Apply appearance</value>
+  </data>
+  <data name="Ui.Tagline" xml:space="preserve">
+    <value>Give your products a fresh look</value>
+  </data>
+  <data name="Ui.Navigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="Ui.Components" xml:space="preserve">
+    <value>Design system</value>
+  </data>
+  <data name="Ui.Previews" xml:space="preserve">
+    <value>Layout previews</value>
+  </data>
+  <data name="Ui.Public" xml:space="preserve">
+    <value>Public website</value>
+  </data>
+  <data name="Ui.Authentication" xml:space="preserve">
+    <value>Authentication</value>
+  </data>
+  <data name="Ui.Customer" xml:space="preserve">
+    <value>Customer dashboard</value>
+  </data>
+  <data name="Ui.Administration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Ui.Arabic" xml:space="preserve">
+    <value>Arabic</value>
+  </data>
+  <data name="Ui.English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Ui.Breadcrumbs" xml:space="preserve">
+    <value>Breadcrumbs</value>
+  </data>
+  <data name="Ui.Buttons" xml:space="preserve">
+    <value>Buttons</value>
+  </data>
+  <data name="Ui.Primary" xml:space="preserve">
+    <value>Primary</value>
+  </data>
+  <data name="Ui.Secondary" xml:space="preserve">
+    <value>Secondary</value>
+  </data>
+  <data name="Ui.Tertiary" xml:space="preserve">
+    <value>Text button</value>
+  </data>
+  <data name="Ui.Destructive" xml:space="preserve">
+    <value>Destructive</value>
+  </data>
+  <data name="Ui.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Ui.DisabledDetail" xml:space="preserve">
+    <value>This action is unavailable.</value>
+  </data>
+  <data name="Ui.Loading" xml:space="preserve">
+    <value>Loading</value>
+  </data>
+  <data name="Ui.Fields" xml:space="preserve">
+    <value>Form fields</value>
+  </data>
+  <data name="Ui.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Ui.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Ui.PasswordVisibility" xml:space="preserve">
+    <value>Show or hide password</value>
+  </data>
+  <data name="Ui.Textarea" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Ui.Select" xml:space="preserve">
+    <value>Choose an option</value>
+  </data>
+  <data name="Ui.OptionOne" xml:space="preserve">
+    <value>Option one</value>
+  </data>
+  <data name="Ui.OptionTwo" xml:space="preserve">
+    <value>Option two</value>
+  </data>
+  <data name="Ui.Checkbox" xml:space="preserve">
+    <value>Checkbox</value>
+  </data>
+  <data name="Ui.Switch" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="Ui.Radio" xml:space="preserve">
+    <value>Choose one</value>
+  </data>
+  <data name="Ui.Feedback" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="Ui.Example" xml:space="preserve">
+    <value>Component preview</value>
+  </data>
+  <data name="Ui.Warning" xml:space="preserve">
+    <value>Review the details before continuing.</value>
+  </data>
+  <data name="Ui.Toast" xml:space="preserve">
+    <value>Show notification</value>
+  </data>
+  <data name="Ui.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Ui.Modal" xml:space="preserve">
+    <value>Open dialog</value>
+  </data>
+  <data name="Ui.Dropdown" xml:space="preserve">
+    <value>Show menu</value>
+  </data>
+  <data name="Ui.Tooltip" xml:space="preserve">
+    <value>More information</value>
+  </data>
+  <data name="Ui.Accordion" xml:space="preserve">
+    <value>Show details</value>
+  </data>
+  <data name="Ui.Table" xml:space="preserve">
+    <value>Table and pagination</value>
+  </data>
+  <data name="Ui.State" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Ui.Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="Ui.Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Ui.Empty" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="Ui.EmptyDetail" xml:space="preserve">
+    <value>No items to display.</value>
+  </data>
+  <data name="Ui.Pagination" xml:space="preserve">
+    <value>Pagination</value>
+  </data>
+  <data name="Ui.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Ui.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Ui.Page" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="Ui.Progress" xml:space="preserve">
+    <value>Sample progress</value>
+  </data>
 </root>

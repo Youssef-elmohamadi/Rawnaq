@@ -1,0 +1,82 @@
+@page
+@model IndexModel
+@{
+    Layout = Model.PreviewLayout;
+    ViewData["ShellLinks"] = new List<BreadcrumbSpec>
+    {
+        new(Text["Ui.Components"], Url.Page("/DesignSystem/Index", new { culture = CultureInfo.CurrentUICulture.Name }))
+    };
+}
+<div class="ui-stack">
+    <h1>@Text[Model.TitleKey]</h1>
+    <nav class="ui-row" aria-label="@Text["Ui.Previews"]">
+        <a asp-route-shell="public" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Ui.Public"]</a>
+        <a asp-route-shell="auth" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Ui.Authentication"]</a>
+        <a asp-route-shell="customer" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Ui.Customer"]</a>
+        <a asp-route-shell="admin" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Ui.Administration"]</a>
+    </nav>
+    <nav class="ui-row" aria-label="@Text["Language.Label"]">
+        <a asp-route-culture="ar" lang="ar">@Text["Ui.Arabic"]</a>
+        <a asp-route-culture="en" lang="en">@Text["Ui.English"]</a>
+    </nav>
+
+    @if (Model.TitleKey == "Ui.Components")
+    {
+        <partial name="Components/_Breadcrumbs" model='new List<BreadcrumbSpec> { new(Text["Site.Title"], Url.Page("/Index")), new(Text["Ui.Components"]) }' />
+        <section class="ui-card ui-stack">
+            <h2>@Text["Ui.Buttons"]</h2>
+            <div class="ui-row">
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Primary"])' />
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Secondary"], ButtonVariant.Secondary)' />
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Tertiary"], ButtonVariant.Tertiary)' />
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Destructive"], ButtonVariant.Destructive)' />
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Disabled"], Disabled: true)' />
+                <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Loading"], Busy: true)' />
+            </div>
+        </section>
+        <section class="ui-card ui-stack" id="ui-fields">
+            <h2>@Text["Ui.Fields"]</h2>
+            <form method="post" class="ui-stack" data-single-submit novalidate>
+                <partial name="Components/_ValidationSummary" />
+                <partial name="Components/_NameField" model="Model" />
+                <div><partial name="Components/_Button" model='new ButtonSpec(Text["Validation.Submit"], Submit: true)' /></div>
+            </form>
+            @if (Model.Validated)
+            {
+                <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Validation.Success"], FeedbackKind.Success)' />
+            }
+            <partial name="Components/_Inputs" />
+        </section>
+        <section class="ui-card ui-stack" id="ui-feedback">
+            <h2>@Text["Ui.Feedback"]</h2>
+            <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Ui.Example"], FeedbackKind.Info)' />
+            <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Ui.Warning"], FeedbackKind.Warning)' />
+            <partial name="Components/_Toast" model='new FeedbackSpec(Text["Validation.Success"], FeedbackKind.Success)' />
+            <partial name="Components/_OverlayExamples" />
+        </section>
+        <section class="ui-card ui-stack">
+            <h2>@Text["Ui.Table"]</h2>
+            <partial name="Components/_Table" model='new TableSpec(Text["Ui.Table"], Text["Validation.Field"], Text["Ui.State"],
+                new[] { (Text["Ui.OptionOne"], Text["Ui.Success"]), (Text["Ui.OptionTwo"], Text["Ui.Loading"]) })' />
+            <partial name="Components/_Pagination" model="new PaginationSpec(Model.PageNumber, 3)" />
+        </section>
+        <section class="ui-card ui-stack">
+            <h2>@Text["Ui.State"]</h2>
+            <div class="ui-grid">
+                <partial name="Components/_State" model='new StatusSpec(Text["Ui.Empty"], Text["Ui.EmptyDetail"])' />
+                <partial name="Components/_State" model='new StatusSpec(Text["Ui.Error"], Text["Error.Message"], FeedbackKind.Error)' />
+                <partial name="Components/_State" model='new StatusSpec(Text["Ui.Success"], Text["Validation.Success"], FeedbackKind.Success)' />
+                <partial name="Components/_State" model='new StatusSpec(Text["Ui.Disabled"], Text["Ui.DisabledDetail"])' />
+            </div>
+            <partial name="Components/_Skeleton" model='Text["Ui.Loading"]' />
+            <partial name="Components/_Progress" model='new ProgressSpec(Text["Ui.Progress"], 60)' />
+            <partial name="Components/_Progress" model='new ProgressSpec(Text["Ui.Loading"])' />
+        </section>
+    }
+    else
+    {
+        <div class="ui-card">
+            <a asp-route-shell="" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Ui.Components"]</a>
+        </div>
+    }
+</div>

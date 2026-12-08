@@ -1,0 +1,8 @@
+<div class="ui-row">
+    <partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Modal"], DialogId: "ui-example-dialog")' />
+    <partial name="Components/_Dialog" model='new DialogSpec("ui-example-dialog", Text["Ui.Modal"], Text["Ui.Example"])' />
+    <partial name="Components/_Disclosure" model='new DisclosureSpec(Text["Ui.Dropdown"], Links:
+        new List<BreadcrumbSpec> { new(Text["Ui.Fields"], "#ui-fields"), new(Text["Ui.Feedback"], "#ui-feedback") })' />
+    <partial name="Components/_Tooltip" model='new TooltipSpec("ui-example-tooltip", Text["Ui.Tooltip"], Text["Ui.Example"])' />
+</div>
+<partial name="Components/_Disclosure" model='new DisclosureSpec(Text["Ui.Accordion"], Text["Ui.Example"])' />

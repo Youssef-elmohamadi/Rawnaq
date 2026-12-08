@@ -28,6 +28,9 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 - Restore and build succeeded. All 15 tests passed, including the real MySQL checks for constraints, tenant isolation, revocation, suspension, session expiration and the staff MFA gate. Registration, login and MFA enrollment flows remain future work.
 
 ## Phase 3 — Shared UI and public shell
+- Phase 3.1 (Shared UI & Design Foundation) precedes Phase 2.2 registration interfaces. The shared tokens, component patterns and layout previews are the prerequisite for those interfaces. Registration, login and the full marketing site remain separate work.
+- Phase 3.1 verification: the locked npm asset build and .NET build also passed in a fresh Git snapshot overlaid with the phase files. The full suite passed 17 tests with zero failures and zero skips, including the existing isolated MySQL checks. Playwright captured 12 showcase screenshots across both languages, both explicit themes and three viewport sizes.
+- Phase 3.1 is owner-approved on the current test evidence. The owner's personal visual review and manual screen-reader verification are deferred and remain outstanding.
 - Set up Node.js and Tailwind CSS for frontend asset builds.
 - Implement central design tokens, shared components, responsive navigation, Arabic RTL/Cairo and English LTR/Inter, light/dark/system, accessible focus and reduced motion.
 - Public home, pricing, FAQ, contact, legal placeholders; merchant dashboard shell and optional onboarding. Do not publish unapproved legal terms or prices.

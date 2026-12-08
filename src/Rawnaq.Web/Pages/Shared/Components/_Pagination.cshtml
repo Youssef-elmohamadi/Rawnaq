@@ -1,0 +1,18 @@
+@model PaginationSpec
+<nav aria-label="@Text["Ui.Pagination"]" class="ui-row">
+    @if (Model.Current > 1)
+    {
+        <a class="ui-button ui-button--secondary" asp-route-number="@(Model.Current - 1)" asp-route-culture="@CultureInfo.CurrentUICulture.Name" rel="prev">
+            <partial name="Components/_Icon" model='new IconSpec("chevron-left", true)' />
+            @Text["Ui.Previous"]
+        </a>
+    }
+    <span aria-current="page">@Text["Ui.Page", Model.Current]</span>
+    @if (Model.Current < Model.Total)
+    {
+        <a class="ui-button ui-button--secondary" asp-route-number="@(Model.Current + 1)" asp-route-culture="@CultureInfo.CurrentUICulture.Name" rel="next">
+            @Text["Ui.Next"]
+            <partial name="Components/_Icon" model='new IconSpec("chevron-right", true)' />
+        </a>
+    }
+</nav>

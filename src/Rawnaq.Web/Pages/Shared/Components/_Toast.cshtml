@@ -1,0 +1,11 @@
+@model FeedbackSpec
+<div x-data="toastSample" class="ui-stack">
+    <button class="ui-button ui-button--secondary justify-self-start" type="button" x-on:click="show">@Text["Ui.Toast"]</button>
+    <div role="status" aria-live="polite">
+        <div x-cloak :hidden="hidden" class="ui-feedback ui-feedback--success">
+            <partial name="Components/_Icon" model='new IconSpec("check")' />
+            <p>@Model.Message</p>
+            <button class="ui-button ui-button--tertiary" type="button" x-on:click="dismiss">@Text["Ui.Close"]</button>
+        </div>
+    </div>
+</div>

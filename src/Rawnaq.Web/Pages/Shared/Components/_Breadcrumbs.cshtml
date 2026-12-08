@@ -1,0 +1,19 @@
+@model IReadOnlyList<BreadcrumbSpec>
+<nav aria-label="@Text["Ui.Breadcrumbs"]">
+    <ol class="ui-crumbs">
+        @foreach (var crumb in Model)
+        {
+            <li class="ui-row">
+            @if (crumb.Href is not null)
+            {
+                <a href="@crumb.Href">@crumb.Label</a>
+                <partial name="Components/_Icon" model='new IconSpec("chevron-right", true)' />
+            }
+            else
+            {
+                <span aria-current="page">@crumb.Label</span>
+            }
+            </li>
+        }
+    </ol>
+</nav>

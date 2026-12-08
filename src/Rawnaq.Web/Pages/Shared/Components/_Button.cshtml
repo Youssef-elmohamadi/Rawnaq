@@ -1,0 +1,11 @@
+@model ButtonSpec
+<button type="@(Model.Submit ? "submit" : "button")"
+        class="ui-button ui-button--@Model.Variant.ToString().ToLowerInvariant()"
+        disabled="@(Model.Disabled || Model.Busy)" aria-busy="@(Model.Busy ? "true" : null)"
+        data-open-dialog="@Model.DialogId">
+    @if (Model.Busy)
+    {
+        <span class="ui-spinner"><partial name="Components/_Icon" model='new IconSpec("loader-circle")' /></span>
+    }
+    @Model.Text
+</button>

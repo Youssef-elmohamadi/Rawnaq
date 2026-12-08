@@ -1,0 +1,15 @@
+<div class="ui-grid">
+    <partial name="Components/_Field" model='new FieldSpec("ui-search", Text["Ui.Search"], "search")' />
+    <partial name="Components/_Password" model='new FieldSpec("ui-password", Text["Ui.Password"])' />
+    <partial name="Components/_Field" model='new FieldSpec("ui-notes", Text["Ui.Textarea"], "textarea")' />
+    <partial name="Components/_Select" model='new SelectSpec("ui-select", Text["Ui.Select"],
+        new[] { ("one", Text["Ui.OptionOne"]), ("two", Text["Ui.OptionTwo"]) })' />
+    <partial name="Components/_Choice" model='new ChoiceSpec("ui-check", Text["Ui.Checkbox"], "checkbox")' />
+    <partial name="Components/_Choice" model='new ChoiceSpec("ui-switch", Text["Ui.Switch"], "switch")' />
+    <fieldset class="ui-row">
+        <legend>@Text["Ui.Radio"]</legend>
+        <partial name="Components/_Choice" model='new ChoiceSpec("ui-radio-one", Text["Ui.OptionOne"], "radio", "preview-radio", "one", true)' />
+        <partial name="Components/_Choice" model='new ChoiceSpec("ui-radio-two", Text["Ui.OptionTwo"], "radio", "preview-radio", "two")' />
+    </fieldset>
+    <partial name="Components/_Field" model='new FieldSpec("ui-disabled", Text["Ui.Disabled"], Disabled: true)' />
+</div>

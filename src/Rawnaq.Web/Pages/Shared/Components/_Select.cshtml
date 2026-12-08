@@ -1,0 +1,10 @@
+@model SelectSpec
+<div class="ui-field">
+    <label for="@Model.Id">@Model.Label</label>
+    <select id="@Model.Id" name="@Model.Name">
+        @foreach (var option in Model.Options)
+        {
+            <option value="@option.Value" selected="@(option.Value == Model.Selected)">@option.Label</option>
+        }
+    </select>
+</div>

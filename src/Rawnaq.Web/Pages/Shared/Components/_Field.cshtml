@@ -1,0 +1,19 @@
+@model FieldSpec
+<div class="ui-field">
+    <label for="@Model.Id">@Model.Label</label>
+    @if (Model.Type == "textarea")
+    {
+        <textarea id="@Model.Id" name="@Model.Name" rows="3" disabled="@Model.Disabled"></textarea>
+    }
+    else if (Model.Type == "search")
+    {
+        <div class="ui-search">
+            <partial name="Components/_Icon" model='new IconSpec("search")' />
+            <input id="@Model.Id" name="@Model.Name" type="search" disabled="@Model.Disabled" />
+        </div>
+    }
+    else
+    {
+        <input id="@Model.Id" name="@Model.Name" type="text" disabled="@Model.Disabled" />
+    }
+</div>

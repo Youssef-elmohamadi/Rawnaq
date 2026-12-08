@@ -1,0 +1,13 @@
+@model FeedbackSpec
+@{
+    var icon = Model.Kind switch {
+        FeedbackKind.Error or FeedbackKind.Warning => "circle-alert",
+        FeedbackKind.Success => "check",
+        _ => "info"
+    };
+}
+<div class="ui-feedback ui-feedback--@Model.Kind.ToString().ToLowerInvariant()"
+     role="@(Model.Kind == FeedbackKind.Error ? "alert" : "status")">
+    <partial name="Components/_Icon" model="new IconSpec(icon)" />
+    <p>@Model.Message</p>
+</div>

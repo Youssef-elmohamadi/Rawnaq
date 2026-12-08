@@ -1,0 +1,8 @@
+@model DialogSpec
+<dialog id="@Model.Id" class="ui-dialog" aria-labelledby="@(Model.Id + "-title")">
+    <form method="dialog" class="ui-stack">
+        <h2 id="@(Model.Id + "-title")">@Model.Title</h2>
+        <p>@Model.Message</p>
+        <button class="ui-button ui-button--secondary" autofocus>@Text["Ui.Close"]</button>
+    </form>
+</dialog>

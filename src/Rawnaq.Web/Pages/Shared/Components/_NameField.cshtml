@@ -1,0 +1,6 @@
+@model Rawnaq.Web.Pages.DesignSystem.IndexModel
+<div class="ui-field">
+    <label asp-for="DisplayName">@Text["Validation.Field"]</label>
+    <input asp-for="DisplayName" aria-describedby="design-name-error" />
+    <span asp-validation-for="DisplayName" id="design-name-error" aria-live="polite"></span>
+</div>

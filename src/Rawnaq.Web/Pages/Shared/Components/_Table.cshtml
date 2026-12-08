@@ -1,0 +1,13 @@
+@model TableSpec
+<div class="ui-scroll" tabindex="0" role="region" aria-label="@Model.Label">
+    <table class="ui-table">
+        <caption class="sr-only">@Model.Label</caption>
+        <thead><tr><th scope="col">@Model.NameHeader</th><th scope="col">@Model.StateHeader</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr><th scope="row">@row.Name</th><td><span class="ui-badge">@row.State</span></td></tr>
+        }
+        </tbody>
+    </table>
+</div>

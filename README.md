@@ -6,11 +6,15 @@ Rawnaq is a bilingual catalog-processing platform. Phase 1 provides the Razor Pa
 
 ## Run locally
 
-Use the .NET 10 SDK specified in [global.json](global.json). The web foundation starts without MySQL, Docker, Node.js or Tailwind CSS.
+Use the .NET 10 SDK specified in [global.json](global.json). Build the shared frontend assets before launching the web app. The running web app serves the built assets locally and starts without MySQL, Docker or a Node.js process.
 
 If the verified SDK was extracted into .local-tools/dotnet in this workspace, use its dotnet executable or put that directory first on PATH for the current shell.
 
 ~~~powershell
+Push-Location src/Rawnaq.Web
+npm ci
+npm run build
+Pop-Location
 dotnet restore Rawnaq.slnx
 dotnet run --project src/Rawnaq.Web --no-launch-profile -- --urls http://127.0.0.1:5080
 ~~~
@@ -36,6 +40,17 @@ Install Playwright Chromium with the generated script after the first build and 
 An installed Microsoft Edge or Google Chrome can also run the browser suite. Set RAWNAQ_TEST_BROWSER to msedge or chrome in the test environment.
 
 Supply RAWNAQ_TEST_MYSQL through the test environment to run the connection integration check against disposable MySQL. The suite reports unavailable external prerequisites as skipped tests.
+
+## Shared UI
+
+The asset build uses Node.js 24.23.0 and npm 11.21.3. Run `npm run watch` from `src/Rawnaq.Web` during CSS work. The build emits assets in `wwwroot/generated`. Include them when publishing and rebuild them from the lockfile in a fresh checkout. Original brand files stay in Brand; the web project contains byte-for-byte copies of the approved logos and favicons it uses.
+
+In Development or Testing, open `/DesignSystem` for the component showcase. The same page previews the public, authentication, customer and administration layouts using the shell links. The preview is unavailable in Production. Set RAWNAQ_UI_SCREENSHOTS to an output directory to capture the Playwright viewport/language/theme matrix.
+
+- Set `Layout` to `_PublicLayout`, `_AuthenticationLayout`, `_CustomerLayout` or `_AdministrationLayout`. The root layout renders locale, direction, brand and theme preferences. Shell navigation can be passed as a list of BreadcrumbSpec in `ViewData["ShellLinks"]`.
+- Import user-facing strings through the shared Razor `Text` localizer and add keys in both SharedResources files. For example, render a secondary button with `<partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Apply"], ButtonVariant.Secondary)' />`.
+- Choose component models in `src/Rawnaq.Web/Presentation/UiModels.cs` for fields, choices, tables, feedback, dialogs and progress. Use semantic HTML and the shared classes for cards, badges and any Razor-bound fields. Pair `_ValidationSummary` with `asp-validation-for` and a matching `aria-describedby`. A form marked `data-single-submit` blocks duplicate client submissions while retaining server-side validation and anti-forgery protection.
+- Supply a real progress value when it is known and omit it for an indeterminate state. Shared colors, type, spacing and motion live in `Frontend/site.css`. Add icons to the build allowlist and use the shared icon partial to preserve contrast and RTL behavior.
 
 ## Identity foundation
 

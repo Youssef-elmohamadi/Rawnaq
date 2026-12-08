@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Rawnaq.EndToEndTests;
+
+public sealed class DesignSystemBrowserTests
+{
+    [Fact]
+    public async Task ComponentsAndLayoutsWorkInBothDirectionsAndAllThemes()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
+        Assert.SkipUnless(!string.IsNullOrWhiteSpace(channel) || File.Exists(playwright.Chromium.ExecutablePath),
+            "Playwright Chromium must be installed for browser validation.");
+
+        using var app = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(host => host.UseEnvironment("Testing"));
+        app.UseKestrel(0);
+        using var client = app.CreateClient();
+        var baseUrl = client.BaseAddress!;
+        await using var browser = await playwright.Chromium.LaunchAsync(new()
+        {
+            Channel = string.IsNullOrWhiteSpace(channel) ? "chromium" : channel
+        });
+        await using var context = await browser.NewContextAsync(new() { BaseURL = baseUrl.ToString() });
+        var page = await context.NewPageAsync();
+        var external = new List<string>();
+        var errors = new List<string>();
+        page.Request += (_, request) =>
+        {
+            if (new Uri(request.Url).Authority != baseUrl.Authority)
+                external.Add(request.Url);
+        };
+        page.PageError += (_, error) => errors.Add(error);
+
+        foreach (var (shell, layout) in new[] { ("public", "public"), ("auth", "authentication"),
+            ("customer", "customer"), ("admin", "administration") })
+        {
+            await page.GotoAsync($"/DesignSystem?shell={shell}");
+            await Expect(page.Locator($"[data-layout='{layout}']")).ToBeVisibleAsync();
+        }
+
+        var screenshotDirectory = Environment.GetEnvironmentVariable("RAWNAQ_UI_SCREENSHOTS");
+        if (!string.IsNullOrWhiteSpace(screenshotDirectory))
+            Directory.CreateDirectory(screenshotDirectory);
+
+        foreach (var (device, width, height) in new[] { ("desktop", 1440, 1000),
+            ("tablet", 768, 1024), ("mobile", 390, 844) })
+        {
+            await page.SetViewportSizeAsync(width, height);
+            foreach (var (language, direction, apply) in new[] { ("en", "ltr", "Apply appearance"),
+                ("ar", "rtl", "تطبيق المظهر") })
+            {
+                await page.GotoAsync($"/DesignSystem?culture={language}");
+                foreach (var theme in new[] { "light", "dark" })
+                {
+                    await SetTheme(theme, apply);
+                    await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", language);
+                    await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", direction);
+                    await Expect(page.Locator(theme == "dark" ? ".ui-brand-dark" : ".ui-brand-light")).ToBeVisibleAsync();
+                    await Expect(page.Locator("html")).ToHaveCSSAsync("background-color",
+                        theme == "dark" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)");
+                    Assert.True(await page.EvaluateAsync<bool>(
+                        "document.documentElement.scrollWidth <= window.innerWidth"));
+                    Assert.DoesNotContain("Ui.", await page.Locator("main").InnerTextAsync());
+                    if (!string.IsNullOrWhiteSpace(screenshotDirectory))
+                    {
+                        await page.EvaluateAsync("document.fonts.ready.then(() => true)");
+                        await page.ScreenshotAsync(new()
+                        {
+                            Path = Path.Combine(screenshotDirectory, $"{device}-{language}-{theme}.png"),
+                            FullPage = true,
+                            Animations = ScreenshotAnimations.Disabled
+                        });
+                    }
+                }
+            }
+        }
+
+        await page.GotoAsync("/DesignSystem?culture=en");
+        await SetTheme("system", "Apply appearance");
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark, ReducedMotion = ReducedMotion.Reduce });
+        await Expect(page.Locator("html")).ToHaveCSSAsync("background-color", "rgb(15, 23, 42)");
+        await Expect(page.Locator(".ui-skeleton").First).ToHaveCSSAsync("animation-name", "none");
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await Expect(page.Locator("html")).ToHaveCSSAsync("background-color", "rgb(248, 250, 252)");
+        await page.ReloadAsync();
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", "system");
+
+        var dialogButton = page.GetByRole(AriaRole.Button, new() { Name = "Open dialog" });
+        await dialogButton.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeHiddenAsync();
+        await Expect(dialogButton).ToBeFocusedAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Show or hide password" }).ClickAsync();
+        await Expect(page.GetByLabel("Password", new() { Exact = true })).ToHaveAttributeAsync("type", "text");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Show notification" }).ClickAsync();
+        await Expect(page.Locator("#ui-feedback").GetByText("Input is valid.")).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Check input" }).ClickAsync();
+        await Expect(page.Locator("#design-name-error")).ToHaveTextAsync("Enter a display name.");
+        await Expect(page.Locator(".validation-summary-errors")).ToContainTextAsync("Enter a display name.");
+
+        await page.GotoAsync("/DesignSystem?culture=ar");
+        await page.GetByRole(AriaRole.Button, new() { Name = "تحقق من الإدخال" }).ClickAsync();
+        await Expect(page.Locator("#design-name-error")).ToHaveTextAsync("أدخل اسم العرض.");
+        await Expect(page.Locator(".ui-directional").First).ToHaveCSSAsync("transform", "matrix(-1, 0, 0, 1, 0, 0)");
+        Assert.Empty(external);
+        Assert.Empty(errors);
+
+        async Task SetTheme(string theme, string label)
+        {
+            await page.Locator("#theme").SelectOptionAsync(theme);
+            await page.GetByRole(AriaRole.Button, new() { Name = label }).ClickAsync();
+            await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
+        }
+    }
+
+    [Fact]
+    public async Task ComponentPreviewIsUnavailableInProduction()
+    {
+        using var app = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(host => host.UseEnvironment("Production"));
+        using var client = app.CreateClient();
+        using var response = await client.GetAsync("/DesignSystem", TestContext.Current.CancellationToken);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+    }
+}
