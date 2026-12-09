@@ -1,4 +1,6 @@
 using System.Net;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
 using System.Xml.Linq;
@@ -153,7 +155,21 @@ if (initializeDatabase)
     return;
 }
 if (requiresHttpsCookies)
-    ValidateDataProtection(app.Services);
+{
+    try { ValidateDataProtection(app.Services); }
+    catch (UnauthorizedAccessException) when (app.Environment.IsStaging())
+    {
+        throw new InvalidOperationException("Rawnaq DP-KEYRING-ACCESS: verify that the IIS application identity can read and write the private key-ring directory.");
+    }
+    catch (CryptographicException error) when (app.Environment.IsStaging())
+    {
+        throw new InvalidOperationException($"Rawnaq DP-KEYRING-CRYPTO: the key-ring encryption round trip failed (0x{error.HResult:X8}). Verify the existing key ring matches the certificate and that IIS can write to it.");
+    }
+    if (app.Environment.IsStaging() && !string.IsNullOrWhiteSpace(app.Configuration["DataProtection:CertificatePath"]))
+        app.Logger.LogInformation("Staging Data Protection PFX loaded with {KeyStorageFlags} and encrypted key-ring probe passed. Build {Build}.",
+            StagingDataProtectionCertificate.ImportFlags,
+            typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+}
 
 if (bootstrapRequested || sealRequested)
 {
@@ -253,7 +269,11 @@ static void ConfigureDataProtection(IServiceCollection services, IConfiguration 
         (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(fullKeysPath, environment.WebRootPath)))
         throw new InvalidOperationException("DataProtection:KeysDirectory must reside outside the application content and web root.");
 
-    Directory.CreateDirectory(fullKeysPath);
+    try { Directory.CreateDirectory(fullKeysPath); }
+    catch (UnauthorizedAccessException) when (environment.IsStaging())
+    {
+        throw new InvalidOperationException("Rawnaq DP-KEYRING-ACCESS: the IIS application identity cannot create or access the configured key-ring directory.");
+    }
     dp.PersistKeysToFileSystem(new DirectoryInfo(fullKeysPath));
 
     if (!string.IsNullOrWhiteSpace(certPath))
@@ -262,8 +282,9 @@ static void ConfigureDataProtection(IServiceCollection services, IConfiguration 
         if (environment.IsStaging() && (IsInsideDirectory(fullCertPath, environment.ContentRootPath) ||
             (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(fullCertPath, environment.WebRootPath))))
             throw new InvalidOperationException("The Staging Data Protection certificate must reside outside the application content and web root.");
-        var cert = X509CertificateLoader.LoadPkcs12FromFile(fullCertPath, certPassword,
-            environment.IsStaging() ? X509KeyStorageFlags.EphemeralKeySet : X509KeyStorageFlags.DefaultKeySet);
+        var cert = environment.IsStaging()
+            ? StagingDataProtectionCertificate.Load(fullCertPath, certPassword)
+            : X509CertificateLoader.LoadPkcs12FromFile(fullCertPath, certPassword);
         if (!cert.HasPrivateKey)
             throw new InvalidOperationException("The Data Protection certificate must have a private key.");
         dp.ProtectKeysWithCertificate(cert);

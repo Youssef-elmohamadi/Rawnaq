@@ -47,7 +47,40 @@ Upload `rawnaq-staging.pfx` by SFTP or the hosting panel File Manager to `/priva
 
 The IIS application-pool identity needs directory traversal and read access to the PFX. It needs Modify access to `private\keys` so it can read and create key-ring files and persist rotation. Give the upload account only the access needed to manage those private files, and keep both directories inaccessible to other websites and HTTP clients. Use the provider's private-folder permissions or ask support to verify the application identity's access when ACLs are unavailable in the panel.
 
-Rawnaq imports the Staging certificate from the PFX with `EphemeralKeySet` and persists encrypted Data Protection keys in the designated folder. Loading a user profile or importing a certificate into the IIS certificate store is unnecessary. Restart after setting the environment variables. Check that startup succeeds and newly created key XML uses `encryptedSecret`. Keep the file and key ring across deployments. If a ring already exists, recover the matching PFX first and retain the original certificate and key ring. A new PFX cannot decrypt keys protected by the old certificate.
+Rawnaq imports the Staging certificate with `MachineKeySet | EphemeralKeySet`, the combination documented by MonsterASP.NET for shared IIS. The certificate's private key stays in memory. Data Protection persists its own keys encrypted in the designated folder. Loading a user profile or importing a certificate into the IIS certificate store is unnecessary. Restart after setting the environment variables. Check that startup succeeds and newly created key XML uses `encryptedSecret`. Keep the file and key ring across deployments. If a ring already exists, recover the matching PFX first and retain the original certificate and key ring. A new PFX cannot decrypt keys protected by the old certificate.
+
+### Diagnose PFX startup failures
+
+The startup message includes the application build and `EphemeralKeySet` after the certificate loads and the key-ring encryption probe succeeds. If a failed startup shows `DP-PFX-IMPORT`, its message includes the flags and native error code. In that case the application already read the PFX bytes. An operating-system error about a missing file at that stage can refer to Windows cryptography rather than the upload path.
+
+| Diagnostic | Check |
+|---|---|
+| `DP-PFX-PATH`, `DP-PFX-READ-DENIED`, `DP-PFX-READ` | Check the absolute PFX path, application identity read and directory traversal access, and file availability. |
+| `DP-PFX-PASSWORD-MISSING`, `DP-PFX-PASSWORD-OR-DAMAGED` | Verify the secret configured for the website and validate the original upload locally. Password errors can also indicate invalid PFX contents. |
+| `DP-PFX-IMPORT`, `DP-PFX-PRIVATE-KEY-MISSING`, `DP-PFX-KEY-TYPE`, `DP-PFX-KEY-ACCESS` | Check the actual upload and confirm it contains a usable RSA private key. If the same file works locally but native import still fails on IIS, provide the diagnostic code, native error code and build identifier to the host. |
+| `DP-KEYRING-ACCESS`, `DP-KEYRING-CRYPTO` | Check write permissions to the private key-ring directory and that the certificate matches the one protecting the existing keys. |
+
+To validate the exact PFX locally from Windows PowerShell, use the local file or a secure download of the uploaded copy. Compare SHA-256 checksums with `Get-FileHash -Algorithm SHA256` if both copies are available.
+
+```powershell
+$file = 'C:\private\rawnaq-staging.pfx'
+$password = Read-Host 'PFX password' -AsSecureString
+$flags = [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::MachineKeySet -bor
+    [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
+$cert = $null
+try {
+    $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
+        $file, $password, $flags)
+    $key = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($cert)
+    if ($null -eq $key) { throw 'The PFX has no usable RSA private key.' }
+    try { "RSA private key loaded in memory ($($key.KeySize) bits)." } finally { $key.Dispose() }
+} finally {
+    if ($cert) { $cert.Dispose() }
+    $password.Dispose()
+}
+```
+
+Keep the in-memory import mode on shared IIS. The certificate generator's AES-256 protected PFX has been exercised with that mode in the .NET 10 test environment. A move to persisted Windows key storage requires an explicitly configured and supported service account and permissions. Retain the matching certificate for the key ring if a provider asks for a new export of the PFX. [Microsoft key-storage flags](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509keystorageflags?view=net-10.0) · [MonsterASP.NET certificate guidance](https://help.monsterasp.net/websites/configuration/data-protection-keys)
 
 The public landing page contains only the product experience. The component showcase and validation examples are at `/DesignSystem` in Development. Both it and `/Development/Navigation` return 404 in Staging and Production.
 

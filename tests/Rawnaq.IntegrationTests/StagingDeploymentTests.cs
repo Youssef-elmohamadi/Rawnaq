@@ -59,6 +59,51 @@ public sealed class StagingDeploymentTests
     public void RequiresTheApprovedEngine(string version, bool expected)
         => Assert.Equal(expected, StagingDatabaseInitializer.IsSupportedServer(version));
 
+    [Theory]
+    [InlineData("missing-file", "DP-PFX-PATH")]
+    [InlineData("missing-password", "DP-PFX-PASSWORD-MISSING")]
+    [InlineData("wrong-password", "DP-PFX-PASSWORD-OR-DAMAGED")]
+    [InlineData("invalid-pfx", "DP-PFX-IMPORT")]
+    [InlineData("certificate-only", "DP-PFX-PRIVATE-KEY-MISSING")]
+    public void StagingDiagnosesPfxFailuresWithoutExposingSecrets(string scenario, string expected)
+    {
+        using var rsa = RSA.Create(2048);
+        using var cert = new CertificateRequest("CN=Rawnaq Staging Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+            .CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+        using var publicCert = X509CertificateLoader.LoadCertificate(cert.RawData);
+        var root = Directory.CreateTempSubdirectory("rawnaq-pfx-diagnostics-");
+        var password = Guid.NewGuid().ToString("N");
+        var suppliedPassword = scenario switch
+        {
+            "missing-password" => "",
+            "wrong-password" => Guid.NewGuid().ToString("N"),
+            _ => password
+        };
+
+        try
+        {
+            var path = Path.Combine(root.FullName, "staging.pfx");
+            if (scenario == "invalid-pfx")
+                File.WriteAllBytes(path, "not a PKCS#12 file"u8.ToArray());
+            else if (scenario != "missing-file")
+                File.WriteAllBytes(path, (scenario == "certificate-only" ? publicCert : cert).Export(X509ContentType.Pfx, password));
+
+            using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Staging");
+                builder.UseSetting("DataProtection:KeysDirectory", Path.Combine(root.FullName, "keys"));
+                builder.UseSetting("DataProtection:CertificatePath", path);
+                builder.UseSetting("DataProtection:CertificatePassword", suppliedPassword);
+            });
+            var error = Assert.Throws<InvalidOperationException>(() => app.CreateClient());
+            Assert.Contains(expected, error.Message);
+            Assert.DoesNotContain(password, error.ToString());
+            if (suppliedPassword.Length != 0)
+                Assert.DoesNotContain(suppliedPassword, error.ToString());
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
     [Fact]
     public async Task StagingRedirectsToHttpsPreventsIndexingAndDisablesDevelopmentPages()
     {
@@ -71,7 +116,8 @@ public sealed class StagingDeploymentTests
             using var rsa = RSA.Create(2048);
             using var cert = new CertificateRequest("CN=Rawnaq Staging Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
                 .CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
-            await File.WriteAllBytesAsync(certificate, cert.Export(X509ContentType.Pfx, password), token);
+            await File.WriteAllBytesAsync(certificate,
+                cert.ExportPkcs12(Pkcs12ExportPbeParameters.Pbes2Aes256Sha256, password), token);
             using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Staging");
