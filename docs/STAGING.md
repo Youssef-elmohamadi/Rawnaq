@@ -36,6 +36,10 @@ For the test site, set `ASPNETCORE_ENVIRONMENT=Staging`, `Registration__PublicOr
 
 Publish the version with the Staging test flag once, then restart the application after changing environment variables. To use approved documents with the existing deployment, configure the HTTPS origin, the two approved HTTPS document links and their version identifiers, then restart. [MonsterASP.NET environment variables](https://help.monsterasp.net/websites/configuration/environment-variables)
 
+If registration still returns 404, temporarily enable **Logs → ASP.NET Core debug** and restart. Compare the `Build` field in `Rawnaq registration startup` (or the earlier Data Protection startup message) with the deployed Git commit. For test registration, check `EffectiveEnvironment=Staging`, `StagingTestLegalSetting=Enabled`, `PublicOriginValid=True`, `TestDocumentsAvailable=True`, and `MailSenderAvailable=True`. The mail status checks configuration only and does not send a message. The startup record contains no setting values or credentials.
+
+Panel and IIS `web.config` environment variables both reach ASP.NET Core as process environment variables. The application can identify the winning configuration provider but cannot distinguish those two origins. Check the deployed `web.config` for duplicate `DOTNET_ENVIRONMENT`, `ASPNETCORE_ENVIRONMENT`, or `Registration__*` settings and use consistent values. Disable debug logging after collecting the startup record. [MonsterASP.NET startup logs](https://help.monsterasp.net/troubleshooting/logs/aspnet-core-debug-logging)
+
 ### Prepare the Staging PFX locally
 
 For a fresh Staging key ring, run the generator from the repository root in Windows PowerShell 5.1. Enter and confirm the passphrase at the masked prompts. The script exports a dedicated RSA-3072 certificate with an AES-256-protected PFX to a restricted folder under the current user's `%LOCALAPPDATA%`, prints the location and removes the temporary certificate and private key from the local certificate store.

@@ -4,6 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Rawnaq.Infrastructure.Persistence;
 
 namespace Rawnaq.IntegrationTests;
@@ -127,6 +128,7 @@ public sealed class StagingDeploymentTests
         var token = TestContext.Current.CancellationToken;
         try
         {
+            using var logs = new RegistrationStartupLog();
             var certificate = Path.Combine(root.FullName, "staging.pfx");
             var password = Guid.NewGuid().ToString("N");
             using var rsa = RSA.Create(2048);
@@ -136,6 +138,7 @@ public sealed class StagingDeploymentTests
                 cert.ExportPkcs12(Pkcs12ExportPbeParameters.Pbes2Aes256Sha256, password), token);
             using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
+                builder.ConfigureLogging(logging => logging.AddProvider(logs));
                 builder.UseEnvironment("Staging");
                 builder.UseSetting("DataProtection:CertificatePath", certificate);
                 builder.UseSetting("DataProtection:CertificatePassword", password);
@@ -152,6 +155,13 @@ public sealed class StagingDeploymentTests
                 builder.UseSetting("Smtp:Password", password);
             });
             using var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            var startup = Assert.IsType<string>(logs.Message);
+            Assert.Contains("EffectiveEnvironment=Staging", startup);
+            Assert.Contains($"RegistrationAvailable={useTestLegal}", startup);
+            Assert.Contains("PublicOriginValid=True", startup);
+            Assert.Contains("MailSenderAvailable=True", startup);
+            Assert.DoesNotContain(password, startup);
+            Assert.DoesNotContain("test@example.invalid", startup);
             using var redirect = await client.GetAsync("/health/live", token);
             Assert.Equal(HttpStatusCode.TemporaryRedirect, redirect.StatusCode);
             Assert.Equal("https", redirect.Headers.Location!.Scheme);
@@ -180,5 +190,21 @@ public sealed class StagingDeploymentTests
                 file => File.ReadAllText(file).Contains("encryptedSecret", StringComparison.Ordinal));
         }
         finally { root.Delete(recursive: true); }
+    }
+
+    private sealed class RegistrationStartupLog : ILoggerProvider, ILogger
+    {
+        public string? Message { get; private set; }
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            var message = formatter(state, exception);
+            if (message.StartsWith("Rawnaq registration startup.", StringComparison.Ordinal))
+                Message = message;
+        }
+        public void Dispose() { }
     }
 }

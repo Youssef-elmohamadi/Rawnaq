@@ -7,13 +7,57 @@ public sealed record LegalDocuments(string TermsUrl, string TermsVersion, string
 
 public sealed class RegistrationSite(IConfiguration configuration, IWebHostEnvironment environment, IEmailService email)
 {
+    private bool StagingTestLegalEnabled =>
+        bool.TryParse(configuration["Registration:UseStagingTestLegal"], out var enabled) && enabled;
+
     private string? TestDocumentVersion =>
         environment.IsEnvironment("Testing") ? "test" :
         environment.IsDevelopment() && configuration.GetValue<bool>("Registration:UseDevelopmentLegal") ? "dev-demo" :
-        environment.IsStaging() && configuration.GetValue<bool>("Registration:UseStagingTestLegal") &&
+        environment.IsStaging() && StagingTestLegalEnabled &&
         TrustedOrigin() is not null ? "staging-test-v1" : null;
 
     public bool TestDocumentsAvailable => TestDocumentVersion is not null;
+
+    internal void LogStartup(ILogger logger, string? build)
+    {
+        const string flag = "Registration:UseStagingTestLegal";
+        const string origin = "Registration:PublicOrigin";
+        var enabled = Documents is not null;
+        logger.Log(enabled ? LogLevel.Information : LogLevel.Warning,
+            "Rawnaq registration startup. Build={Build} EffectiveEnvironment={Environment} DotnetEnvironment={DotnetEnvironment} AspNetCoreEnvironment={AspNetCoreEnvironment} " +
+            "RegistrationAvailable={RegistrationAvailable} StagingTestLegalSetting={StagingTestLegalSetting} FlagSource={FlagSource} TestDocumentsAvailable={TestDocumentsAvailable} " +
+            "PublicOriginValid={PublicOriginValid} OriginSource={OriginSource} TermsUrlValid={TermsUrlValid} TermsVersionValid={TermsVersionValid} " +
+            "PrivacyUrlValid={PrivacyUrlValid} PrivacyVersionValid={PrivacyVersionValid} MailSenderAvailable={MailSenderAvailable} TlsSmtpPortValid={TlsSmtpPortValid} " +
+            "SmtpHostPresent={SmtpHostPresent} SmtpUsernamePresent={SmtpUsernamePresent} SmtpPasswordPresent={SmtpPasswordPresent} SmtpFromPresent={SmtpFromPresent}",
+            build, SafeEnvironment(environment.EnvironmentName), SafeEnvironment(Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")),
+            SafeEnvironment(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")), enabled,
+            configuration[flag] is null ? "Unset" : !bool.TryParse(configuration[flag], out var setting) ? "Invalid" : setting ? "Enabled" : "Disabled",
+            Source(flag), TestDocumentsAvailable, TrustedOrigin() is not null, Source(origin),
+            SafeDocument(configuration["Registration:TermsUrl"]), ValidVersion(configuration["Registration:TermsVersion"]),
+            SafeDocument(configuration["Registration:PrivacyUrl"]), ValidVersion(configuration["Registration:PrivacyVersion"]),
+            email.IsAvailable, (configuration["Smtp:Port"] is not { } port ||
+                int.TryParse(port, out var number) && number is > 0 and <= 65535 and not 465),
+            Present("Smtp:Host"), Present("Smtp:Username"), Present("Smtp:Password"), Present("Smtp:From"));
+    }
+
+    private bool Present(string key) => !string.IsNullOrWhiteSpace(configuration[key]);
+
+    private string Source(string key) =>
+        (configuration as IConfigurationRoot)?.Providers.Reverse().FirstOrDefault(provider => provider.TryGet(key, out _)) switch
+        {
+            Microsoft.Extensions.Configuration.EnvironmentVariables.EnvironmentVariablesConfigurationProvider => "Environment",
+            Microsoft.Extensions.Configuration.Json.JsonConfigurationProvider => "Json",
+            Microsoft.Extensions.Configuration.CommandLine.CommandLineConfigurationProvider => "CommandLine",
+            null => "Unset",
+            _ => "Other"
+        };
+
+    private static string SafeEnvironment(string? environmentName) => environmentName switch
+    {
+        "Development" or "Testing" or "Staging" or "Production" => environmentName,
+        null or "" => "Unset",
+        _ => "Other"
+    };
 
     public LegalDocuments? Documents
     {

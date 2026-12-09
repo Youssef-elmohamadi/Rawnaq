@@ -154,6 +154,12 @@ if (initializeDatabase)
         Environment.ExitCode = await StagingConfiguration.InitializeAsync(app, expectedDatabase);
     return;
 }
+if (requiresHttpsCookies && !bootstrapRequested && !sealRequested)
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<RegistrationSite>().LogStartup(app.Logger,
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+}
 if (requiresHttpsCookies)
 {
     try { ValidateDataProtection(app.Services); }
