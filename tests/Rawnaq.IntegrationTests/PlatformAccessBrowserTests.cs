@@ -113,6 +113,9 @@ public sealed class PlatformAccessBrowserTests
             await firstPage.GotoAsync("/Admin/Staff");
             await Expect(firstPage.Locator("#login-password")).ToBeVisibleAsync();
             await SignInAsync(firstPage, first.Email, first.Key);
+            Assert.Equal(200, (await firstPage.GotoAsync("/Admin?culture=ar"))!.Status);
+            await Expect(firstPage.Locator(".ui-workspace-shortcut")).ToHaveCountAsync(3);
+            await DesignReviewCapture.SaveAsync(firstPage, "admin-overview-ar-light-desktop");
             await SignInAsync(financePage, finance.Email, finance.Key);
             Assert.Equal(403, (await financePage.GotoAsync("/Admin/Audit"))!.Status);
             Assert.Equal(403, (await financePage.GotoAsync("/Admin/Staff"))!.Status);
@@ -134,6 +137,7 @@ public sealed class PlatformAccessBrowserTests
             Assert.Equal(500, await PostAsync(firstPage, finance.Id, "deny", PlatformAccess.Home));
             auditFailure.Enabled = false;
             Assert.Equal(200, (await financePage.GotoAsync("/Admin"))!.Status);
+            await Expect(financePage.Locator(".ui-workspace-shortcut")).ToHaveCountAsync(1);
             Assert.Equal(200, await PostAsync(firstPage, finance.Id, "deny", PlatformAccess.Home));
             await financePage.GotoAsync("/Admin");
             await Expect(financePage.Locator("#login-password")).ToBeVisibleAsync();
@@ -156,6 +160,7 @@ public sealed class PlatformAccessBrowserTests
             await Expect(survivor.GetByRole(AriaRole.Heading, new() { Name = "Deny permission" })).ToHaveCountAsync(1);
             await Expect(survivor.GetByRole(AriaRole.Heading, new() { Name = "Suspend access" })).ToHaveCountAsync(1);
             Assert.DoesNotContain(Password, await survivor.ContentAsync());
+            await DesignReviewCapture.SaveAsync(survivor, "admin-audit-en-light-desktop");
 
             var unenrolled = await CreateStaffAsync("Unenrolled staff", PlatformAccess.Finance, enroll: false);
             await using var enrollmentSession = await browser.NewContextAsync(new() { BaseURL = origin });

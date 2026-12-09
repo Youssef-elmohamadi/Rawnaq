@@ -2,17 +2,29 @@
 @model Account.ScopesModel
 @{ Layout = "_CustomerLayout"; }
 <section class="ui-stack">
-    <h1>@Text["Team.Scopes"]</h1>
-    <a asp-page="./Settings">@Text["Settings.Title"]</a>
+    <header class="ui-workspace-page-heading">
+        <div><h1>@Text["Team.Scopes"]</h1><p>@Text["Redesign.Merchant.Intro"]</p></div>
+        <a class="ui-button ui-button--secondary" asp-page="./Settings">@Text["Settings.Title"]</a>
+    </header>
     @if (Model.Scopes.Count == 0)
     {
-        <p>@Text["Team.EmptyScopes"]</p>
+        <p class="ui-card" role="status">@Text["Team.EmptyScopes"]</p>
     }
+    <div class="ui-workspace-grid">
     @foreach (var scope in Model.Scopes)
     {
-        <a class="ui-card" asp-page="./Team" asp-route-tenantId="@scope.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
-            @Text["Team.Account"] <bdi>#@scope.AccountId</bdi> · @Text[$"Team.Role.{scope.Role}"]
-        </a>
-        <a asp-page="./TenantSettings" asp-route-tenantId="@scope.AccountId">@Text["Settings.TenantTitle"] <bdi>#@scope.AccountId</bdi></a>
+        <article class="ui-card ui-stack">
+            <div class="ui-workspace-record">
+                <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("store")' /></span>
+                <h2>@Text["Team.Account"] <bdi>#@scope.AccountId</bdi></h2>
+                <span class="ui-badge">@Text[$"Team.Role.{scope.Role}"]</span>
+            </div>
+            <div class="ui-row">
+                <a class="ui-button ui-button--primary" asp-page="./Team" asp-route-tenantId="@scope.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
+                   aria-label="@Text["Team.Account"] #@scope.AccountId · @Text[$"Team.Role.{scope.Role}"]">@Text["Team.Title"]</a>
+                <a class="ui-button ui-button--secondary" asp-page="./TenantSettings" asp-route-tenantId="@scope.AccountId">@Text["Settings.TenantTitle"] <bdi>#@scope.AccountId</bdi></a>
+            </div>
+        </article>
     }
+    </div>
 </section>

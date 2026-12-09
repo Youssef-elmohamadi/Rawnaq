@@ -1,7 +1,7 @@
 @page
 @model RegisterModel
 <form method="post" class="ui-stack" data-single-submit>
-    <h1>@Text["Registration.Title"]</h1>
+    <header class="ui-auth-heading"><h1>@Text["Registration.Title"]</h1><p>@Text["Redesign.Auth.Register"]</p></header>
     <input type="hidden" name="termsVersion" value="@Model.Documents.TermsVersion" />
     <input type="hidden" name="privacyVersion" value="@Model.Documents.PrivacyVersion" />
     <partial name="Components/_ValidationSummary" />
@@ -13,7 +13,7 @@
     </div>
     <div class="ui-field">
         <label asp-for="Input.Email">@Text["Registration.Email"]</label>
-        <input asp-for="Input.Email" type="email" autocomplete="email" required maxlength="256" aria-describedby="email-error"
+        <input asp-for="Input.Email" type="email" dir="ltr" autocomplete="email" required maxlength="256" aria-describedby="email-error"
                data-required-message="@Text["Registration.EmailRequired"]" data-type-message="@Text["Registration.EmailInvalid"]" />
         <span asp-validation-for="Input.Email" id="email-error"></span>
     </div>

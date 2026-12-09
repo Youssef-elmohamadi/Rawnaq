@@ -602,4 +602,72 @@
   <data name="Ui.AuthLoginCaption" xml:space="preserve"><value>Your store and products, in one place.</value></data>
   <data name="Ui.AuthRegistrationCaption" xml:space="preserve"><value>The first step toward a clearer catalog.</value></data>
   <data name="Ui.AuthRecoveryCaption" xml:space="preserve"><value>Get back to your catalog.</value></data>
+  <data name="Landing.Eyebrow" xml:space="preserve"><value>AI-assisted product content</value></data>
+  <data name="Landing.Headline" xml:space="preserve"><value>Give your products</value></data>
+  <data name="Landing.HeadlineAccent" xml:space="preserve"><value>a new shine</value></data>
+  <data name="Landing.Intro" xml:space="preserve"><value>Enhance product images, draft descriptions, and prepare your catalog for export. Start with your original files and review the results before upload.</value></data>
+  <data name="Landing.Start" xml:space="preserve"><value>Create a merchant account</value></data>
+  <data name="Landing.FeaturesNav" xml:space="preserve"><value>Features</value></data>
+  <data name="Landing.Features" xml:space="preserve"><value>Images, descriptions, and catalogs in one workspace</value></data>
+  <data name="Landing.Feature.Images" xml:space="preserve"><value>Enhance product images</value></data>
+  <data name="Landing.Feature.Images.Body" xml:space="preserve"><value>Refine lighting and presentation, then compare the result with the original before approval.</value></data>
+  <data name="Landing.Feature.Copy" xml:space="preserve"><value>Draft product descriptions</value></data>
+  <data name="Landing.Feature.Copy.Body" xml:space="preserve"><value>Review Arabic and English titles and descriptions based on your product data.</value></data>
+  <data name="Landing.Feature.Catalog" xml:space="preserve"><value>Prepare your catalog</value></data>
+  <data name="Landing.Feature.Catalog.Body" xml:space="preserve"><value>Prepare a file of reviewed products for manual upload to your chosen platform.</value></data>
+  <data name="Landing.Workflow" xml:space="preserve"><value>How does Rawnaq work?</value></data>
+  <data name="Landing.Workflow.Body" xml:space="preserve"><value>From your original files to a reviewed catalog ready to upload.</value></data>
+  <data name="Landing.Example" xml:space="preserve"><value>Illustrative example</value></data>
+  <data name="Landing.Compare" xml:space="preserve"><value>Compare images</value></data>
+  <data name="Landing.Compare.Help" xml:space="preserve"><value>Move the divider to compare.</value></data>
+  <data name="Landing.Compare.Caption" xml:space="preserve"><value>Illustrative lighting and color edit</value></data>
+  <data name="Landing.Before" xml:space="preserve"><value>Before</value></data>
+  <data name="Landing.After" xml:space="preserve"><value>After</value></data>
+  <data name="Landing.Photo.Serum" xml:space="preserve"><value>Serum bottle</value></data>
+  <data name="Landing.Photo.Set" xml:space="preserve"><value>Skincare set</value></data>
+  <data name="Landing.Step.Upload" xml:space="preserve"><value>Upload product files</value></data>
+  <data name="Landing.Step.Upload.Body" xml:space="preserve"><value>Add an Excel or CSV file and the original product photos.</value></data>
+  <data name="Landing.Step.Map" xml:space="preserve"><value>Map your data</value></data>
+  <data name="Landing.Step.Map.Body" xml:space="preserve"><value>Match source columns to catalog fields and review missing data before processing.</value></data>
+  <data name="Landing.Step.Enhance" xml:space="preserve"><value>Enhance images and descriptions</value></data>
+  <data name="Landing.Step.Enhance.Body" xml:space="preserve"><value>Compare images with the originals and review a description draft based on the product data.</value></data>
+  <data name="Landing.Step.Review" xml:space="preserve"><value>Review and approve results</value></data>
+  <data name="Landing.Step.Review.Body" xml:space="preserve"><value>Approve the results that fit. Exports contain completed, reviewed products.</value></data>
+  <data name="Landing.Step.Export" xml:space="preserve"><value>Export your catalog</value></data>
+  <data name="Landing.Step.Export.Body" xml:space="preserve"><value>Choose a platform and download the reviewed product file for manual upload.</value></data>
+  <data name="Landing.OriginalImage" xml:space="preserve"><value>Original image</value></data>
+  <data name="Landing.ProductName" xml:space="preserve"><value>Product name</value></data>
+  <data name="Landing.ProductSku" xml:space="preserve"><value>Product SKU</value></data>
+  <data name="Landing.ImageLink" xml:space="preserve"><value>Image link</value></data>
+  <data name="Landing.Draft" xml:space="preserve"><value>Description draft</value></data>
+  <data name="Landing.ImageApproved" xml:space="preserve"><value>Image approved</value></data>
+  <data name="Landing.CopyReview" xml:space="preserve"><value>Description needs review</value></data>
+  <data name="Landing.Platforms" xml:space="preserve"><value>From catalog to storefront</value></data>
+  <data name="Landing.PlatformsNav" xml:space="preserve"><value>Platforms</value></data>
+  <data name="Landing.Platforms.Body" xml:space="preserve"><value>Target platforms for the first release. Compatibility is confirmed after verifying the official import templates.</value></data>
+  <data name="Landing.Platform.Salla" xml:space="preserve"><value>Salla</value></data>
+  <data name="Landing.Platform.Zid" xml:space="preserve"><value>Zid</value></data>
+  <data name="Landing.Platform.Shopify" xml:space="preserve"><value>Shopify</value></data>
+  <data name="Landing.Manual" xml:space="preserve"><value>Manual file upload</value></data>
+  <data name="Landing.Trial" xml:space="preserve"><value>Free trial in the first release</value></data>
+  <data name="Landing.Trial.Body" xml:space="preserve"><value>For eligible accounts, with no payment card required. The trial becomes available when catalog processing launches.</value></data>
+  <data name="Landing.Limit.Products" xml:space="preserve"><value>Products</value></data>
+  <data name="Landing.Limit.PerProduct" xml:space="preserve"><value>Original images per product</value></data>
+  <data name="Landing.Limit.Total" xml:space="preserve"><value>Original images total</value></data>
+  <data name="Landing.Faq" xml:space="preserve"><value>Common questions</value></data>
+  <data name="Landing.Faq.Files" xml:space="preserve"><value>What files can I start with?</value></data>
+  <data name="Landing.Faq.Files.Answer" xml:space="preserve"><value>Start with an Excel or CSV spreadsheet and your original product photos.</value></data>
+  <data name="Landing.Faq.AI" xml:space="preserve"><value>What does AI help improve?</value></data>
+  <data name="Landing.Faq.AI.Answer" xml:space="preserve"><value>It helps refine product photos and draft titles and descriptions for your review.</value></data>
+  <data name="Landing.Faq.Export" xml:space="preserve"><value>How does the catalog get into my store?</value></data>
+  <data name="Landing.Faq.Export.Answer" xml:space="preserve"><value>Download the reviewed product file and upload it manually to the target platform.</value></data>
+  <data name="Landing.Faq.Trial" xml:space="preserve"><value>What does the free trial include?</value></data>
+  <data name="Landing.Faq.Trial.Answer" xml:space="preserve"><value>Three products per eligible account, up to three original images per product and nine in total.</value></data>
+  <data name="Redesign.Auth.Login" xml:space="preserve"><value>Enter your details to return to your workspace.</value></data>
+  <data name="Redesign.Auth.Staff" xml:space="preserve"><value>Sign in with your staff account to access the administration workspace.</value></data>
+  <data name="Redesign.Auth.Register" xml:space="preserve"><value>Create your account to prepare products for review and export.</value></data>
+  <data name="Redesign.Auth.Recovery" xml:space="preserve"><value>Enter the email associated with your account to request a reset link.</value></data>
+  <data name="Redesign.Merchant.Intro" xml:space="preserve"><value>Choose the merchant workspace you want to work in.</value></data>
+  <data name="Redesign.Admin.Intro" xml:space="preserve"><value>Open the administration tools available to your role.</value></data>
+  <data name="Redesign.Admin.Audit" xml:space="preserve"><value>Review recorded actions, their reasons and references.</value></data>
 </root>

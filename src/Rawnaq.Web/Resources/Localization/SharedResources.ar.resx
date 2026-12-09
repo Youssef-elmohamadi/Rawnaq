@@ -602,4 +602,72 @@
   <data name="Ui.AuthLoginCaption" xml:space="preserve"><value>متجرك، ومنتجاتك، في مكان واحد.</value></data>
   <data name="Ui.AuthRegistrationCaption" xml:space="preserve"><value>الخطوة الأولى نحو كتالوج أوضح.</value></data>
   <data name="Ui.AuthRecoveryCaption" xml:space="preserve"><value>عُد إلى كتالوجك.</value></data>
+  <data name="Landing.Eyebrow" xml:space="preserve"><value>محتوى منتجات مدعوم بالذكاء الاصطناعي</value></data>
+  <data name="Landing.Headline" xml:space="preserve"><value>منتجاتك</value></data>
+  <data name="Landing.HeadlineAccent" xml:space="preserve"><value>برونق جديد</value></data>
+  <data name="Landing.Intro" xml:space="preserve"><value>حسّن صور منتجاتك، وصُغ أوصافها، وجهّز كتالوجك للتصدير. ابدأ بملفاتك الأصلية وراجع النتائج قبل الرفع.</value></data>
+  <data name="Landing.Start" xml:space="preserve"><value>إنشاء حساب تاجر</value></data>
+  <data name="Landing.FeaturesNav" xml:space="preserve"><value>المزايا</value></data>
+  <data name="Landing.Features" xml:space="preserve"><value>الصور والأوصاف والكتالوج في مساحة واحدة</value></data>
+  <data name="Landing.Feature.Images" xml:space="preserve"><value>تحسين صور المنتجات</value></data>
+  <data name="Landing.Feature.Images.Body" xml:space="preserve"><value>حسّن الإضاءة والعرض وقارن الصورة المقترحة بالأصل قبل اعتمادها.</value></data>
+  <data name="Landing.Feature.Copy" xml:space="preserve"><value>صياغة الأوصاف</value></data>
+  <data name="Landing.Feature.Copy.Body" xml:space="preserve"><value>راجع عناوين وأوصافًا بالعربية والإنجليزية مبنية على بيانات المنتج.</value></data>
+  <data name="Landing.Feature.Catalog" xml:space="preserve"><value>تجهيز الكتالوج</value></data>
+  <data name="Landing.Feature.Catalog.Body" xml:space="preserve"><value>جهّز ملفًا يضم المنتجات المراجعة للرفع اليدوي على المنصة المختارة.</value></data>
+  <data name="Landing.Workflow" xml:space="preserve"><value>كيف يعمل رونق؟</value></data>
+  <data name="Landing.Workflow.Body" xml:space="preserve"><value>من ملفاتك الأصلية إلى كتالوج راجعته وجاهز للرفع.</value></data>
+  <data name="Landing.Example" xml:space="preserve"><value>مثال توضيحي</value></data>
+  <data name="Landing.Compare" xml:space="preserve"><value>مقارنة الصور</value></data>
+  <data name="Landing.Compare.Help" xml:space="preserve"><value>حرّك الفاصل للمقارنة.</value></data>
+  <data name="Landing.Compare.Caption" xml:space="preserve"><value>تعديل توضيحي للإضاءة والألوان</value></data>
+  <data name="Landing.Before" xml:space="preserve"><value>قبل</value></data>
+  <data name="Landing.After" xml:space="preserve"><value>بعد</value></data>
+  <data name="Landing.Photo.Serum" xml:space="preserve"><value>عبوة سيروم</value></data>
+  <data name="Landing.Photo.Set" xml:space="preserve"><value>مجموعة عناية</value></data>
+  <data name="Landing.Step.Upload" xml:space="preserve"><value>ارفع ملفات المنتجات</value></data>
+  <data name="Landing.Step.Upload.Body" xml:space="preserve"><value>أضف ملف Excel أو CSV والصور الأصلية للمنتجات.</value></data>
+  <data name="Landing.Step.Map" xml:space="preserve"><value>طابق البيانات</value></data>
+  <data name="Landing.Step.Map.Body" xml:space="preserve"><value>اربط أعمدة المصدر بحقول الكتالوج وراجع البيانات الناقصة قبل المعالجة.</value></data>
+  <data name="Landing.Step.Enhance" xml:space="preserve"><value>حسّن الصور والأوصاف</value></data>
+  <data name="Landing.Step.Enhance.Body" xml:space="preserve"><value>قارن الصور بالأصل وراجع مسودة وصف تستند إلى بيانات المنتج.</value></data>
+  <data name="Landing.Step.Review" xml:space="preserve"><value>راجع النتائج واعتمدها</value></data>
+  <data name="Landing.Step.Review.Body" xml:space="preserve"><value>اعتمد النتائج المناسبة. يجمع ملف التصدير المنتجات المكتملة والمراجعة.</value></data>
+  <data name="Landing.Step.Export" xml:space="preserve"><value>صدّر كتالوجك</value></data>
+  <data name="Landing.Step.Export.Body" xml:space="preserve"><value>اختر المنصة، ثم نزّل ملف المنتجات المراجعة للرفع اليدوي.</value></data>
+  <data name="Landing.OriginalImage" xml:space="preserve"><value>الصورة الأصلية</value></data>
+  <data name="Landing.ProductName" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="Landing.ProductSku" xml:space="preserve"><value>رمز المنتج</value></data>
+  <data name="Landing.ImageLink" xml:space="preserve"><value>رابط الصورة</value></data>
+  <data name="Landing.Draft" xml:space="preserve"><value>مسودة الوصف</value></data>
+  <data name="Landing.ImageApproved" xml:space="preserve"><value>الصورة معتمدة</value></data>
+  <data name="Landing.CopyReview" xml:space="preserve"><value>الوصف للمراجعة</value></data>
+  <data name="Landing.Platforms" xml:space="preserve"><value>من الكتالوج إلى متجرك</value></data>
+  <data name="Landing.PlatformsNav" xml:space="preserve"><value>المنصات</value></data>
+  <data name="Landing.Platforms.Body" xml:space="preserve"><value>المنصات المستهدفة للإصدار الأول. يعتمد التوافق بعد التحقق من قوالب الاستيراد الرسمية.</value></data>
+  <data name="Landing.Platform.Salla" xml:space="preserve"><value>سلة</value></data>
+  <data name="Landing.Platform.Zid" xml:space="preserve"><value>زد</value></data>
+  <data name="Landing.Platform.Shopify" xml:space="preserve"><value>شوبيفاي</value></data>
+  <data name="Landing.Manual" xml:space="preserve"><value>ملف للرفع اليدوي</value></data>
+  <data name="Landing.Trial" xml:space="preserve"><value>التجربة المجانية في الإصدار الأول</value></data>
+  <data name="Landing.Trial.Body" xml:space="preserve"><value>للحسابات المؤهلة، من دون بطاقة دفع. تُتاح التجربة عند إطلاق معالجة الكتالوج.</value></data>
+  <data name="Landing.Limit.Products" xml:space="preserve"><value>منتجات</value></data>
+  <data name="Landing.Limit.PerProduct" xml:space="preserve"><value>صور أصلية لكل منتج</value></data>
+  <data name="Landing.Limit.Total" xml:space="preserve"><value>صور أصلية إجمالًا</value></data>
+  <data name="Landing.Faq" xml:space="preserve"><value>الأسئلة الشائعة</value></data>
+  <data name="Landing.Faq.Files" xml:space="preserve"><value>ما الملفات التي أبدأ بها؟</value></data>
+  <data name="Landing.Faq.Files.Answer" xml:space="preserve"><value>ملف منتجات بصيغة Excel أو CSV وصور المنتجات الأصلية.</value></data>
+  <data name="Landing.Faq.AI" xml:space="preserve"><value>ماذا يحسّن الذكاء الاصطناعي؟</value></data>
+  <data name="Landing.Faq.AI.Answer" xml:space="preserve"><value>يساعد في تحسين عرض الصور وصياغة عناوين وأوصاف مقترحة. تراجع النتائج قبل اعتمادها.</value></data>
+  <data name="Landing.Faq.Export" xml:space="preserve"><value>كيف يصل الكتالوج إلى متجري؟</value></data>
+  <data name="Landing.Faq.Export.Answer" xml:space="preserve"><value>تنزّل ملف المنتجات المراجعة وترفعه يدويًا إلى المنصة المستهدفة.</value></data>
+  <data name="Landing.Faq.Trial" xml:space="preserve"><value>ما حدود التجربة المجانية؟</value></data>
+  <data name="Landing.Faq.Trial.Answer" xml:space="preserve"><value>ثلاثة منتجات لكل حساب مؤهل، حتى ثلاث صور أصلية لكل منتج وتسع صور إجمالًا.</value></data>
+  <data name="Redesign.Auth.Login" xml:space="preserve"><value>أدخل بياناتك للعودة إلى مساحة العمل.</value></data>
+  <data name="Redesign.Auth.Staff" xml:space="preserve"><value>سجّل الدخول بحساب موظف للوصول إلى لوحة الإدارة.</value></data>
+  <data name="Redesign.Auth.Register" xml:space="preserve"><value>أنشئ حسابك لتجهيز منتجاتك للمراجعة والتصدير.</value></data>
+  <data name="Redesign.Auth.Recovery" xml:space="preserve"><value>أدخل البريد المرتبط بحسابك لطلب رابط إعادة التعيين.</value></data>
+  <data name="Redesign.Merchant.Intro" xml:space="preserve"><value>اختر نطاق التاجر الذي تريد العمل فيه.</value></data>
+  <data name="Redesign.Admin.Intro" xml:space="preserve"><value>انتقل إلى أدوات الإدارة المتاحة لصلاحياتك.</value></data>
+  <data name="Redesign.Admin.Audit" xml:space="preserve"><value>راجع الإجراءات المسجلة وأسبابها ومراجعها.</value></data>
 </root>

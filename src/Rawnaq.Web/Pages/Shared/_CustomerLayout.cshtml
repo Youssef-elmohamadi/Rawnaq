@@ -11,6 +11,15 @@
                     <partial name="Components/_Icon" model='new IconSpec("store")' /> @Text["Team.Scopes"]
                 </a>
             }
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-page="/Account/Settings" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                    <partial name="Components/_Icon" model='new IconSpec("settings")' /> @Text["Settings.Title"]
+                </a>
+                <a asp-page="/Account/Sessions" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                    <partial name="Components/_Icon" model='new IconSpec("monitor")' /> @Text["Session.Title"]
+                </a>
+            }
         </nav>
     </details>
     <div class="ui-workspace-content">

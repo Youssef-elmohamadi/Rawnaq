@@ -258,7 +258,11 @@ public sealed class MerchantTeamBrowserTests
             var firstTab = await memberBrowser.NewPageAsync();
             var secondTab = await memberBrowser.NewPageAsync();
             await LoginAsync(ownerPage, owner.Email!);
+            Assert.Equal(200, (await ownerPage.GotoAsync("/Account/Scopes?culture=ar"))!.Status);
+            await Expect(ownerPage.Locator($".ui-workspace-grid a[href^='/Account/Team/{first}']")).ToBeVisibleAsync();
+            await DesignReviewCapture.SaveAsync(ownerPage, "merchant-scopes-ar-light-desktop");
             await ownerPage.GotoAsync($"/Account/Team/{first}?culture=en");
+            await DesignReviewCapture.SaveAsync(ownerPage, "merchant-team-en-light-desktop");
             Assert.Equal(403, (await ownerBrowser.APIRequest.GetAsync($"/Account/Team/{second}?tenantId={first}")).Status);
             Assert.Equal(403, await ownerPage.EvaluateAsync<int>("""
                 async id => {

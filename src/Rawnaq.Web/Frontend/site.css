@@ -1,4 +1,5 @@
 @import "tailwindcss" source(none);
+@import "./landing.css";
 @source "../Pages";
 @source "../wwwroot/js";
 
@@ -93,6 +94,22 @@ h2 { @apply text-xl font-bold; }
 .ui-workspace-content { min-inline-size: 0; }
 .ui-workspace-heading { display: none; }
 .ui-workspace-body { padding: clamp(var(--space-4), 3vw, var(--space-8)); }
+.ui-workspace-page-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-block-end: .3rem; }
+.ui-workspace-page-heading h1 { font-size: clamp(1.55rem, 2.6vw, 2rem); line-height: 1.25; }
+.ui-workspace-page-heading p { color: var(--muted); font-size: .9rem; margin-block-start: .4rem; }
+.ui-workspace-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.ui-workspace-record, .ui-workspace-shortcut { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.ui-workspace-record h2 { min-inline-size: 0; overflow-wrap: anywhere; }
+.ui-workspace-record :is(time, .ui-badge) { margin-inline-start: auto; }
+.ui-workspace-record time { color: var(--muted); font-size: .8rem; }
+.ui-workspace-icon { display: inline-grid; inline-size: 2.4rem; block-size: 2.4rem; flex: none; place-items: center; border-radius: var(--radius-control); background: var(--accent-surface); }
+.ui-workspace-shortcut { min-block-size: 5rem; color: var(--ink); transition: background var(--motion), border-color var(--motion); }
+.ui-workspace-shortcut:hover { background: var(--accent-surface); border-color: var(--control-border); text-decoration: none; }
+.ui-workspace-form { max-inline-size: 40rem; }
+.ui-audit-entry { border-inline-start: 3px solid var(--primary); }
+.ui-audit-fields { display: grid; grid-template-columns: minmax(6rem, .3fr) minmax(0, 1fr); align-items: baseline; gap: .5rem var(--space-3); font-size: .875rem; }
+.ui-audit-fields dt { color: var(--muted); }
+.ui-audit-fields dd { overflow-wrap: anywhere; }
 :is(.ui-sidebar, .ui-dropdown)::details-content { opacity: 0; transition: opacity var(--motion), content-visibility var(--motion) allow-discrete; }
 :is(.ui-sidebar, .ui-dropdown)[open]::details-content { opacity: 1; }
 .ui-auth-page .ui-main { max-inline-size: none; padding: 0; }
@@ -101,6 +118,11 @@ h2 { @apply text-xl font-bold; }
 .ui-auth-content { padding: clamp(var(--space-4), 4vw, 4rem); min-inline-size: 0; overflow-wrap: anywhere; align-self: center; }
 .ui-auth-content > * { max-inline-size: 25.5rem; margin-inline: auto; }
 .ui-auth-content h1 { font-size: clamp(1.625rem, 3.2vw, 2.625rem); line-height: 1.25; letter-spacing: -.035em; }
+.ui-auth-heading { display: grid; gap: .45rem; margin-block-end: .35rem; }
+.ui-auth-heading p { font-size: .9rem; color: var(--muted); }
+.ui-auth-options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: var(--space-3); font-size: .875rem; }
+.ui-auth-options a, .ui-auth-links a { font-weight: 600; }
+.ui-auth-links { justify-content: center; font-size: .875rem; }
 [dir="rtl"] .ui-auth-content h1 { letter-spacing: 0; }
 .ui-auth-story { display: none; align-content: center; gap: var(--space-4); padding: clamp(var(--space-6), 5.5vw, 5rem); background: var(--story-surface); color: var(--story-ink); }
 .ui-auth-story > * { inline-size: min(100%, 33rem); margin-inline: auto; }

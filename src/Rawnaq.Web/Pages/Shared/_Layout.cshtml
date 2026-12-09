@@ -1,3 +1,4 @@
+@inject Rawnaq.Web.Accounts.RegistrationSite RegistrationSite
 @{
     var culture = CultureInfo.CurrentUICulture;
     var direction = culture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
@@ -25,7 +26,7 @@
     <script defer src="~/js/site.js" asp-append-version="true"></script>
     <script defer src="~/generated/alpine.js" asp-append-version="true"></script>
 </head>
-<body class="@(ViewData["AuthShell"] is true ? "ui-auth-page" : ViewData["WorkspaceTitle"] is string ? "ui-workspace-page" : "")">
+<body class="@(ViewData["AuthShell"] is true ? "ui-auth-page" : ViewData["WorkspaceTitle"] is string ? "ui-workspace-page" : ViewData["LandingPage"] is true ? "landing-page" : "")">
     <a class="sr-only focus:not-sr-only" href="#rawnaq-main">@Text["Ui.Skip"]</a>
     <header class="ui-header">
         <div class="ui-frame ui-header-inner">
@@ -40,6 +41,11 @@
             @if (ViewData["PublicNavbar"] is true)
             {
                 <nav class="ui-public-nav" aria-label="@Text["Ui.Navigation"]">
+                    @if (ViewData["LandingPage"] is true)
+                    {
+                        <a class="landing-nav-link" href="#features">@Text["Landing.FeaturesNav"]</a>
+                        <a class="landing-nav-link" href="#workflow">@Text["Landing.Workflow"]</a>
+                    }
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <a asp-page="/Account/Sessions" asp-route-culture="@culture.Name">@Text["Session.Title"]</a>
@@ -47,7 +53,10 @@
                     else
                     {
                         <a asp-page="/Account/Login" asp-route-culture="@culture.Name">@Text["Login.MerchantTitle"]</a>
-                        <a class="ui-button ui-button--primary" asp-page="/Account/Register" asp-route-culture="@culture.Name">@Text["Registration.Title"]</a>
+                        @if (RegistrationSite.Documents is not null)
+                        {
+                            <a class="ui-button ui-button--primary" asp-page="/Account/Register" asp-route-culture="@culture.Name">@Text["Registration.Title"]</a>
+                        }
                     }
                 </nav>
             }
@@ -63,5 +72,6 @@
     <main class="ui-frame ui-main" id="rawnaq-main" tabindex="-1">
         @RenderBody()
     </main>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,20 +1,106 @@
 @page
 @model IndexModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@inject Rawnaq.Web.Accounts.RegistrationSite RegistrationSite
+@{
+    ViewData["LandingPage"] = true;
+    var authenticated = User.Identity?.IsAuthenticated == true;
+    var destination = authenticated ? "/Account/Sessions" : RegistrationSite.Documents is null ? "/Account/Login" : "/Account/Register";
+    var actionLabel = authenticated ? "Session.Title" : RegistrationSite.Documents is null ? "Login.MerchantTitle" : "Landing.Start";
+}
 
-<h1>@Text["Site.Title"]</h1>
-<a class="ui-button ui-button--secondary" asp-page="@(User.Identity?.IsAuthenticated == true ? "/Account/Sessions" : "/Account/Login")"
-   asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text[User.Identity?.IsAuthenticated == true ? "Session.Title" : "Login.MerchantTitle"]</a>
-<form method="post" asp-page-handler="Language" aria-label="@Text["Language.Label"]">
-    <button type="submit" name="culture" value="ar" lang="ar">العربية</button>
-    <button type="submit" name="culture" value="en" lang="en">English</button>
-</form>
-<form method="post" asp-page-handler="Validate">
-    <label asp-for="DisplayName">@Text["Validation.Field"]</label>
-    <input asp-for="DisplayName" aria-describedby="display-name-error" />
-    <span asp-validation-for="DisplayName" id="display-name-error" aria-live="polite"></span>
-    <button type="submit">@Text["Validation.Submit"]</button>
-</form>
-@if (Model.ValidationSucceeded)
+<section class="landing-hero">
+    <div class="ui-frame landing-hero-grid">
+        <div class="landing-intro">
+            <p class="landing-eyebrow"><partial name="Components/_Icon" model='new IconSpec("sparkles")' /> @Text["Landing.Eyebrow"]</p>
+            <h1>@Text["Landing.Headline"] <em>@Text["Landing.HeadlineAccent"]</em></h1>
+            <p>@Text["Landing.Intro"]</p>
+            <div class="ui-row">
+                <a class="ui-button ui-button--primary" asp-page="@destination"
+                   asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text[actionLabel]</a>
+                <a class="ui-button ui-button--secondary" href="#workflow">@Text["Landing.Workflow"]</a>
+            </div>
+        </div>
+        <partial name="_LandingComparison" />
+    </div>
+</section>
+<section class="ui-frame landing-section" id="features">
+    <h2>@Text["Landing.Features"]</h2>
+    <div class="landing-feature-grid">
+        @foreach (var (key, icon) in new[] { ("Images", "image"), ("Copy", "file-text"), ("Catalog", "file-spreadsheet") })
+        {
+            <article class="ui-card landing-feature">
+                <span class="landing-icon"><partial name="Components/_Icon" model="new IconSpec(icon)" /></span>
+                <h3>@Text["Landing.Feature." + key]</h3>
+                <p>@Text["Landing.Feature." + key + ".Body"]</p>
+            </article>
+        }
+    </div>
+</section>
+<partial name="_LandingJourney" />
+<section class="ui-frame landing-section landing-split" id="platforms">
+    <div><h2>@Text["Landing.Platforms"]</h2><p>@Text["Landing.Platforms.Body"]</p></div>
+    <ul class="landing-platforms">
+        @foreach (var platform in new[] { "Salla", "Zid", "Shopify" })
+        {
+            <li class="ui-card">
+                <partial name="Components/_Icon" model='new IconSpec("store")' />
+                <strong>@Text["Landing.Platform." + platform]</strong>
+                <small>@Text["Landing.Manual"]</small>
+            </li>
+        }
+    </ul>
+</section>
+<section class="landing-trial" id="trial">
+    <div class="ui-frame landing-section landing-split">
+        <div><h2>@Text["Landing.Trial"]</h2><p>@Text["Landing.Trial.Body"]</p></div>
+        <dl class="landing-limits">
+            @foreach (var (value, key) in new[] { (3, "Products"), (3, "PerProduct"), (9, "Total") })
+            {
+                <div><dt>@Text["Landing.Limit." + key]</dt><dd>@value</dd></div>
+            }
+        </dl>
+    </div>
+</section>
+<section class="ui-frame landing-section landing-split" id="faq">
+    <h2>@Text["Landing.Faq"]</h2>
+    <div class="landing-faq">
+        @foreach (var key in new[] { "Files", "AI", "Export", "Trial" })
+        {
+            <details><summary>@Text["Landing.Faq." + key]<partial name="Components/_Icon" model='new IconSpec("chevron-down")' /></summary>
+                <p>@Text["Landing.Faq." + key + ".Answer"]</p>
+            </details>
+        }
+    </div>
+</section>
+@if ((HostEnvironment.EnvironmentName is "Development" or "Testing") || ViewData.ModelState.ContainsKey("DisplayName"))
 {
-    <p role="status">@Text["Validation.Success"]</p>
+    <details class="ui-frame landing-verification" open="@(ViewData.ModelState.ContainsKey("DisplayName") || Model.ValidationSucceeded)">
+        <summary>@Text["Ui.Components"]</summary>
+        <form method="post" asp-page-handler="Language" class="ui-row" aria-label="@Text["Language.Label"]">
+            <button type="submit" name="culture" value="ar" lang="ar">العربية</button>
+            <button type="submit" name="culture" value="en" lang="en">English</button>
+        </form>
+        <form method="post" asp-page-handler="Validate" class="ui-field">
+            <label asp-for="DisplayName">@Text["Validation.Field"]</label>
+            <input asp-for="DisplayName" aria-describedby="display-name-error" />
+            <span asp-validation-for="DisplayName" id="display-name-error" aria-live="polite"></span>
+            <button type="submit" class="ui-button ui-button--secondary">@Text["Validation.Submit"]</button>
+        </form>
+        @if (Model.ValidationSucceeded) { <p role="status">@Text["Validation.Success"]</p> }
+    </details>
+}
+<footer class="landing-footer">
+    <div class="ui-frame landing-footer-inner">
+        <div><strong>@Text["Site.Title"]</strong><p>@Text["Ui.Tagline"]</p></div>
+        <nav class="ui-row" aria-label="@Text["Ui.Navigation"]">
+            <a href="#features">@Text["Landing.FeaturesNav"]</a>
+            <a href="#workflow">@Text["Landing.Workflow"]</a>
+            <a href="#platforms">@Text["Landing.PlatformsNav"]</a>
+            <a href="#faq">@Text["Landing.Faq"]</a>
+        </nav>
+    </div>
+</footer>
+@section Scripts {
+    <script defer src="~/js/landing.js" asp-append-version="true"></script>
 }

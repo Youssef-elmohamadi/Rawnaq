@@ -25,12 +25,14 @@ public sealed class FoundationBrowserTests
         var page = await browser.NewPageAsync(new() { BaseURL = client.BaseAddress!.ToString() });
         await page.GotoAsync("/");
         await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "ltr");
+        await page.Locator(".landing-verification summary").ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Check input" }).ClickAsync();
         await Expect(page.Locator("#display-name-error")).ToHaveTextAsync("Enter a display name.");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "العربية" }).ClickAsync();
         await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "ar");
         await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+        await page.Locator(".landing-verification summary").ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "تحقق من الإدخال" }).ClickAsync();
         await Expect(page.Locator("#display-name-error")).ToHaveTextAsync("أدخل اسم العرض.");
 

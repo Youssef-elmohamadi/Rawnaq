@@ -123,6 +123,12 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 
 - Applied the edge-to-edge authentication split, page-specific photography, inline password visibility, segmented theme and language controls, and a continuous workspace header and sidebar. On phones the authentication form takes the full width and the decorative panel is hidden.
 - Compared UI-R1.2 directly with Development using 90 matched Playwright captures covering login, registration, password recovery and the two workspace shells, in Arabic and English, Light/Dark/System and three viewport sizes. The workspace comparisons use the application's Design System shell previews. UI-R3 awaits visual approval.
+
+### UI-R3 through UI-R6 — Design integration batch
+
+- UI-R3 covers the public landing page, with an interactive photo comparison, five illustrated steps, a progressively revealed curved path, and a static version in reduced motion. Examples and first-release export plans are labelled as such.
+- UI-R4 covers the existing merchant and staff sign-in, registration and password-recovery views. UI-R5 covers merchant scope and team views. UI-R6 covers the administration overview, staff list and access audit. The batch uses existing Razor Page models, permissions and actions.
+- Representative captures include public pages on the Development host and protected pages from authenticated browsers against disposable MySQL with synthetic fixtures. The design batch awaits visual approval before publication.
 - Set up Node.js and Tailwind CSS for frontend asset builds.
 - Implement central design tokens, shared components, responsive navigation, Arabic RTL/Cairo and English LTR/Inter, light/dark/system, accessible focus and reduced motion.
 - Public home, pricing, FAQ, contact, legal placeholders; merchant dashboard shell and optional onboarding. Do not publish unapproved legal terms or prices.

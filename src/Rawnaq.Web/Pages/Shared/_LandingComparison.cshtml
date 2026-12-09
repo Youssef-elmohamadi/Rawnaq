@@ -1,0 +1,31 @@
+@{
+    var photos = new[] { ("authentication-product.jpg", "Landing.Photo.Serum"), ("authentication-registration.jpg", "Landing.Photo.Set") };
+    var initial = Url.Content("~/brand/" + photos[0].Item1);
+}
+<figure class="ui-card landing-comparison" data-comparison>
+    <div class="landing-figure-head">
+        <span class="landing-icon"><partial name="Components/_Icon" model='new IconSpec("image")' /></span>
+        <div><strong>@Text["Landing.Compare"]</strong><p>@Text["Landing.Compare.Help"]</p></div>
+        <span class="ui-badge">@Text["Landing.Example"]</span>
+    </div>
+    <div class="landing-comparison-stage">
+        <img data-output src="@initial" alt="@Text[photos[0].Item2]" width="720" height="480" fetchpriority="high" />
+        <img data-original src="@initial" alt="" width="720" height="480" />
+        <span class="landing-before">@Text["Landing.Before"]</span><span class="landing-after">@Text["Landing.After"]</span>
+        <div class="landing-divider" aria-hidden="true"><span>↔</span></div>
+        <input type="range" min="0" max="100" value="50" dir="ltr" aria-label="@Text["Landing.Compare"]" disabled />
+    </div>
+    <figcaption class="landing-figure-footer">
+        <div><strong data-photo-name>@Text[photos[0].Item2]</strong><p>@Text["Landing.Compare.Caption"]</p></div>
+        <div class="ui-row" hidden data-comparison-options>
+            @for (var i = 0; i < photos.Length; i++)
+            {
+                var (file, key) = photos[i];
+                <button type="button" data-photo="@Url.Content("~/brand/" + file)" data-name="@Text[key]"
+                        aria-label="@Text[key]" aria-pressed="@(i == 0 ? "true" : "false")">
+                    <img src="~/brand/@file" width="40" height="35" alt="" />
+                </button>
+            }
+        </div>
+    </figcaption>
+</figure>

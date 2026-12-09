@@ -2,17 +2,20 @@
 @model Admin.AuditModel
 @{ Layout = "_AdministrationLayout"; }
 <section class="ui-stack">
-    <h1>@Text["Platform.Audit"]</h1>
+    <header class="ui-workspace-page-heading"><div><h1>@Text["Platform.Audit"]</h1><p>@Text["Redesign.Admin.Audit"]</p></div></header>
     @if (Model.Entries.Count == 0)
     {
         <p>@Text["Platform.EmptyAudit"]</p>
     }
     @foreach (var entry in Model.Entries)
     {
-        <article class="ui-card ui-stack">
-            <h2>@Text[$"Platform.Action.{entry.Action}"]</h2>
-            <p><time datetime="@entry.AtUtc.ToString("yyyy-MM-ddTHH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture)">@entry.AtUtc.ToString("g") UTC</time></p>
-            <dl>
+        <article class="ui-card ui-stack ui-audit-entry">
+            <div class="ui-workspace-record">
+                <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("clipboard-list")' /></span>
+                <h2>@Text[$"Platform.Action.{entry.Action}"]</h2>
+                <time datetime="@entry.AtUtc.ToString("yyyy-MM-ddTHH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture)">@entry.AtUtc.ToString("g") UTC</time>
+            </div>
+            <dl class="ui-audit-fields">
                 <dt>@Text["Platform.Actor"]</dt><dd><bdi>@(entry.ActorId?.ToString() ?? Text["Platform.System"])</bdi></dd>
                 <dt>@Text["Platform.Target"]</dt><dd><bdi>@Text[$"Platform.EntityType.{entry.EntityType}"] #@entry.TargetId</bdi></dd>
                 <dt>@Text["Platform.Reason"]</dt><dd>@Text[$"Platform.Reason.{entry.Reason}"]</dd>

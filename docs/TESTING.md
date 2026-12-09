@@ -136,3 +136,9 @@ The initial run explicitly filtered out `ForwardedHeadersAndOpenRedirectsEnforce
 - Captured and paired 90 application screenshots directly with the corresponding UI-R1.2 reference images. Browser checks verified direction, theme selection, image decoding, viewport width and the absence of the decorative authentication panel on phones.
 - Ten additional checks across both languages confirmed no horizontal page overflow at 320px. A live browser smoke passed the inline password toggle, persisted appearance, RTL, system color changes, reduced motion and the existing CSP.
 - Asset build, Restore and Release build passed with zero Release warnings or errors. The unfiltered run passed all 38 tests on disposable MySQL with zero failures or skips. The final mobile spacing changes were also checked by regenerating the mobile comparison pairs and running the 320px browser checks.
+
+## 12. UI-R3 through UI-R6 verification
+
+- Frontend asset build, Restore and the Release build completed with zero build warnings or errors. All 39 tests passed on disposable MySQL, with zero failures or skips. The new landing browser test verifies keyboard control of the photo comparison, example switching, scroll-driven path drawing, reduced motion and mobile width.
+- The merchant and administration browser tests verify scope access, tab isolation and visibility of permission-controlled shortcuts. Captures show existing protected pages using synthetic test records.
+- The Development server served the landing and authentication pages and reported HTTP 200 for readiness. The review archive contains 14 original screenshots and an 8-second Playwright video, verified in Edge.

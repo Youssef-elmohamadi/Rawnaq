@@ -3,6 +3,10 @@
     ViewData["PublicNavbar"] = true;
 }
 <div data-layout="public">
-    <p class="ui-public-tagline">@Text["Ui.Tagline"]</p>
+    @if (ViewData["LandingPage"] is not true)
+    {
+        <p class="ui-public-tagline">@Text["Ui.Tagline"]</p>
+    }
     @RenderBody()
 </div>
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

@@ -4,11 +4,14 @@
 @using Rawnaq.Domain.Accounts
 @{ Layout = "_CustomerLayout"; }
 <section class="ui-stack">
-    <h1>@Text["Team.Title"] <bdi>#@Model.TenantId</bdi></h1>
+    <header class="ui-workspace-page-heading">
+        <h1>@Text["Team.Title"] <bdi>#@Model.TenantId</bdi></h1>
+        <a class="ui-button ui-button--secondary" asp-page="./Scopes">@Text["Team.Scopes"]</a>
+    </header>
     @if (Model.Notice is { } notice) { <p role="status">@Text[notice]</p> }
     @if (Model.Team is { } team)
     {
-        <form method="post" asp-page-handler="Invite" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
+        <form method="post" asp-page-handler="Invite" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack ui-workspace-form" data-single-submit>
             <label class="ui-field">@Text["Team.Email"] <input name="address" type="email" maxlength="256" required /></label>
             <label class="ui-field">@Text["Team.Role"]
                 <select name="role">
@@ -21,7 +24,10 @@
         @foreach (var member in team.Members)
         {
             <article class="ui-card ui-stack">
-                <h2>@member.Name · @Text[$"Team.Role.{member.Role}"]</h2>
+                <div class="ui-workspace-record">
+                    <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("users")' /></span>
+                    <h2>@member.Name · @Text[$"Team.Role.{member.Role}"]</h2>
+                </div>
                 @if (MerchantPermissions.CanManage(team.Role, member.Role))
                 {
                     <form method="post" asp-page-handler="Member" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack">

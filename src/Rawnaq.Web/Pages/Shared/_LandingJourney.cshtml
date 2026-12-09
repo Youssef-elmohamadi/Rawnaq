@@ -1,0 +1,81 @@
+@{
+    const string route = "M50 0 C50 40 14 52 14 100 S86 235 86 300 S14 435 14 500 S86 635 86 700 S14 835 14 900 S50 960 50 1000";
+    var stages = new[] { ("Upload", "file-spreadsheet"), ("Map", "layers"), ("Enhance", "sparkles"),
+        ("Review", "clipboard-list"), ("Export", "arrow-down-to-line") };
+}
+<section id="workflow" class="landing-workflow">
+    <div class="ui-frame landing-section">
+        <header class="landing-journey-heading">
+            <h2>@Text["Landing.Workflow"]</h2>
+            <p>@Text["Landing.Workflow.Body"]</p>
+        </header>
+        <div class="landing-journey" data-journey>
+            <svg class="landing-route" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <clipPath id="landing-route-clip"><rect width="100" height="1000" data-route-reveal /></clipPath>
+                    <linearGradient id="landing-route-shine" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="var(--primary)" stop-opacity="0" />
+                        <stop offset=".7" stop-color="var(--route-shine)" />
+                        <stop offset="1" stop-color="var(--route-shine)" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+                <path class="route-track" d="@route" />
+                <path class="route-active" d="@route" clip-path="url(#landing-route-clip)" />
+                <path class="route-shine" d="@route" clip-path="url(#landing-route-clip)" />
+                @for (var i = 0; i < stages.Length; i++)
+                {
+                    <circle class="route-marker" cx="@(i % 2 == 0 ? 14 : 86)" cy="@(100 + i * 200)" r="4" />
+                }
+            </svg>
+            <ol>
+                @for (var i = 0; i < stages.Length; i++)
+                {
+                    var (key, icon) = stages[i];
+                    <li>
+                        <div class="landing-step-copy">
+                            <span class="landing-step-index">@(i + 1) <partial name="Components/_Icon" model="new IconSpec(icon)" /></span>
+                            <h3>@Text["Landing.Step." + key]</h3>
+                            <p>@Text["Landing.Step." + key + ".Body"]</p>
+                        </div>
+                        <article class="landing-step-window">
+                            <header><strong><partial name="Components/_Icon" model="new IconSpec(icon)" /> @Text["Landing.Step." + key]</strong><span>@Text["Landing.Example"]</span></header>
+                            <div class="landing-step-body">
+                                @switch (key)
+                                {
+                                    case "Upload":
+                                        <div class="landing-sample-file"><partial name="Components/_Icon" model='new IconSpec("file-spreadsheet")' /><bdi>products.xlsx</bdi></div>
+                                        <div class="landing-sample-thumb"><img src="~/brand/authentication-product.jpg" alt="" width="54" height="43" loading="lazy" /> @Text["Landing.OriginalImage"]</div>
+                                        break;
+                                    case "Map":
+                                        <dl class="landing-mapping">
+                                            <div><dt><bdi>Product title</bdi></dt><dd>@Text["Landing.ProductName"]</dd></div>
+                                            <div><dt><bdi>SKU</bdi></dt><dd>@Text["Landing.ProductSku"]</dd></div>
+                                            <div><dt><bdi>Image URL</bdi></dt><dd>@Text["Landing.ImageLink"]</dd></div>
+                                        </dl>
+                                        break;
+                                    case "Enhance":
+                                        <div class="landing-photo-pair">
+                                            <figure><img class="landing-original" src="~/brand/authentication-product.jpg" alt="" width="220" height="110" loading="lazy" /><figcaption>@Text["Landing.Before"]</figcaption></figure>
+                                            <figure><img src="~/brand/authentication-product.jpg" alt="" width="220" height="110" loading="lazy" /><figcaption>@Text["Landing.After"]</figcaption></figure>
+                                        </div>
+                                        <p class="landing-sample-caption">@Text["Landing.Draft"] <strong>@Text["Landing.Photo.Serum"]</strong></p>
+                                        break;
+                                    case "Review":
+                                        <div class="landing-review-sample">
+                                            <img src="~/brand/authentication-product.jpg" alt="" width="96" height="90" loading="lazy" />
+                                            <ul><li><span class="ui-badge">@Text["Landing.ImageApproved"]</span></li><li><span class="ui-badge">@Text["Landing.CopyReview"]</span></li></ul>
+                                        </div>
+                                        break;
+                                    default:
+                                        <div class="landing-sample-file"><partial name="Components/_Icon" model='new IconSpec("arrow-down-to-line")' /><bdi>catalog.csv</bdi></div>
+                                        <p class="landing-sample-caption">@Text["Landing.Manual"] · @Text["Landing.Platform.Salla"] · @Text["Landing.Platform.Zid"] · @Text["Landing.Platform.Shopify"]</p>
+                                        break;
+                                }
+                            </div>
+                        </article>
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+</section>
