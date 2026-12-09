@@ -1,21 +1,21 @@
 # Rawnaq — Agent Instructions
 
-Version 1.0 | Owner-approved autonomy model retained; synchronized engineering baseline.
+Version 1.1 | Owner-approved independent execution in batches.
 
 ## Authority and scope
-- Read the latest owner-approved REQUIREMENTS file and relevant architecture, decisions and task documents before editing. Do not assume missing documents exist.
-- Implement only the requested, approved task. Treat proposed features and open decisions as unapproved. Ask the owner when requirements conflict or are materially ambiguous.
+- Read only the current, owner-approved documentation relevant to the task. Consult the canonical map below as needed and do not assume missing documents exist.
+- Implement the approved scope directly. Existing approval covers routine implementation and corrections within that scope. Proposed features, open decisions, and stages awaiting explicit approval remain outside scope.
 - Use ASP.NET Core Razor Pages, MySQL, EF Core, Clean Architecture and Modular Monolith as the approved baseline. Follow ARCHITECTURE.md for dependency direction, background jobs and adapters.
 - MVP file import and manual export workflows cover Salla, Zid and Shopify in that implementation order. Direct platform API integration requires separate approval.
 
-## Mandatory workflow
-1. Inspect relevant code, repository instructions, git status and tests without changing files.
-2. Present a concise plan: objective, scope, affected components, risks, acceptance criteria and verification commands.
-3. Wait for explicit owner approval before implementation. Approval covers the stated plan only.
-4. Implement the approved task independently; do not interrupt for routine coding choices within scope.
-5. Stop and request approval for material scope changes, new dependencies, architecture changes, database schema changes or migrations, and destructive operations.
-6. Run relevant build, tests and checks. Review the diff for regressions, security and scope creep.
-7. Report changed files, verification results, known limitations and remaining decisions. Never claim unrun tests passed.
+## Execution workflow
+1. Inspect the relevant code, Git state, tests and specifications. Group related tasks into one batch with shared acceptance criteria and verification.
+2. Execute approved batches without another planning or confirmation round. Make small engineering and design decisions independently according to the approved specifications. Fix issues found during work when the fix is within scope.
+3. Run focused checks during development and the full suite at batch completion. Review the diff for regressions, security and scope before completing the batch.
+4. Commit and push after the batch passes its acceptance criteria, subject to the Git rules below. Report outcomes and remaining issues briefly. Refer to settled decisions only when they affect a result or a decision the owner needs to make.
+
+## Approval exceptions
+Stop and ask the owner before changing the approved architecture or technology stack, making a material change to the visual identity, deleting data, applying an unapproved migration, activating a paid service, or changing commercial requirements or security or legal policies. Escalate a genuine blocker when safe, in-scope work cannot resolve it. Follow any approval or review gate the owner explicitly sets for the current task.
 
 ## Engineering rules
 - Prefer simple, maintainable code and existing repository conventions. Avoid speculative abstractions, unrelated refactors and duplicate logic.
@@ -35,30 +35,28 @@ Version 1.0 | Owner-approved autonomy model retained; synchronized engineering b
 ## Testing and completion
 - Add or update tests for changed behavior, including failure paths and authorization where relevant.
 - Use repository-defined build/test commands; for .NET, use appropriate dotnet build and dotnet test commands once projects exist.
+- Reuse successful check results when no subsequent change affects what they verified. Recheck affected behavior after relevant changes and run the full suite at the end of each implementation batch.
+- Capture representative screenshots for the main affected visual states. Use a broader matrix when the task or acceptance criteria require it.
 - Do not weaken tests or suppress errors to obtain a passing result. Report blocked checks and their reasons.
 - Update relevant documentation and task status to reflect verified changes only. Do not silently change approved requirements or mark incomplete work complete.
 
 ## Git and file safety
 - Preserve user changes. Never overwrite unrelated work or revert changes you did not make.
-- Do not push, force-push, reset destructively, delete important files or rewrite history without explicit approval.
-- Commit only when requested or explicitly authorized; keep changes focused.
+- After an approved batch meets its acceptance criteria, stage its files only, create a focused commit, push normally to the intended remote branch, and verify the result. Task-specific restrictions, including a hold on commit or push, take precedence.
+- Never force-push, reset destructively, delete important files or rewrite history without explicit approval.
 
 ## Final task report
-- Summary and acceptance criteria status
-- Files changed and why
-- Build/test commands and actual outcomes
-- Security, migration or configuration implications
-- Blockers, assumptions, remaining work and decisions requiring owner approval
+- Briefly state the outcome, acceptance status, key changes and actual verification results.
+- Report failures, skipped checks, blockers and material implications, plus the commit and push status when applicable.
 
 
 ## Canonical specification map
 - REQUIREMENTS-v0.3.md: scope and acceptance; DATABASE-v1.0.md: persistence; ARCHITECTURE.md: solution boundaries; ADMIN_PANEL.md: operations and permissions.
-- DESIGN_SYSTEM.md, UI.md, UX.md, ANIMATIONS.md, RESPONSIVE.md: interface contracts. Read applicable documents before proposing a task. Older requirements/database drafts are historical. IMPLEMENTATION_PLAN.md and TESTING.md are available and govern delivery sequencing and verification.
-- Documentation delegation does not remove the coding plan approval gate. Escalate conflicts instead of silently choosing a new requirement.
+- DESIGN_SYSTEM.md, UI.md, UX.md, ANIMATIONS.md, RESPONSIVE.md: interface contracts. Older requirements/database drafts are historical. IMPLEMENTATION_PLAN.md and TESTING.md govern delivery sequencing and verification.
 
 ## Architecture enforcement
 - Domain has no infrastructure dependencies; Application references Domain only; Infrastructure implements Application ports; Web uses Application and references Infrastructure only for composition. Organize by business module and communicate through explicit contracts. No direct database access from page handlers or cross-module table manipulation.
-- Use one deployable modular monolith initially; no microservices, broker or new dependencies without approval. Verify compatible pinned .NET/EF/MySQL versions rather than guessing.
+- Use one deployable modular monolith initially. Microservices, a broker, or a dependency that changes the approved stack require approval. Verify compatible pinned .NET/EF/MySQL versions.
 - Use Hangfire for background and scheduled jobs with durable job and business state, leases where needed, bounded retries, cancellation, reconciliation for ambiguous provider outcomes and transactional outbox. Never hold database transactions during network calls. Pause scheduling safely; progress derives from persisted states.
 
 ## Product and financial invariants

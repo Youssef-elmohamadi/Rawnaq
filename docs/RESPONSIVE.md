@@ -37,3 +37,7 @@ References: DESIGN_SYSTEM.md, UI.md, UX.md, ANIMATIONS.md
 - Verify navigation, tables, cards, forms and core user journeys on desktop, tablet and mobile, in both languages and themes.
 - Check keyboard access, zoom, touch interaction and absence of unintended horizontal page scrolling.
 - Exact breakpoint thresholds and device test matrix are implementation details, subject to validation; no new product features are implied.
+
+## 7. UI-R2 shared layouts
+
+Authentication uses an edge-to-edge split form and product panel from 44rem. Below 44rem the form uses the full width, and the decorative panel is hidden. The dashboard sidebar collapses in place with logical alignment in both reading directions. Use content-driven wrapping for topbar controls and retain the page's current route.

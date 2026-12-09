@@ -3,7 +3,8 @@ import { copyFile, mkdir } from 'node:fs/promises';
 const local = new URL('../wwwroot/generated/', import.meta.url);
 const packages = new URL('../node_modules/', import.meta.url);
 const icons = ['chevron-down', 'chevron-left', 'chevron-right', 'eye', 'eye-off',
-    'search', 'info', 'check', 'circle-alert', 'x', 'menu', 'inbox', 'loader-circle'];
+    'search', 'info', 'check', 'circle-alert', 'x', 'menu', 'inbox', 'loader-circle',
+    'sun', 'moon', 'monitor', 'panel-left', 'store', 'shield-check'];
 
 for (const directory of ['fonts/', 'icons/', 'licenses/'])
     await mkdir(new URL(directory, local), { recursive: true });

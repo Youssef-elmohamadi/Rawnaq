@@ -599,4 +599,7 @@
   <data name="Team.Event.Left" xml:space="preserve"><value>غادر عضو الفريق</value></data>
   <data name="Platform.EntityType.User" xml:space="preserve"><value>حساب مستخدم</value></data>
   <data name="Platform.EntityType.Account" xml:space="preserve"><value>حساب تاجر</value></data>
+  <data name="Ui.AuthLoginCaption" xml:space="preserve"><value>متجرك، ومنتجاتك، في مكان واحد.</value></data>
+  <data name="Ui.AuthRegistrationCaption" xml:space="preserve"><value>الخطوة الأولى نحو كتالوج أوضح.</value></data>
+  <data name="Ui.AuthRecoveryCaption" xml:space="preserve"><value>عُد إلى كتالوجك.</value></data>
 </root>

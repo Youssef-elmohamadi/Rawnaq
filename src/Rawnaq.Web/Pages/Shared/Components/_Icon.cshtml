@@ -1,2 +1,3 @@
 @model IconSpec
-<span class="ui-icon ui-icon--@Model.Name @(Model.Directional ? "ui-directional" : "")" aria-hidden="true"></span>
+<img class="ui-icon ui-icon--@Model.Name @(Model.Directional ? "ui-directional" : "")"
+     src="@Url.Content($"~/generated/icons/{Model.Name}.svg")" alt="" aria-hidden="true" width="20" height="20" />

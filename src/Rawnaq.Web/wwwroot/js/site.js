@@ -73,6 +73,8 @@ window.addEventListener('pageshow', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.querySelector('[data-shell-sidebar]');
+    if (sidebar && matchMedia('(max-width: 63.99rem)').matches) sidebar.open = false;
     const codes = document.querySelector('[data-mfa-recovery]');
     if (codes) window.addEventListener('pagehide', () => codes.replaceChildren(), { once: true });
     codes?.querySelector('[data-mfa-print]')?.addEventListener('click', () => window.print());

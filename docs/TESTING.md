@@ -124,3 +124,15 @@ The initial run explicitly filtered out `ForwardedHeadersAndOpenRedirectsEnforce
 - `Rawnaq.Infrastructure/Accounts` enforces session, membership, rate-limit and deletion checks. `RawnaqDbContext` and `SecurityAuditHardening` apply the corresponding persistence model and preserve legacy records during backfill.
 - `Rawnaq.Web/Program.cs`, `Accounts` and the account/admin Razor pages enforce key, proxy, header, cookie and page policies. Account settings display status-only controls when a deletion hold elapses.
 - `Rawnaq.IntegrationTests` verifies migration history, protected keys, account boundaries, MFA and deletion safeguards. `Rawnaq.EndToEndTests` checks the accessible development UI and production preview policy.
+
+## 10. UI-R2 verification
+
+- The locked npm installation and asset build passed. Restore and Release build passed with zero warnings or errors. The unfiltered suite passed all 38 cases on disposable MySQL with no failures or skips. It covers 4 architecture, 7 unit, 5 browser, and 22 integration cases.
+- Browser regressions exercise theme selection without an Apply button, a keyboard-operated sidebar, language switching with the current route intact, local Lucide decoding, validation, focus restoration and system appearance. A focused smoke after the final CSS-only motion adjustment passed CSP, dialog transitions, Escape, restored focus and disabled transitions with reduced motion.
+- The local Development application returned HTTP 200 for the reviewed public routes, both shell previews, and `/health/ready`. The review archive contains 108 comparison pairs and 36 additional shell previews at original quality. Manual screen-reader verification remains open.
+
+## 11. UI-R2.1 visual verification
+
+- Captured and paired 90 application screenshots directly with the corresponding UI-R1.2 reference images. Browser checks verified direction, theme selection, image decoding, viewport width and the absence of the decorative authentication panel on phones.
+- Ten additional checks across both languages confirmed no horizontal page overflow at 320px. A live browser smoke passed the inline password toggle, persisted appearance, RTL, system color changes, reduced motion and the existing CSP.
+- Asset build, Restore and Release build passed with zero Release warnings or errors. The unfiltered run passed all 38 tests on disposable MySQL with zero failures or skips. The final mobile spacing changes were also checked by regenerating the mobile comparison pairs and running the 320px browser checks.

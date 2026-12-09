@@ -1,13 +1,19 @@
-@{ Layout = "_Layout"; }
+@{ Layout = "_Layout"; ViewData["WorkspaceTitle"] = Text["Ui.Customer"]; }
 <div class="ui-shell" data-layout="customer">
-    <aside class="ui-sidebar" aria-label="@Text["Ui.Navigation"]">
-        <partial name="_ShellNavigation" model='Text["Ui.Customer"]' />
-        @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.ActiveMerchantClaim, "true"))
-        {
-            <a asp-page="/Account/Scopes" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Team.Scopes"]</a>
-        }
-    </aside>
-    <div class="ui-stack">
-        @RenderBody()
+    <details class="ui-sidebar" data-shell-sidebar open>
+        <summary><partial name="Components/_Icon" model='new IconSpec("panel-left", true)' /><span>@Text["Ui.Customer"]</span></summary>
+        <nav class="ui-sidebar-links" aria-label="@Text["Ui.Navigation"]">
+            <partial name="_ShellNavigation" model='Text["Ui.Customer"]' />
+            @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.ActiveMerchantClaim, "true"))
+            {
+                <a asp-page="/Account/Scopes" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
+                   aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Account/Scopes" ? "page" : null)">
+                    <partial name="Components/_Icon" model='new IconSpec("store")' /> @Text["Team.Scopes"]
+                </a>
+            }
+        </nav>
+    </details>
+    <div class="ui-workspace-content">
+        <div class="ui-workspace-body ui-stack">@RenderBody()</div>
     </div>
 </div>

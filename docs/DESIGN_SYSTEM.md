@@ -32,7 +32,7 @@ Cairo للعربية وInter للإنجليزية، باستضافة محلية.
 Buttons and Inputs 8px; Cards 12px; Modals 16px; Badges fully rounded.
 
 ## 7. Buttons
-Primary: خلفية زرقاء ونص عالي التباين. Secondary: خلفية شفافة وإطار أزرق. Tertiary: زر نصي. Destructive: أحمر للإجراءات الخطيرة. Sizes: Small 36px, Medium 44px, Large 48px. States: Default, Hover, Active, Focus, Disabled, Loading. منع تكرار إرسال الطلب أثناء التحميل.
+Primary: خلفية زرقاء ونص عالي التباين. Secondary: سطح محايد بإطار واضح ونص بلون النص الأساسي. Tertiary: زر نصي. Destructive: أحمر للإجراءات الخطيرة. Sizes: Small 36px, Medium 44px, Large 48px. States: Default, Hover, Active, Focus, Disabled, Loading. منع تكرار إرسال الطلب أثناء التحميل.
 
 ## 8. Cards
 خلفية بيضاء في الوضع الفاتح وكحلية في الداكن، حدود رفيعة وظلال خفيفة جداً ومسافات داخلية 16 أو 24px، دون مؤثرات زجاجية مبالغ فيها.
@@ -78,3 +78,7 @@ Mobile, Tablet, Desktop؛ العربية والإنجليزية؛ RTL/LTR؛ CSS 
 8. اختبار التوافق مع مختلف أحجام الشاشات.
 9. عدم تغيير الهوية البصرية دون موافقة صاحب المشروع.
 10. تحديث التوثيق عند اعتماد أي تغيير في نظام التصميم.
+
+## 20. UI-R2 approved direction
+
+Use the [UI-R1.2 references](design-references/ui-r1.2/README.md) for surface hierarchy, typography, and spacing. The shared stylesheet defines the accent surface, authentication panel, elevation, and control spacing. Use local SVG images for Lucide icons with theme-aware contrast. UI-R2.1 uses a three-option, labelled icon control for appearance and a matching segmented language control. Appearance is applied by activating an option in the existing preference form. Place password visibility inside the field at its logical end.

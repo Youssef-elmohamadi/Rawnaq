@@ -1,7 +1,8 @@
 @{
     Layout = "_Layout";
+    ViewData["PublicNavbar"] = true;
 }
 <div data-layout="public">
-    <p class="ui-muted">@Text["Ui.Tagline"]</p>
+    <p class="ui-public-tagline">@Text["Ui.Tagline"]</p>
     @RenderBody()
 </div>

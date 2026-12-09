@@ -45,6 +45,24 @@ public sealed class DesignSystemBrowserTests
             await Expect(page.Locator($"[data-layout='{layout}']")).ToBeVisibleAsync();
         }
 
+        await page.SetViewportSizeAsync(390, 844);
+        await page.GotoAsync("/DesignSystem?shell=customer&culture=en");
+        var sidebar = page.Locator("[data-shell-sidebar]");
+        await Expect(sidebar.Locator(".ui-sidebar-links")).ToBeHiddenAsync();
+        await sidebar.Locator("summary").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(sidebar.Locator(".ui-sidebar-links")).ToBeVisibleAsync();
+        await page.Locator(".ui-locale a[lang=ar]").ClickAsync();
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+        Assert.Contains("shell=customer", page.Url);
+
+        await page.GotoAsync("/Account/Login?culture=en");
+        await Expect(page.Locator(".ui-auth-story")).ToBeHiddenAsync();
+        await Expect(page.Locator(".ui-password-control #login-password + button")).ToBeVisibleAsync();
+        await page.SetViewportSizeAsync(1440, 1000);
+        await Expect(page.Locator(".ui-auth-story")).ToBeVisibleAsync();
+        await Expect(page.Locator(".ui-theme-form [aria-pressed=true]")).ToHaveCountAsync(1);
+
         var screenshotDirectory = Environment.GetEnvironmentVariable("RAWNAQ_UI_SCREENSHOTS");
         if (!string.IsNullOrWhiteSpace(screenshotDirectory))
             Directory.CreateDirectory(screenshotDirectory);
@@ -53,13 +71,13 @@ public sealed class DesignSystemBrowserTests
             ("tablet", 768, 1024), ("mobile", 390, 844) })
         {
             await page.SetViewportSizeAsync(width, height);
-            foreach (var (language, direction, apply) in new[] { ("en", "ltr", "Apply appearance"),
-                ("ar", "rtl", "تطبيق المظهر") })
+            foreach (var (language, direction) in new[] { ("en", "ltr"),
+                ("ar", "rtl") })
             {
                 await page.GotoAsync($"/DesignSystem?culture={language}");
                 foreach (var theme in new[] { "light", "dark" })
                 {
-                    await SetTheme(theme, apply);
+                    await SetTheme(theme);
                     await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", language);
                     await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", direction);
                     await Expect(page.Locator(theme == "dark" ? ".ui-brand-dark" : ".ui-brand-light")).ToBeVisibleAsync();
@@ -83,7 +101,7 @@ public sealed class DesignSystemBrowserTests
         }
 
         await page.GotoAsync("/DesignSystem?culture=en");
-        await SetTheme("system", "Apply appearance");
+        await SetTheme("system");
         await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark, ReducedMotion = ReducedMotion.Reduce });
         await Expect(page.Locator("html")).ToHaveCSSAsync("background-color", "rgb(15, 23, 42)");
         await Expect(page.Locator(".ui-skeleton").First).ToHaveCSSAsync("animation-name", "none");
@@ -112,13 +130,13 @@ public sealed class DesignSystemBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "تحقق من الإدخال" }).ClickAsync();
         await Expect(page.Locator("#design-name-error")).ToHaveTextAsync("أدخل اسم العرض.");
         await Expect(page.Locator(".ui-directional").First).ToHaveCSSAsync("transform", "matrix(-1, 0, 0, 1, 0, 0)");
+        Assert.True(await page.Locator("img.ui-icon").EvaluateAllAsync<bool>("async icons => icons.length > 0 && (await Promise.all(icons.map(icon => icon.decode().then(() => icon.naturalWidth > 0)))).every(Boolean)"));
         Assert.Empty(external);
         Assert.Empty(errors);
 
-        async Task SetTheme(string theme, string label)
+        async Task SetTheme(string theme)
         {
-            await page.Locator("#theme").SelectOptionAsync(theme);
-            await page.GetByRole(AriaRole.Button, new() { Name = label }).ClickAsync();
+            await page.Locator($"[data-theme-choice={theme}]").ClickAsync();
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
         }
     }

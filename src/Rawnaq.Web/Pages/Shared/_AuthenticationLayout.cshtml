@@ -1,6 +1,23 @@
 @{
     Layout = "_Layout";
+    ViewData["AuthShell"] = true;
+    var page = ViewContext.RouteData.Values["page"] as string;
+    var (photo, caption, crop) = page switch
+    {
+        "/Account/Register" => ("authentication-registration.jpg", "Ui.AuthRegistrationCaption", "registration"),
+        "/Account/Password" => ("authentication-recovery.jpg", "Ui.AuthRecoveryCaption", "recovery"),
+        _ => ("authentication-product.jpg", "Ui.AuthLoginCaption", "login")
+    };
 }
-<div class="ui-narrow ui-card" data-layout="authentication">
-    @RenderBody()
+<div class="ui-auth" data-layout="authentication">
+    <div class="ui-auth-content">
+        @RenderBody()
+    </div>
+    <aside class="ui-auth-story">
+        <picture>
+            <source media="(min-width: 44rem)" srcset="@Url.Content($"~/brand/{photo}")" />
+            <img class="ui-auth-photo--@crop" src="~/brand/favicon.svg" alt="" width="640" height="525" />
+        </picture>
+        <p>@Text[caption]</p>
+    </aside>
 </div>

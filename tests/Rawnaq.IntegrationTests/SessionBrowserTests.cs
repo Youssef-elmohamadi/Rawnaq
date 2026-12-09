@@ -260,7 +260,7 @@ public sealed class SessionBrowserTests
             await page.GotoAsync("/Admin/Challenge?culture=ar");
             await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
             await CaptureAsync(page, screenshots, "staff-challenge-ar");
-            await page.GetByRole(AriaRole.Link, new() { Name = "English" }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = "English", Exact = true }).ClickAsync();
             await page.Locator("#Code").FillAsync(AuthenticatorCode(staffKey!));
             await page.GetByRole(AriaRole.Button, new() { Name = "Verify code" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Administration" })).ToBeVisibleAsync();
@@ -343,13 +343,13 @@ public sealed class SessionBrowserTests
         foreach (var (device, width, height) in new[] { ("mobile", 390, 844), ("tablet", 768, 1024), ("desktop", 1440, 1000) })
         {
             await page.SetViewportSizeAsync(width, height);
-            foreach (var (culture, direction, apply) in new[] { ("en", "ltr", "Apply appearance"), ("ar", "rtl", "تطبيق المظهر") })
+            foreach (var (culture, direction) in new[] { ("en", "ltr"), ("ar", "rtl") })
             {
                 foreach (var theme in new[] { "light", "dark" })
                 {
                     await page.GotoAsync($"/Account/Login?culture={culture}");
-                    await page.Locator("#theme").SelectOptionAsync(theme);
-                    await page.GetByRole(AriaRole.Button, new() { Name = apply }).ClickAsync();
+                    await page.Locator($"[data-theme-choice={theme}]").ClickAsync();
+                    await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
                     foreach (var (area, route) in new[] { ("merchant", "Account"), ("staff", "Admin") })
                     {
                         await page.GotoAsync($"/{route}/Login?culture={culture}");
@@ -376,8 +376,7 @@ public sealed class SessionBrowserTests
             await Expect(page.Locator("#login-password-error")).ToHaveTextAsync(password);
         }
 
-        await page.Locator("#theme").SelectOptionAsync("system");
-        await page.GetByRole(AriaRole.Button, new() { Name = "تطبيق المظهر" }).ClickAsync();
+        await page.Locator("[data-theme-choice=system]").ClickAsync();
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", "system");
         await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
         Assert.True(await page.EvaluateAsync<bool>("matchMedia('(prefers-color-scheme: dark)').matches"));

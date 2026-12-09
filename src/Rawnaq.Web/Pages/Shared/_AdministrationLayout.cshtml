@@ -1,20 +1,23 @@
 @using Rawnaq.Application.Accounts
 @using Microsoft.AspNetCore.Authorization
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
-@{ Layout = "_Layout"; }
+@{ Layout = "_Layout"; ViewData["WorkspaceTitle"] = Text["Ui.Administration"]; }
 <div class="ui-shell" data-layout="administration">
-    <aside class="ui-sidebar" aria-label="@Text["Ui.Navigation"]">
-        <partial name="_ShellNavigation" model='Text["Ui.Administration"]' />
-        @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ManageStaff)).Succeeded)
-        {
-            <a asp-page="/Admin/Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Platform.Staff"]</a>
-        }
-        @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ReadAudit)).Succeeded)
-        {
-            <a asp-page="/Admin/Audit" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Platform.Audit"]</a>
-        }
-    </aside>
-    <div class="ui-stack">
-        @RenderBody()
+    <details class="ui-sidebar" data-shell-sidebar open>
+        <summary><partial name="Components/_Icon" model='new IconSpec("panel-left", true)' /><span>@Text["Ui.Administration"]</span></summary>
+        <nav class="ui-sidebar-links" aria-label="@Text["Ui.Navigation"]">
+            <partial name="_ShellNavigation" model='Text["Ui.Administration"]' />
+            @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ManageStaff)).Succeeded)
+            {
+                <a asp-page="/Admin/Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name"><partial name="Components/_Icon" model='new IconSpec("shield-check")' /> @Text["Platform.Staff"]</a>
+            }
+            @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ReadAudit)).Succeeded)
+            {
+                <a asp-page="/Admin/Audit" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Platform.Audit"]</a>
+            }
+        </nav>
+    </details>
+    <div class="ui-workspace-content">
+        <div class="ui-workspace-body ui-stack">@RenderBody()</div>
     </div>
 </div>

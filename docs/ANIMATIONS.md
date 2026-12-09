@@ -30,3 +30,7 @@ References: DESIGN_SYSTEM.md, UI.md, UX.md
 ## 7. Implementation and acceptance
 - Centralize durations and reusable transition classes. Test both themes, both languages, mobile and desktop, keyboard navigation and reduced motion.
 - Do not introduce new animation libraries or effects outside this specification without approval.
+
+## 8. UI-R3 landing page
+
+Use five connected steps with realistic product previews, wider SVG curves and a marker for each stage. Reveal the path on scroll, with a restrained highlight inspired by the Rawnaq mark. Keep a static, fully readable path for reduced motion. Use a single-column journey on phones.

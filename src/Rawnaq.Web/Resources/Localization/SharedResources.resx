@@ -599,4 +599,7 @@
   <data name="Team.Event.Left" xml:space="preserve"><value>Member left the team</value></data>
   <data name="Platform.EntityType.User" xml:space="preserve"><value>User account</value></data>
   <data name="Platform.EntityType.Account" xml:space="preserve"><value>Merchant account</value></data>
+  <data name="Ui.AuthLoginCaption" xml:space="preserve"><value>Your store and products, in one place.</value></data>
+  <data name="Ui.AuthRegistrationCaption" xml:space="preserve"><value>The first step toward a clearer catalog.</value></data>
+  <data name="Ui.AuthRecoveryCaption" xml:space="preserve"><value>Get back to your catalog.</value></data>
 </root>

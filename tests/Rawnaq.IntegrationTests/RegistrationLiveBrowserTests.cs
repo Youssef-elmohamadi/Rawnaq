@@ -124,10 +124,9 @@ public sealed class RegistrationLiveBrowserTests
             Assert.Equal("/Account/Confirm", pending.Path);
             await Expect(page.Locator("input[name=token]")).ToHaveCountAsync(0);
 
-            await page.Locator("#theme").SelectOptionAsync("dark");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Apply appearance" }).ClickAsync();
+            await page.Locator("[data-theme-choice=dark]").ClickAsync();
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
-            await page.GetByRole(AriaRole.Link, new() { Name = "العربية" }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = "العربية", Exact = true }).ClickAsync();
             await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
             await page.GetByRole(AriaRole.Button, new() { Name = "تأكيد البريد" }).ClickAsync();
             await Expect(page.GetByText("تم تأكيد بريدك الإلكتروني.")).ToBeVisibleAsync();
@@ -173,10 +172,9 @@ public sealed class RegistrationLiveBrowserTests
             var safeUrl = page.Url;
             await VerifyRecoveryLayoutAsync(page, safeUrl, "reset", screenshots);
             await page.GotoAsync(safeUrl);
-            await page.Locator("#theme").SelectOptionAsync("dark");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Apply appearance" }).ClickAsync();
+            await page.Locator("[data-theme-choice=dark]").ClickAsync();
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
-            await page.GetByRole(AriaRole.Link, new() { Name = "العربية" }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = "العربية", Exact = true }).ClickAsync();
             await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
             if (!string.IsNullOrWhiteSpace(screenshots))
             {
@@ -369,15 +367,14 @@ public sealed class RegistrationLiveBrowserTests
         foreach (var (device, width, height) in new[] { ("mobile", 390, 844), ("tablet", 768, 1024), ("desktop", 1440, 1000) })
         {
             await page.SetViewportSizeAsync(width, height);
-            foreach (var (locale, direction, apply) in new[] { ("en", "ltr", "Apply appearance"), ("ar", "rtl", "تطبيق المظهر") })
+            foreach (var (locale, direction) in new[] { ("en", "ltr"), ("ar", "rtl") })
             {
                 var destination = route.Replace("culture=ar", $"culture={locale}", StringComparison.Ordinal)
                     .Replace("culture=en", $"culture={locale}", StringComparison.Ordinal);
                 foreach (var theme in new[] { "light", "dark", "system" })
                 {
                     await page.GotoAsync(destination);
-                    await page.Locator("#theme").SelectOptionAsync(theme);
-                    await page.GetByRole(AriaRole.Button, new() { Name = apply }).ClickAsync();
+                    await page.Locator($"[data-theme-choice={theme}]").ClickAsync();
                     await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", direction);
                     await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
                     if (theme == "system")

@@ -5,6 +5,12 @@
     var themeCookie = User.FindFirst(Rawnaq.Application.Accounts.IdentityAccess.ThemeClaim)?.Value
         ?? Context.Request.Cookies["Rawnaq.Theme"];
     var theme = themeCookie is "light" or "dark" ? themeCookie : "system";
+    string LocaleUrl(string locale)
+    {
+        var query = Context.Request.Query.Where(pair => pair.Key is not ("culture" or "ui-culture")).ToList();
+        query.Add(new("culture", locale));
+        return Context.Request.PathBase + Context.Request.Path + QueryString.Create(query);
+    }
 }
 <!doctype html>
 <html lang="@culture.Name" dir="@direction" data-theme="@theme">
@@ -19,7 +25,7 @@
     <script defer src="~/js/site.js" asp-append-version="true"></script>
     <script defer src="~/generated/alpine.js" asp-append-version="true"></script>
 </head>
-<body>
+<body class="@(ViewData["AuthShell"] is true ? "ui-auth-page" : ViewData["WorkspaceTitle"] is string ? "ui-workspace-page" : "")">
     <a class="sr-only focus:not-sr-only" href="#rawnaq-main">@Text["Ui.Skip"]</a>
     <header class="ui-header">
         <div class="ui-frame ui-header-inner">
@@ -27,7 +33,31 @@
                 <img class="ui-brand-light" src="@Url.Content($"~/brand/logo-{language}-light.svg")" alt="" />
                 <img class="ui-brand-dark" src="@Url.Content($"~/brand/logo-{language}-dark.svg")" alt="" />
             </a>
-            <partial name="_ThemeControl" model="theme" />
+            @if (ViewData["WorkspaceTitle"] is string workspaceTitle)
+            {
+                <span class="ui-workspace-heading">@workspaceTitle</span>
+            }
+            @if (ViewData["PublicNavbar"] is true)
+            {
+                <nav class="ui-public-nav" aria-label="@Text["Ui.Navigation"]">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-page="/Account/Sessions" asp-route-culture="@culture.Name">@Text["Session.Title"]</a>
+                    }
+                    else
+                    {
+                        <a asp-page="/Account/Login" asp-route-culture="@culture.Name">@Text["Login.MerchantTitle"]</a>
+                        <a class="ui-button ui-button--primary" asp-page="/Account/Register" asp-route-culture="@culture.Name">@Text["Registration.Title"]</a>
+                    }
+                </nav>
+            }
+            <div class="ui-topbar">
+                <nav class="ui-locale ui-segmented" aria-label="@Text["Language.Label"]">
+                    <a href="@LocaleUrl("ar")" lang="ar" aria-current="@(language == "ar" ? "true" : null)" title="العربية" aria-label="AR · العربية">ع</a>
+                    <a href="@LocaleUrl("en")" lang="en" aria-current="@(language == "en" ? "true" : null)" title="English" aria-label="EN · English">EN</a>
+                </nav>
+                <partial name="_ThemeControl" model="theme" />
+            </div>
         </div>
     </header>
     <main class="ui-frame ui-main" id="rawnaq-main" tabindex="-1">

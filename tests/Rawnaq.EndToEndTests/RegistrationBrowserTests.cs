@@ -42,13 +42,12 @@ public sealed class RegistrationBrowserTests
         foreach (var (device, width, height) in new[] { ("desktop", 1440, 1000), ("tablet", 768, 1024), ("mobile", 390, 844) })
         {
             await page.SetViewportSizeAsync(width, height);
-            foreach (var (culture, direction, themeLabel) in new[] { ("en", "ltr", "Apply appearance"), ("ar", "rtl", "تطبيق المظهر") })
+            foreach (var (culture, direction) in new[] { ("en", "ltr"), ("ar", "rtl") })
             {
                 foreach (var theme in new[] { "light", "dark" })
                 {
                     await page.GotoAsync($"/Account/Register?culture={culture}");
-                    await page.Locator("#theme").SelectOptionAsync(theme);
-                    await page.GetByRole(AriaRole.Button, new() { Name = themeLabel }).ClickAsync();
+                    await page.Locator($"[data-theme-choice={theme}]").ClickAsync();
                     await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
                     foreach (var route in new[] { "Register", "CheckEmail", "Confirm", "Resend" })
                     {

@@ -112,6 +112,17 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 - Phase 3.1 (Shared UI & Design Foundation) precedes Phase 2.2 registration interfaces. The shared tokens, component patterns and layout previews are the prerequisite for those interfaces. Registration, login and the full marketing site remain separate work.
 - Phase 3.1 verification: the locked npm asset build and .NET build also passed in a fresh Git snapshot overlaid with the phase files. The full suite passed 17 tests with zero failures and zero skips, including the existing isolated MySQL checks. Playwright captured 12 showcase screenshots across both languages, both explicit themes and three viewport sizes.
 - Phase 3.1 is owner-approved on the current test evidence. The owner's personal visual review and manual screen-reader verification are deferred and remain outstanding.
+
+### UI-R2 — Design System Integration
+
+- Integrated the approved [UI-R1.2 visual references](design-references/ui-r1.2/README.md) into the shared Razor layouts, components and stylesheet. Scope-specific routes and authorization use the existing page contracts.
+- Recorded 108 before/after pairs of the live public and authentication routes and the shared component page, plus 36 merchant and administration shell previews from the in-app Design System page. The captures cover two languages, three theme settings and three viewport sizes. The shell previews represent layout and navigation, while protected business pages continue using their existing routes and data.
+- UI-R3 and page-specific dashboard redesigns await owner approval. The landing journey specifications are recorded in [ANIMATIONS.md](ANIMATIONS.md#8-ui-r3-landing-page).
+
+### UI-R2.1 — Visual corrections
+
+- Applied the edge-to-edge authentication split, page-specific photography, inline password visibility, segmented theme and language controls, and a continuous workspace header and sidebar. On phones the authentication form takes the full width and the decorative panel is hidden.
+- Compared UI-R1.2 directly with Development using 90 matched Playwright captures covering login, registration, password recovery and the two workspace shells, in Arabic and English, Light/Dark/System and three viewport sizes. The workspace comparisons use the application's Design System shell previews. UI-R3 awaits visual approval.
 - Set up Node.js and Tailwind CSS for frontend asset builds.
 - Implement central design tokens, shared components, responsive navigation, Arabic RTL/Cairo and English LTR/Inter, light/dark/system, accessible focus and reduced motion.
 - Public home, pricing, FAQ, contact, legal placeholders; merchant dashboard shell and optional onboarding. Do not publish unapproved legal terms or prices.

@@ -85,8 +85,7 @@ public sealed class TwoFactorBrowserTests
             foreach (var (width, theme) in new[] { (390, "light"), (820, "dark"), (1440, "system") })
             {
                 await first.SetViewportSizeAsync(width, 900);
-                await first.Locator("#theme").SelectOptionAsync(theme);
-                await first.Locator("form:has(#theme) button[type=submit]").ClickAsync();
+                await first.Locator($"[data-theme-choice={theme}]").ClickAsync();
                 await Expect(first.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
                 Assert.True(await first.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
             }

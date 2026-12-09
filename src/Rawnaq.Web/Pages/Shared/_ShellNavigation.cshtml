@@ -1,17 +1,8 @@
 @model string
 @if (ViewData["ShellLinks"] is IReadOnlyList<BreadcrumbSpec> links && links.Count > 0)
 {
-    <details class="ui-disclosure" open>
-        <summary>@Model</summary>
-        <nav data-panel aria-label="@Model" class="ui-stack">
-            @foreach (var link in links)
-            {
-                <a href="@link.Href">@link.Label</a>
-            }
-        </nav>
-    </details>
-}
-else
-{
-    <p>@Model</p>
+    @foreach (var link in links)
+    {
+        <a href="@link.Href">@link.Label</a>
+    }
 }

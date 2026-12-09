@@ -112,8 +112,7 @@ public sealed class AccountSettingsBrowserTests
             foreach (var (width, theme) in new[] { (390, "dark"), (820, "light"), (1440, "system") })
             {
                 await memberPage.SetViewportSizeAsync(width, 900);
-                await memberPage.Locator("#theme").SelectOptionAsync(theme);
-                await memberPage.Locator("form:has(#theme) button[type=submit]").ClickAsync();
+                await memberPage.Locator($"[data-theme-choice={theme}]").ClickAsync();
                 await Expect(memberPage.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
                 var renderedWidth = await memberPage.EvaluateAsync<int>("document.documentElement.scrollWidth");
                 Assert.True(renderedWidth <= width, $"The {theme} settings page measured {renderedWidth}px at a {width}px viewport.");
