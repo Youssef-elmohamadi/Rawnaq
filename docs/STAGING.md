@@ -1,0 +1,52 @@
+# Rawnaq Staging on MonsterASP.NET
+
+## Verify the database before rollout
+
+Rawnaq uses Oracle's EF Core provider with MySQL 8.4 LTS. MonsterASP.NET documents MariaDB 10.10 for its managed databases labelled MySQL. Confirm the assigned server's engine in the panel or through support before rollout. An authorized operator can verify it with `SELECT VERSION(), @@version_comment;` in WebMySQL. If the server reports MariaDB or another version, leave the database untouched and use a dedicated MySQL 8.4 instance approved for Staging. Rawnaq's initializer and readiness check require MySQL 8.4. [MonsterASP.NET database documentation](https://help.monsterasp.net/databases/mysql/create-database) · [Oracle EF Core provider requirements](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html)
+
+The supplied database is `db86330`, with panel user `db86330`, port `3306` and internal address `db86330.databaseasp.net`. Check the exact TLS hostname in the panel. Connections from an operator workstation use the public hostname shown under Remote access. The host name in each connection string must match the server certificate. Use an account with schema migration permissions for initial setup only, and configure the web application with a separate least-privilege data account when the host supports it. [MonsterASP.NET MySQL connection guide](https://help.monsterasp.net/databases/mysql/connect)
+
+## Environment configuration
+
+Set these values through **Website → Scripting → Environment variables**. With IIS, select ASP.NET Core in-process hosting and a compatible .NET 10 runtime. Keep credentials in the hosting panel and in protected configuration for one-off commands. [MonsterASP.NET environment variables](https://help.monsterasp.net/websites/configuration/environment-variables) · [IIS hosting models](https://help.monsterasp.net/websites/configuration/hosting-model)
+
+Before preparing a publish package from a fresh checkout, run `npm ci` and `npm run build` in `src/Rawnaq.Web` to generate the local styles, fonts and icons.
+
+| Variable | Value |
+|---|---|
+| `ASPNETCORE_ENVIRONMENT` | `Staging`. If configured, `DOTNET_ENVIRONMENT` should also be `Staging`. |
+| `AllowedHosts` | The assigned site hostname and any approved aliases, separated by semicolons, without schemes. |
+| `ConnectionStrings__Rawnaq` | `Server=<verified TLS hostname>;Port=3306;Database=db86330;Uid=<runtime user>;Pwd=<set privately>;SslMode=VerifyFull` |
+| `DataProtection__KeysDirectory` | Defaults to `../private/keys` relative to the site content directory. Use a dedicated persistent key ring. |
+| `DataProtection__CertificatePath` | Defaults to `../private/certs/rawnaq-staging.pfx`. Provide a dedicated PFX with a private key. |
+| `DataProtection__CertificatePassword` | PFX passphrase, set privately in the panel. |
+| `RecoveryQueue__Directory` | Defaults to `../private/recovery-queue`. The app identity needs write access to this folder and to the key ring. |
+| `Registration__PublicOrigin` | Exact public HTTPS origin, such as `https://<site-host>/`. |
+| `Registration__TermsUrl`, `Registration__PrivacyUrl`, `Registration__TermsVersion`, `Registration__PrivacyVersion` | Approved HTTPS documents and their version identifiers. Registration stays closed until they and the mail sender are configured. |
+| `Smtp__Host`, `Smtp__Username`, `Smtp__Password`, `Smtp__From` | An approved authenticated SMTP mailbox. Set the password privately. The From address must be authorized by the mailbox provider. |
+| `Smtp__Port` | Defaults to `587` with required STARTTLS. Port 465 uses implicit TLS and is outside this adapter. |
+
+Enable TLS for the site's hostname and HTTPS redirect in the hosting panel. Rawnaq also redirects Staging traffic to HTTPS and retains secure cookies, HSTS and trusted-proxy restrictions. Keep forwarded headers disabled unless the actual proxy address or network is known and explicitly configured. Staging sends `X-Robots-Tag: noindex, nofollow, noarchive` and disallows crawling in `robots.txt`. These directives are separate from access control. Development routes and the test legal documents remain closed. [MonsterASP.NET HTTPS](https://help.monsterasp.net/domains-https) · [SMTP settings](https://help.monsterasp.net/emails/email-clients/protocol-settings) · [Private folders and certificates](https://help.monsterasp.net/websites/configuration/data-protection-keys)
+
+## One-time database initialization
+
+Use a fresh, dedicated, empty MySQL 8.4 database. Keep the site offline during initialization, confirm the database and permissions and take a fresh backup if it already contains a prior approved Rawnaq migration. MonsterASP.NET does not provide SSH shell access. Run the explicit CLI from the trusted operator workstation against the verified public TLS endpoint of the hosted database, after configuring the environment and connection for that process. Use a separately scoped migration account. The command does not start the web server or background workers. [MonsterASP.NET supported technologies](https://help.monsterasp.net/getting-started/first-steps/supported-technologies)
+
+Check that the migration account can create and alter tables, indexes, foreign keys and temporary tables and perform the required data changes within the target schema. In particular, the merchant-membership migrations require `CREATE TEMPORARY TABLES`. Keep the migration credential out of the website's environment.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Staging'
+dotnet run --project src/Rawnaq.Web --configuration Release --no-launch-profile -- --initialize-staging-db db86330
+```
+
+Set `ConnectionStrings__Rawnaq` in the process environment using a secure local prompt or secret manager before running the command. It must point to the intended database and include `SslMode=VerifyFull`. The command accepts the database name as a separate confirmation, verifies its server and migration history, applies only the 11 migrations through `SecurityAuditHardening`, and seeds the approved five staff roles, permission catalog and default role grants. It creates no users, test records or commercial data. Repeating a successful run applies zero migrations and does not duplicate rows. If MySQL stops during DDL, review migration history and restore the backup if needed before retrying. Normal startup never applies migrations.
+
+## Provision the first Super Admin
+
+Use the existing interactive command with Staging settings, the same persistent encrypted key ring and certificate the site will use, and an approved SMTP mailbox. The command requires email verification and an authenticator during provisioning. It refuses repeat initialization after the first administrator. If there is no interactive host shell, run it from the trusted workstation against the verified remote database **before the site first starts**. Keep the PFX and encrypted key ring in a dedicated local private folder configured through absolute paths, then transfer that exact encrypted ring and PFX to the site's private folder through SFTP. Preserve the ring across deployments and keep its backup and credentials protected. Use the scoped runtime account for this command. Confirm the hosted key ring is in place before starting the website.
+
+```powershell
+dotnet run --project src/Rawnaq.Web --configuration Release --no-launch-profile -- --platform-bootstrap
+```
+
+After the operator publishes, verify HTTPS, `/health/ready` and the no-index header. Confirm mail delivery and complete a Super Admin sign-in with MFA. Development uses its existing local configuration and mailbox.

@@ -12,6 +12,12 @@ namespace Rawnaq.Infrastructure;
 
 public static class DependencyInjection
 {
+    public static IServiceCollection AddStagingEmail(this IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Singleton<IEmailService, SmtpVerificationEmail>());
+        return services;
+    }
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string? connectionString)
         => services.AddInfrastructure(_ => connectionString);
 
@@ -106,6 +112,7 @@ public static class DependencyInjection
 
         services.AddHealthChecks()
             .AddCheck<MySqlReadinessCheck>("mysql", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+        services.AddScoped<StagingDatabaseInitializer>();
 
         return services;
     }

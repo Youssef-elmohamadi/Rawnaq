@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 
 namespace Rawnaq.Infrastructure.Persistence;
 
-internal sealed class MySqlReadinessCheck(IServiceScopeFactory scopeFactory) : IHealthCheck
+internal sealed class MySqlReadinessCheck(IServiceScopeFactory scopeFactory, IHostEnvironment environment) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context, CancellationToken cancellationToken = default)
@@ -15,8 +16,17 @@ internal sealed class MySqlReadinessCheck(IServiceScopeFactory scopeFactory) : I
         if (database is null || string.IsNullOrWhiteSpace(database.Database.GetConnectionString()))
             return HealthCheckResult.Unhealthy("MySQL is not configured.");
 
-        return await database.Database.CanConnectAsync(cancellationToken)
-            ? HealthCheckResult.Healthy()
-            : HealthCheckResult.Unhealthy("MySQL is unavailable.");
+        if (!environment.IsStaging())
+            return await database.Database.CanConnectAsync(cancellationToken)
+                ? HealthCheckResult.Healthy()
+                : HealthCheckResult.Unhealthy("MySQL is unavailable.");
+
+        await database.Database.OpenConnectionAsync(cancellationToken);
+        if (!StagingDatabaseInitializer.IsSupportedServer(database.Database.GetDbConnection().ServerVersion))
+            return HealthCheckResult.Unhealthy("Staging requires MySQL 8.4.");
+
+        return (await database.Database.GetPendingMigrationsAsync(cancellationToken)).Any()
+            ? HealthCheckResult.Unhealthy("The Staging schema has pending migrations.")
+            : HealthCheckResult.Healthy();
     }
 }

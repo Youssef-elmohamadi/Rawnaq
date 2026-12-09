@@ -111,3 +111,7 @@ Phase 2.8 requires the `SecurityAuditHardening` migration. The migration backfil
 Outside Development and Testing, set `DataProtection:KeysDirectory` to the same persistent, access-restricted storage on all hosts, outside the application content and web roots. Configure the same certificate on each host with `DataProtection:CertificatePath` and a secret `DataProtection:CertificatePassword`, or with `DataProtection:CertificateThumbprint` and an accessible private key. Provision the certificate and storage through the deployment environment. Existing plaintext key files cause startup to fail. Plan compatibility and recovery for existing encrypted payloads before cutover. Development and Testing keep their existing application discriminator.
 
 At the HTTPS edge, configure `ReverseProxy:KnownProxies` or `ReverseProxy:KnownNetworks` with the specific trusted hop that sets `X-Forwarded-For` and `X-Forwarded-Proto`. The application accepts one hop, and defaults to direct connection values with neither list configured. Public password failures apply a 15-minute hold to that identity and source after five failures. Independent one-minute identity and source quotas also apply. Review routing, TLS and legitimate shared-source traffic against the approved production topology before release.
+
+## Staging
+
+Use the [MonsterASP.NET Staging runbook](docs/STAGING.md) for the database compatibility gate, environment settings, explicit first-run initialization, and secure Super Admin bootstrap. The Development setup above remains the local workflow.

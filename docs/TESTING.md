@@ -142,3 +142,9 @@ The initial run explicitly filtered out `ForwardedHeadersAndOpenRedirectsEnforce
 - Frontend asset build, Restore and the Release build completed with zero build warnings or errors. All 39 tests passed on disposable MySQL, with zero failures or skips. The new landing browser test verifies keyboard control of the photo comparison, example switching, scroll-driven path drawing, reduced motion and mobile width.
 - The merchant and administration browser tests verify scope access, tab isolation and visibility of permission-controlled shortcuts. Captures show existing protected pages using synthetic test records.
 - The Development server served the landing and authentication pages and reported HTTP 200 for readiness. The review archive contains 14 original screenshots and an 8-second Playwright video, verified in Edge.
+
+## 13. Staging rollout preparation
+
+- Restore and Release build succeeded with zero warnings or errors. The regression run and the targeted reruns verified all 44 cases without skips. The reruns corrected test-only issues in the browser scroll assertion and initial host configuration.
+- The first-run database initializer applied all 11 migrations to an empty disposable MySQL 8.4 schema. The repeat run applied zero migrations and retained 5 roles, 23 permissions and 45 baseline grants, with no users provisioned. CLI smoke checks rejected Development, a mismatched database name and a connection lacking full TLS verification.
+- Staging HTTP verification covered HTTPS redirects, anti-indexing headers and robots policy, encrypted persisted Data Protection keys, and closure of the test-only pages. The hosted engine, certificate path and live SMTP delivery remain operator checks. See [the Staging runbook](STAGING.md).

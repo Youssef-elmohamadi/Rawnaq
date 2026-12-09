@@ -16,15 +16,30 @@ using Microsoft.Extensions.Options;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Infrastructure;
 using Rawnaq.Web.Accounts;
+using Rawnaq.Web.Deployment;
 using Rawnaq.Web.Localization;
 
 var bootstrapRequested = args.Contains("--platform-bootstrap", StringComparer.Ordinal);
 var sealRequested = args.Contains("--seal-authenticators", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--platform-bootstrap" or "--seal-authenticators")).ToArray());
+const string initFlag = "--initialize-staging-db";
+var initIndex = Array.IndexOf(args, initFlag);
+var initializeDatabase = initIndex >= 0;
+var expectedDatabase = initializeDatabase && initIndex + 1 < args.Length ? args[initIndex + 1] : null;
+var builder = WebApplication.CreateBuilder(args.Where((argument, index) =>
+    argument is not ("--platform-bootstrap" or "--seal-authenticators") &&
+    (!initializeDatabase || index != initIndex && index != initIndex + 1)).ToArray());
+if (initializeDatabase && (!builder.Environment.IsStaging() || expectedDatabase is null ||
+    expectedDatabase.StartsWith("--", StringComparison.Ordinal) || bootstrapRequested || sealRequested))
+{
+    Console.Error.WriteLine("Use --initialize-staging-db <database> by itself in the Staging environment.");
+    Environment.ExitCode = 1;
+    return;
+}
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
-ConfigureDataProtection(builder.Services, builder.Configuration, builder.Environment);
+if (!initializeDatabase)
+    ConfigureDataProtection(builder.Services, builder.Configuration, builder.Environment);
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.AddScoped<UiText>();
 builder.Services.AddScoped<RegistrationSite>();
@@ -91,6 +106,19 @@ builder.Services.AddAntiforgery(options =>
 
 builder.Services.AddInfrastructure(provider =>
     provider.GetRequiredService<IConfiguration>().GetConnectionString("Rawnaq"));
+if (builder.Environment.IsStaging() && !initializeDatabase)
+{
+    _ = StagingConfiguration.ConnectionDatabase(builder.Configuration);
+    builder.Services.AddStagingEmail();
+    builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
+    var spool = Path.GetFullPath(builder.Configuration["RecoveryQueue:Directory"]
+        ?? throw new InvalidOperationException("Configure a private Staging recovery queue."), builder.Environment.ContentRootPath);
+    if (IsInsideDirectory(spool, builder.Environment.ContentRootPath) ||
+        (!string.IsNullOrEmpty(builder.Environment.WebRootPath) && IsInsideDirectory(spool, builder.Environment.WebRootPath)))
+        throw new InvalidOperationException("The Staging recovery queue must reside outside the application content and web root.");
+    Directory.CreateDirectory(spool);
+    builder.Configuration["RecoveryQueue:Directory"] = spool;
+}
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentTenant, CurrentTenant>();
@@ -118,6 +146,12 @@ builder.Services.AddScoped<IAuthorizationHandler, PlatformPermissionHandler>();
 
 
 var app = builder.Build();
+if (initializeDatabase)
+{
+    await using (app)
+        Environment.ExitCode = await StagingConfiguration.InitializeAsync(app, expectedDatabase);
+    return;
+}
 if (requiresHttpsCookies)
     ValidateDataProtection(app.Services);
 
@@ -145,8 +179,12 @@ app.Use(async (context, next) =>
     headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
     headers["Cross-Origin-Opener-Policy"] = "same-origin";
     headers["Cross-Origin-Resource-Policy"] = "same-origin";
+    if (app.Environment.IsStaging())
+        headers["X-Robots-Tag"] = "noindex, nofollow, noarchive";
     await next();
 });
+if (app.Environment.IsStaging())
+    app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
@@ -180,6 +218,8 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseAuthorization();
+if (app.Environment.IsStaging())
+    app.MapGet("/robots.txt", () => Results.Text("User-agent: *\nDisallow: /\n"));
 app.MapRazorPages();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
@@ -199,7 +239,7 @@ static void ConfigureDataProtection(IServiceCollection services, IConfiguration 
     var useDpapi = configuration.GetValue<bool>("DataProtection:ProtectWithDpapi");
     var requiresHardenedKeys = !environment.IsDevelopment() && !environment.IsEnvironment("Testing");
     if (requiresHardenedKeys)
-        dp.SetApplicationName("Rawnaq");
+        dp.SetApplicationName(environment.IsStaging() ? "Rawnaq.Staging" : "Rawnaq");
 
     if (string.IsNullOrWhiteSpace(keysDirectory))
     {
@@ -208,7 +248,7 @@ static void ConfigureDataProtection(IServiceCollection services, IConfiguration 
         return;
     }
 
-    var fullKeysPath = Path.GetFullPath(keysDirectory);
+    var fullKeysPath = Path.GetFullPath(keysDirectory, environment.ContentRootPath);
     if (IsInsideDirectory(fullKeysPath, environment.ContentRootPath) ||
         (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(fullKeysPath, environment.WebRootPath)))
         throw new InvalidOperationException("DataProtection:KeysDirectory must reside outside the application content and web root.");
@@ -218,7 +258,12 @@ static void ConfigureDataProtection(IServiceCollection services, IConfiguration 
 
     if (!string.IsNullOrWhiteSpace(certPath))
     {
-        var cert = X509CertificateLoader.LoadPkcs12FromFile(certPath, certPassword);
+        var fullCertPath = Path.GetFullPath(certPath, environment.ContentRootPath);
+        if (environment.IsStaging() && (IsInsideDirectory(fullCertPath, environment.ContentRootPath) ||
+            (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(fullCertPath, environment.WebRootPath))))
+            throw new InvalidOperationException("The Staging Data Protection certificate must reside outside the application content and web root.");
+        var cert = X509CertificateLoader.LoadPkcs12FromFile(fullCertPath, certPassword,
+            environment.IsStaging() ? X509KeyStorageFlags.EphemeralKeySet : X509KeyStorageFlags.DefaultKeySet);
         if (!cert.HasPrivateKey)
             throw new InvalidOperationException("The Data Protection certificate must have a private key.");
         dp.ProtectKeysWithCertificate(cert);

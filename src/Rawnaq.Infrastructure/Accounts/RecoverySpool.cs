@@ -13,7 +13,8 @@ internal sealed class RecoverySpool(IDataProtectionProvider protection, IHostEnv
     IServiceScopeFactory scopes, TimeProvider time, ILogger<RecoverySpool> logger) : BackgroundService, IRecoverySubmission
 {
     private readonly ITimeLimitedDataProtector tickets = protection.CreateProtector("Rawnaq.RecoverySpool.v1").ToTimeLimitedDataProtector();
-    private readonly string directory = environment.IsEnvironment("Testing") &&
+    private readonly string directory = environment.IsStaging() && configuration["RecoveryQueue:Directory"] is { Length: > 0 } stagingDirectory
+        ? stagingDirectory : environment.IsEnvironment("Testing") &&
         configuration["RecoveryQueue:TestDirectory"] is { Length: > 0 } testDirectory ? testDirectory :
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rawnaq", "RecoveryQueue",
             environment.IsEnvironment("Testing") ? $"Test-{Guid.NewGuid():N}" : environment.EnvironmentName);

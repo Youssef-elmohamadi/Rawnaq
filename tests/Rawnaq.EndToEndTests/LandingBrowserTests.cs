@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -29,15 +30,24 @@ public sealed class LandingBrowserTests
         await Expect(page.Locator("[data-output]")).ToHaveAttributeAsync("src", "/brand/authentication-registration.jpg");
         await Expect(page.Locator("[data-journey] > ol > li")).ToHaveCountAsync(5);
         await page.Locator("#workflow").ScrollIntoViewIfNeededAsync();
-        await page.WaitForFunctionAsync("document.querySelector('[data-journey]').hasAttribute('data-motion')");
-        var initial = await page.Locator("[data-route-reveal]").GetAttributeAsync("height");
+        await Expect(page.Locator("[data-journey]")).ToHaveAttributeAsync("data-motion", "");
+        var initial = await ReadHeightAsync();
         await page.Mouse.WheelAsync(0, 540);
-        await page.WaitForFunctionAsync("height => +document.querySelector('[data-route-reveal]').getAttribute('height') > +height", initial);
+        var height = initial;
+        for (var attempt = 0; attempt < 30 && height <= initial; attempt++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            height = await ReadHeightAsync();
+        }
+        Assert.True(height > initial, "The visible path must advance after scrolling.");
         await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
         await Expect(page.Locator("[data-route-reveal]")).ToHaveAttributeAsync("height", "1000");
         await Expect(page.Locator(".route-shine")).ToBeHiddenAsync();
         await page.SetViewportSizeAsync(390, 844);
         await page.GotoAsync("/?culture=en");
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+
+        async Task<double> ReadHeightAsync() => double.Parse(
+            (await page.Locator("[data-route-reveal]").GetAttributeAsync("height"))!, CultureInfo.InvariantCulture);
     }
 }

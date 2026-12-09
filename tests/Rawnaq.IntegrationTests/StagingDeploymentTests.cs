@@ -1,0 +1,104 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Rawnaq.Infrastructure.Persistence;
+
+namespace Rawnaq.IntegrationTests;
+
+[Collection("IsolatedMySql")]
+public sealed class StagingDeploymentTests
+{
+    private const string Fixture = "rawnaq_staging_test";
+    private const string ConnectionVariable = "RAWNAQ_STAGING_TEST_MYSQL";
+
+    public static bool HasDedicatedSchema => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable));
+
+    [Fact(Skip = "A separate disposable staging schema is required.", SkipUnless = nameof(HasDedicatedSchema))]
+    public async Task ExplicitInitializationAppliesElevenMigrationsAndRepeatsWithoutDuplicateRows()
+    {
+        var connection = new MySql.Data.MySqlClient.MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable)!);
+        Assert.Equal(Fixture, connection.Database);
+        Assert.Equal("127.0.0.1", connection.Server);
+        Assert.Equal(Environment.GetEnvironmentVariable("RAWNAQ_IDENTITY_TEST_PORT"), connection.Port.ToString());
+        var token = TestContext.Current.CancellationToken;
+        var options = new DbContextOptionsBuilder<RawnaqDbContext>().UseMySQL(connection.ConnectionString).Options;
+
+        await using (var rejected = new RawnaqDbContext(options))
+        {
+            var initializer = new StagingDatabaseInitializer(rejected);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => initializer.InitializeAsync("different_database", token));
+            Assert.Empty(await rejected.Database.GetAppliedMigrationsAsync(token));
+        }
+        await using (var database = new RawnaqDbContext(options))
+        {
+            Assert.Equal(11, await new StagingDatabaseInitializer(database).InitializeAsync(Fixture, token));
+            Assert.Equal(11, (await database.Database.GetAppliedMigrationsAsync(token)).Count());
+            Assert.Equal(5, await database.Roles.CountAsync(token));
+            Assert.Equal(23, await database.PlatformPermissions.CountAsync(token));
+            Assert.Equal(45, await database.PlatformRolePermissions.CountAsync(token));
+            Assert.False((await database.PlatformAccessGuards.SingleAsync(token)).Initialized);
+            Assert.Empty(await database.Users.ToListAsync(token));
+        }
+        await using (var rerun = new RawnaqDbContext(options))
+        {
+            Assert.Equal(0, await new StagingDatabaseInitializer(rerun).InitializeAsync(Fixture, token));
+            Assert.Equal(5, await rerun.Roles.CountAsync(token));
+            Assert.Equal(23, await rerun.PlatformPermissions.CountAsync(token));
+            Assert.Equal(45, await rerun.PlatformRolePermissions.CountAsync(token));
+            Assert.Empty(await rerun.Users.ToListAsync(token));
+        }
+    }
+
+    [Theory]
+    [InlineData("8.4.13", true)]
+    [InlineData("10.10.7-MariaDB", false)]
+    [InlineData("8.0.45", false)]
+    public void RequiresTheApprovedEngine(string version, bool expected)
+        => Assert.Equal(expected, StagingDatabaseInitializer.IsSupportedServer(version));
+
+    [Fact]
+    public async Task StagingRedirectsToHttpsPreventsIndexingAndDisablesDevelopmentPages()
+    {
+        var root = Directory.CreateTempSubdirectory("rawnaq-staging-host-");
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            var certificate = Path.Combine(root.FullName, "staging.pfx");
+            var password = Guid.NewGuid().ToString("N");
+            using var rsa = RSA.Create(2048);
+            using var cert = new CertificateRequest("CN=Rawnaq Staging Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+                .CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+            await File.WriteAllBytesAsync(certificate, cert.Export(X509ContentType.Pfx, password), token);
+            using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Staging");
+                builder.UseSetting("DataProtection:CertificatePath", certificate);
+                builder.UseSetting("DataProtection:CertificatePassword", password);
+                builder.UseSetting("DataProtection:KeysDirectory", Path.Combine(root.FullName, "keys"));
+                builder.UseSetting("RecoveryQueue:Directory", Path.Combine(root.FullName, "queue"));
+                builder.UseSetting("ConnectionStrings:Rawnaq",
+                    $"Server=127.0.0.1;Port=1;Database={Fixture};Uid=fixture;Pwd={password};SslMode=VerifyFull");
+                builder.UseSetting("Registration:UseDevelopmentLegal", "true");
+            });
+            using var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            using var redirect = await client.GetAsync("/health/live", token);
+            Assert.Equal(HttpStatusCode.TemporaryRedirect, redirect.StatusCode);
+            Assert.Equal("https", redirect.Headers.Location!.Scheme);
+            Assert.Contains("noarchive", redirect.Headers.GetValues("X-Robots-Tag").Single());
+            using var robots = await client.GetAsync("https://localhost/robots.txt", token);
+            Assert.Contains("Disallow: /", await robots.Content.ReadAsStringAsync(token));
+            foreach (var route in new[] { "/Development/Navigation", "/DesignSystem", "/Account/TestLegal?document=terms", "/Account/Register" })
+            {
+                using var response = await client.GetAsync("https://localhost" + route, token);
+                Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+                Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag").Single());
+            }
+            Assert.Contains(Directory.GetFiles(Path.Combine(root.FullName, "keys"), "key-*.xml"),
+                file => File.ReadAllText(file).Contains("encryptedSecret", StringComparison.Ordinal));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+}
