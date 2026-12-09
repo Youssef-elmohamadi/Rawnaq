@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MySql.EntityFrameworkCore.Metadata;
 
@@ -25,14 +25,16 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     table.ForeignKey("FK_PlatformSessionVerifications_AccountSessions_SessionId",
                         x => x.SessionId, "AccountSessions", "Id", onDelete: ReferentialAction.Cascade);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "AuditLog",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
+                        .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn)
+                        .Annotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn),
                     AtUtc = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     ActorId = table.Column<long>(type: "bigint", nullable: true),
                     TargetId = table.Column<long>(type: "bigint", nullable: false),
@@ -46,7 +48,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_AuditLog", x => x.Id);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "PlatformAccessGuards",
@@ -59,7 +62,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_PlatformAccessGuards", x => x.Id);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "PlatformPermissions",
@@ -71,7 +75,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_PlatformPermissions", x => x.Code);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "PlatformRolePermissions",
@@ -96,7 +101,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         principalColumn: "Code",
                         onDelete: ReferentialAction.Cascade);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "PlatformUserPermissions",
@@ -122,7 +128,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         principalColumn: "Code",
                         onDelete: ReferentialAction.Cascade);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AuditLog_ActorId_AtUtc",

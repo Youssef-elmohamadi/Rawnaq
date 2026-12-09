@@ -33,8 +33,7 @@ public sealed class PlatformAccessBrowserTests
         var runtime = ReadConnection(RuntimeVariable);
         var migration = ReadConnection(MigrationVariable);
         Assert.NotEqual(runtime.UserID, migration.UserID);
-        await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var ddl = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         var latest = ddl.Database.GetMigrations().Single(name => name.EndsWith("_RolesPermissionsAndAudit", StringComparison.Ordinal));
         var prior = ddl.Database.GetMigrations().Single(name => name.EndsWith("_PasswordRecovery", StringComparison.Ordinal));
         var migrator = ddl.GetService<IMigrator>();

@@ -35,8 +35,7 @@ public sealed class MerchantTeamBrowserTests
         var runtime = ReadConnection(RuntimeVariable);
         var migration = ReadConnection(MigrationVariable);
         Assert.NotEqual(runtime.UserID, migration.UserID);
-        await using var db = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var db = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         await db.Database.MigrateAsync(cancellation);
         var owner = new RawnaqUser { Kind = UserKind.Merchant, Email = $"team-delivery-{Guid.NewGuid():N}@example.invalid",
             NormalizedEmail = Guid.NewGuid().ToString("N"), EmailConfirmed = true };
@@ -159,8 +158,7 @@ public sealed class MerchantTeamBrowserTests
         Assert.NotEqual(runtime.UserID, migration.UserID);
         // The rejected migration must close its physical connection and release MySQL's advisory lock.
         var nonPooled = new MySqlConnectionStringBuilder(migration.ConnectionString) { Pooling = false };
-        await using var db = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(nonPooled.ConnectionString).Options);
+        await using var db = new RawnaqDbContext(TestDatabase.Options(nonPooled.ConnectionString));
         var latest = db.Database.GetMigrations().Single(item => item.EndsWith("_MerchantTeamMemberships", StringComparison.Ordinal));
         var before = db.Database.GetMigrations().Single(item => item.EndsWith("_RolesPermissionsAndAudit", StringComparison.Ordinal));
         var migrator = db.GetService<IMigrator>();
@@ -171,7 +169,7 @@ public sealed class MerchantTeamBrowserTests
             // Run the exact first SQL operation independently so a rejected preflight cannot retain EF's migration lock.
             var definition = new Rawnaq.Infrastructure.Persistence.Migrations.MerchantTeamMemberships();
             var preflight = Assert.IsType<SqlOperation>(definition.UpOperations.First());
-            var rejection = await Assert.ThrowsAnyAsync<MySqlException>(() =>
+            var rejection = await TestDatabase.AssertServerErrorAsync(() =>
                 db.Database.ExecuteSqlRawAsync(preflight.Sql, cancellation));
             Assert.Contains("CK_Rawnaq_Unambiguous_Legacy_Owner", rejection.Message, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(latest, await db.Database.GetAppliedMigrationsAsync(cancellation));

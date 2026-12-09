@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -32,7 +32,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_AccountDeletionRequests", x => x.Target);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "AccountEmailDeliveries",
@@ -50,7 +51,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_AccountEmailDeliveries", x => x.Id);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "EmailChangeRequests",
@@ -73,7 +75,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "UserNotificationPreferences",
@@ -94,7 +97,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AccountDeletionRequests_ExecuteAfterUtc",

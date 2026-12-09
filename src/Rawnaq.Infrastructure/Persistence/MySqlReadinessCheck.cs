@@ -22,8 +22,11 @@ internal sealed class MySqlReadinessCheck(IServiceScopeFactory scopeFactory, IHo
                 : HealthCheckResult.Unhealthy("MySQL is unavailable.");
 
         await database.Database.OpenConnectionAsync(cancellationToken);
-        if (!StagingDatabaseInitializer.IsSupportedServer(database.Database.GetDbConnection().ServerVersion))
-            return HealthCheckResult.Unhealthy("Staging requires MySQL 8.4.");
+        await using var versionCheck = database.Database.GetDbConnection().CreateCommand();
+        versionCheck.CommandText = "SELECT VERSION()";
+        if (await versionCheck.ExecuteScalarAsync(cancellationToken) is not string version ||
+            !DatabaseProvider.MatchesVersion(version, DatabaseProvider.For(database)))
+            return HealthCheckResult.Unhealthy("The server version does not match the configured database engine.");
 
         return (await database.Database.GetPendingMigrationsAsync(cancellationToken)).Any()
             ? HealthCheckResult.Unhealthy("The Staging schema has pending migrations.")

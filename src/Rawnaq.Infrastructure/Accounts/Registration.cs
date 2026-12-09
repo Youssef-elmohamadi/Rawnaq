@@ -3,7 +3,6 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using MySql.Data.MySqlClient;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Domain.Accounts;
 using Rawnaq.Infrastructure.Persistence;
@@ -49,7 +48,7 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
             await database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.GetBaseException() is MySqlException { Number: 1062 })
+        catch (DbUpdateException exception) when (DatabaseProvider.IsDuplicateKey(exception))
         {
             return;
         }

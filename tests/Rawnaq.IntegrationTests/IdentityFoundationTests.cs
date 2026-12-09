@@ -40,8 +40,7 @@ public sealed class IdentityFoundationTests
         Assert.NotEqual(migration.UserID, runtime.UserID);
         var cancellation = TestContext.Current.CancellationToken;
 
-        await using var admin = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var admin = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         var initial = admin.Database.GetMigrations().Single(name => name.EndsWith("_InitialIdentity", StringComparison.Ordinal));
         var migrator = admin.GetService<IMigrator>();
         await migrator.MigrateAsync(initial, cancellation);
@@ -71,9 +70,8 @@ public sealed class IdentityFoundationTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
-            var denied = await Assert.ThrowsAsync<MySqlException>(() => database.Database.ExecuteSqlRawAsync(
-                "CREATE TABLE rawnaq_runtime_ddl_probe (id INT)", cancellation));
-            Assert.Equal(1142, denied.Number);
+            await TestDatabase.AssertServerErrorAsync(() => database.Database.ExecuteSqlRawAsync(
+                "CREATE TABLE rawnaq_runtime_ddl_probe (id INT)", cancellation), 1142);
             var first = new Account();
             var second = new Account();
             database.Accounts.AddRange(first, second);
@@ -118,7 +116,7 @@ public sealed class IdentityFoundationTests
             staffId = staff.Id;
 
             await AssertRejectedRow(database, NewUser((UserKind)99), cancellation);
-            await Assert.ThrowsAsync<MySqlException>(() => database.Database.ExecuteSqlInterpolatedAsync($"""
+            await TestDatabase.AssertServerErrorAsync(() => database.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO MerchantMemberships (AccountId, UserId, Role, IsActive, Purchase, Consume, Version, JoinedAtUtc)
                 VALUES ({long.MaxValue}, {merchant.Id}, 5, 1, 0, 0, 1, UTC_TIMESTAMP(6))
                 """, cancellation));

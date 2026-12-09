@@ -2,7 +2,7 @@
 
 ## Verify the database before rollout
 
-Rawnaq uses Oracle's EF Core provider with MySQL 8.4 LTS. MonsterASP.NET documents MariaDB 10.10 for its managed databases labelled MySQL. Confirm the assigned server's engine in the panel or through support before rollout. An authorized operator can verify it with `SELECT VERSION(), @@version_comment;` in WebMySQL. If the server reports MariaDB or another version, leave the database untouched and use a dedicated MySQL 8.4 instance approved for Staging. Rawnaq's initializer and readiness check require MySQL 8.4. [MonsterASP.NET database documentation](https://help.monsterasp.net/databases/mysql/create-database) · [Oracle EF Core provider requirements](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html)
+Rawnaq defaults to MySQL 8.4 LTS with Oracle's EF Core provider. The MonsterASP.NET database `db86330` reported MariaDB 10.11.19. Select MariaDB and Microting explicitly for that deployment. An authorized operator can verify the engine with `SELECT VERSION(), @@version_comment;` in WebMySQL. The initializer and Staging readiness reject a server version outside the configured series. Microting 10.0.14 is a Pomelo fork published for .NET 10 with EF Core Relational 10.0.14 or later in the same major version. Rawnaq uses EF Core 10.0.15. [Microting package](https://www.nuget.org/packages/Microting.EntityFrameworkCore.MySql/10.0.14) · [MonsterASP.NET database documentation](https://help.monsterasp.net/databases/mysql/create-database)
 
 The supplied database is `db86330`, with panel user `db86330`, port `3306` and internal address `db86330.databaseasp.net`. Check the exact TLS hostname in the panel. Connections from an operator workstation use the public hostname shown under Remote access. The host name in each connection string must match the server certificate. Use an account with schema migration permissions for initial setup only, and configure the web application with a separate least-privilege data account when the host supports it. [MonsterASP.NET MySQL connection guide](https://help.monsterasp.net/databases/mysql/connect)
 
@@ -17,6 +17,8 @@ Before preparing a publish package from a fresh checkout, run `npm ci` and `npm 
 | `ASPNETCORE_ENVIRONMENT` | `Staging`. If configured, `DOTNET_ENVIRONMENT` should also be `Staging`. |
 | `AllowedHosts` | The assigned site hostname and any approved aliases, separated by semicolons, without schemes. |
 | `ConnectionStrings__Rawnaq` | `Server=<verified TLS hostname>;Port=3306;Database=db86330;Uid=<runtime user>;Pwd=<set privately>;SslMode=VerifyFull` |
+| `Database__Engine` | `MariaDb` |
+| `Database__Provider` | `Microting` |
 | `DataProtection__KeysDirectory` | Defaults to `../private/keys` relative to the site content directory. Use a dedicated persistent key ring. |
 | `DataProtection__CertificatePath` | Defaults to `../private/certs/rawnaq-staging.pfx`. Provide a dedicated PFX with a private key. |
 | `DataProtection__CertificatePassword` | PFX passphrase, set privately in the panel. |
@@ -86,16 +88,24 @@ The public landing page contains only the product experience. The component show
 
 ## One-time database initialization
 
-Use a fresh, dedicated, empty MySQL 8.4 database. Keep the site offline during initialization, confirm the database and permissions and take a fresh backup if it already contains a prior approved Rawnaq migration. MonsterASP.NET does not provide SSH shell access. Run the explicit CLI from the trusted operator workstation against the verified public TLS endpoint of the hosted database, after configuring the environment and connection for that process. Use a separately scoped migration account. The command does not start the web server or background workers. [MonsterASP.NET supported technologies](https://help.monsterasp.net/getting-started/first-steps/supported-technologies)
+Use the dedicated empty database on its first initialization. Keep the site offline, confirm the selected engine and schema, and back up before touching any prior approved Rawnaq installation. Verify that the default storage engine is InnoDB with `SELECT @@default_storage_engine;`. Run the explicit CLI from the trusted operator workstation against the verified public TLS endpoint, using a separately scoped migration account. The command exits before starting HTTP or background workers. [MonsterASP.NET supported technologies](https://help.monsterasp.net/getting-started/first-steps/supported-technologies)
 
 Check that the migration account can create and alter tables, indexes, foreign keys and temporary tables and perform the required data changes within the target schema. In particular, the merchant-membership migrations require `CREATE TEMPORARY TABLES`. Keep the migration credential out of the website's environment.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Staging'
+$env:Database__Engine = 'MariaDb'
+$env:Database__Provider = 'Microting'
 dotnet run --project src/Rawnaq.Web --configuration Release --no-launch-profile -- --initialize-staging-db db86330
 ```
 
-Set `ConnectionStrings__Rawnaq` in the process environment using a secure local prompt or secret manager before running the command. It must point to the intended database and include `SslMode=VerifyFull`. The command accepts the database name as a separate confirmation, verifies its server and migration history, applies only the 11 migrations through `SecurityAuditHardening`, and seeds the approved five staff roles, permission catalog and default role grants. It creates no users, test records or commercial data. Repeating a successful run applies zero migrations and does not duplicate rows. If MySQL stops during DDL, review migration history and restore the backup if needed before retrying. Normal startup never applies migrations.
+Set `ConnectionStrings__Rawnaq` in the process environment using a secure local prompt or secret manager. Use the database's public TLS hostname, `Port=3306`, `Database=db86330`, the migration credential and `SslMode=VerifyFull`. The command confirms the target and server, checks the EF model and migration history, then applies the 11 migrations through `SecurityAuditHardening` and runs the idempotent `DatabaseSeeder`. Expected results are 11 migration records, five staff roles, 23 permissions, 45 default role grants and an uninitialized bootstrap guard. Initialization creates zero users and zero test records. Repeating a successful run applies zero migrations. If DDL stops unexpectedly, inspect the history and restore a verified backup if the schema is partial. Normal startup never applies migrations.
+
+### WebMySQL fallback
+
+Use [initialize-staging-mariadb.sql](../scripts/initialize-staging-mariadb.sql) when the operator CLI cannot connect. In WebMySQL, select `db86330`, confirm `SELECT DATABASE(), VERSION();`, then submit the complete script as one batch using Run SQL with `DELIMITER` support or import the `.sql` file. The script checks the target and InnoDB, takes the same initialization lock as the CLI, applies the same eleven migrations including the baseline seed, and rejects unexpected migration history. A complete rerun leaves the seeded rows in place. If the panel reports an SQL error, inspect the schema before attempting another run. Once initialization succeeds, configure the runtime connection, verify `/health/ready`, and provision the first Super Admin through the interactive workflow below. [MonsterASP.NET WebMySQL](https://help.monsterasp.net/databases/tools/web-interfaces)
+
+Compatibility verification used isolated MySQL 8.4.13 and MariaDB 10.11.19, with 53 passing tests per engine. Both EF models match the migration snapshot. On MariaDB, the CLI used `VerifyFull` and reported 11 migrations on the initial run and zero on repeat. The SQL fallback was run twice with the same seed counts and rejected a different schema. The hosted TLS endpoint, account grants and WebMySQL import still require verification during the rollout.
 
 ## Provision the first Super Admin
 

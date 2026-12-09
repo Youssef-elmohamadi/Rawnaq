@@ -24,7 +24,7 @@ public sealed class SharedSecurityStateTests
         var token = TestContext.Current.CancellationToken;
         var runtime = ReadConnection(RuntimeVariable);
         var migration = ReadConnection(MigrationVariable);
-        await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>().UseMySQL(migration.ConnectionString).Options);
+        await using var ddl = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         await ddl.Database.MigrateAsync(token);
         var scratch = Directory.CreateTempSubdirectory("rawnaq-policy-test-");
         try

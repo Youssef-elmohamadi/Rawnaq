@@ -61,7 +61,10 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        builder.HasCharSet("utf8mb4");
+        if (DatabaseProvider.For(this) == DatabaseEngine.MariaDb)
+            MySqlModelBuilderExtensions.HasCharSet(builder, "utf8mb4");
+        else
+            MySQLModelBuilderExtensions.HasCharSet(builder, "utf8mb4");
         builder.Entity<AttemptWindow>(window =>
         {
             window.ToTable("IdentityAttemptWindows").HasKey(row => row.Digest);
@@ -106,6 +109,7 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
 
         builder.Entity<RawnaqUser>(user =>
         {
+            user.Property(value => value.LockoutEnd).HasColumnType("datetime");
             user.ToTable("AspNetUsers", table => table.HasCheckConstraint(
                 "CK_AspNetUsers_Kind", "Kind IN (1, 2)"));
             user.Property(value => value.Email).IsRequired();

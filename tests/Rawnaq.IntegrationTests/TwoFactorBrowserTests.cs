@@ -29,8 +29,7 @@ public sealed class TwoFactorBrowserTests
         var cancellation = TestContext.Current.CancellationToken;
         var runtime = ReadConnection(RuntimeVariable);
         var migration = ReadConnection(MigrationVariable);
-        await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var ddl = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         var names = ddl.Database.GetMigrations().ToArray();
         var factor = names.Single(name => name.EndsWith("_TwoFactorAuthentication", StringComparison.Ordinal));
         var prior = names[Array.IndexOf(names, factor) - 1];

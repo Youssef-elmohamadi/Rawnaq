@@ -26,6 +26,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -53,6 +54,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("int");
 
                     b.Property<string>("ClaimType")
@@ -75,6 +77,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("int");
 
                     b.Property<string>("ClaimType")
@@ -156,6 +159,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -344,6 +348,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<long>("AccountId")
@@ -478,6 +483,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<long>("AccountId")
@@ -524,6 +530,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<string>("Action")
@@ -639,6 +646,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<int>("AccessFailedCount")
@@ -734,6 +742,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<DateTime?>("ClosedAtUtc")
@@ -815,6 +824,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<string>("Action")
@@ -894,6 +904,7 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasAnnotation("MySql:ValueGenerationStrategy", Microsoft.EntityFrameworkCore.Metadata.MySqlValueGenerationStrategy.IdentityColumn)
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("RequestedAtUtc")

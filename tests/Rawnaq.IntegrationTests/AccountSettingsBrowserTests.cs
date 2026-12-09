@@ -31,8 +31,7 @@ public sealed class AccountSettingsBrowserTests
         var cancellation = TestContext.Current.CancellationToken;
         var runtime = ReadConnection(RuntimeVariable);
         var migration = ReadConnection(MigrationVariable);
-        await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var ddl = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         var names = ddl.Database.GetMigrations().ToArray();
         var latest = names.Single(name => name.EndsWith("_AccountSettingsAndDeletion", StringComparison.Ordinal));
         var prior = names[Array.IndexOf(names, latest) - 1];

@@ -308,8 +308,7 @@ public sealed class SecurityAuditTests
     {
         var cancellation = TestContext.Current.CancellationToken;
         var migration = ReadConnection(MigrationVariable);
-        await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var ddl = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
 
         var migrations = ddl.Database.GetMigrations().ToArray();
         var prevMigration = migrations.Single(m => m.EndsWith("_AccountSettingsAndDeletion", StringComparison.Ordinal));
@@ -376,8 +375,7 @@ public sealed class SecurityAuditTests
         var cancellation = TestContext.Current.CancellationToken;
         var runtime = ReadConnection(RuntimeVariable);
         var migration = ReadConnection(MigrationVariable);
-        await using var ddl = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var ddl = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         await ddl.Database.MigrateAsync(cancellation);
 
         using var playwright = await Playwright.CreateAsync();

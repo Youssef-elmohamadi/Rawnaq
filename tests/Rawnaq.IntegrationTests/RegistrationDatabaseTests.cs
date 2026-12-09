@@ -38,8 +38,7 @@ public sealed class RegistrationDatabaseTests
         var runtime = ReadConnection(RuntimeVariable);
         Assert.NotEqual(migration.UserID, runtime.UserID);
         var cancellation = TestContext.Current.CancellationToken;
-        await using var admin = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var admin = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         var initial = admin.Database.GetMigrations().Single(name => name.EndsWith("_InitialIdentity", StringComparison.Ordinal));
         var registrationMigration = admin.Database.GetMigrations()
             .Single(name => name.EndsWith("_RegistrationAndEmailVerification", StringComparison.Ordinal));
@@ -56,6 +55,7 @@ public sealed class RegistrationDatabaseTests
         var mailbox = new Mailbox();
         var fail = new FailingConsent();
         var services = new ServiceCollection();
+        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(TestDatabase.Configuration);
         services.AddLogging().AddDataProtection();
         services.AddSingleton<TimeProvider>(clock);
         services.AddSingleton<IEmailService>(mailbox);

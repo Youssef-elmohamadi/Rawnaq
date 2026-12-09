@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rawnaq.Infrastructure.Accounts;
 using Rawnaq.Application.Accounts;
@@ -26,11 +27,9 @@ public static class DependencyInjection
     {
         services.AddDbContext<RawnaqDbContext>((provider, options) =>
         {
-            var connectionString = getConnectionString(provider);
-            if (string.IsNullOrWhiteSpace(connectionString))
-                options.UseMySQL();
-            else
-                options.UseMySQL(connectionString);
+            var configuration = provider.GetService<IConfiguration>();
+            var engine = DatabaseProvider.Parse(configuration?["Database:Engine"], configuration?["Database:Provider"]);
+            DatabaseProvider.Configure(options, getConnectionString(provider), engine);
         });
         services.TryAddSingleton(TimeProvider.System);
         services.AddIdentity<RawnaqUser, IdentityRole<long>>(options =>

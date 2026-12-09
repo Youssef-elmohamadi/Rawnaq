@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using MySql.Data.MySqlClient;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Domain.Accounts;
 using Rawnaq.Infrastructure.Persistence;
@@ -182,7 +181,7 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
             await RevokeSessionsAsync(user.Id, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException error) when (error.InnerException is MySqlException { Number: 1062 })
+        catch (DbUpdateException error) when (DatabaseProvider.IsDuplicateKey(error))
         {
             return AccountSettingResult.Conflict;
         }

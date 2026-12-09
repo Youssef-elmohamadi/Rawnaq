@@ -36,8 +36,7 @@ public sealed class RegistrationLiveBrowserTests
         Assert.SkipUnless(!string.IsNullOrWhiteSpace(channel) || File.Exists(playwright.Chromium.ExecutablePath),
             "Playwright Chromium must be installed.");
 
-        await using (var database = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options))
+        await using (var database = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString)))
         {
             var prior = database.Database.GetMigrations().Single(name => name.EndsWith("_ServerAccountSessions", StringComparison.Ordinal));
             var recoveryMigration = database.Database.GetMigrations().Single(name => name.EndsWith("_PasswordRecovery", StringComparison.Ordinal));

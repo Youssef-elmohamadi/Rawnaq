@@ -30,11 +30,12 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                 ) THEN 0 ELSE 1 END;
                 DROP TEMPORARY TABLE RawnaqCutoverGuard;
                 """);
-            migrationBuilder.Sql("""
+            var dropCheck = ActiveProvider == "MySql.EntityFrameworkCore" ? "DROP CHECK" : "DROP CONSTRAINT";
+            migrationBuilder.Sql($"""
                 ALTER TABLE AspNetUsers
                     DROP FOREIGN KEY FK_AspNetUsers_Accounts_AccountId,
                     DROP INDEX IX_AspNetUsers_AccountId,
-                    DROP CHECK CK_AspNetUsers_AccountKind,
+                    {dropCheck} CK_AspNetUsers_AccountKind,
                     DROP COLUMN AccountId,
                     ADD CONSTRAINT CK_AspNetUsers_Kind CHECK (Kind IN (1, 2));
                 """);

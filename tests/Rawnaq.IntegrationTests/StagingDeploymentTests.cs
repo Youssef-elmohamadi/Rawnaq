@@ -24,7 +24,7 @@ public sealed class StagingDeploymentTests
         Assert.Equal("127.0.0.1", connection.Server);
         Assert.Equal(Environment.GetEnvironmentVariable("RAWNAQ_IDENTITY_TEST_PORT"), connection.Port.ToString());
         var token = TestContext.Current.CancellationToken;
-        var options = new DbContextOptionsBuilder<RawnaqDbContext>().UseMySQL(connection.ConnectionString).Options;
+        var options = TestDatabase.Options(connection.ConnectionString);
 
         await using (var rejected = new RawnaqDbContext(options))
         {
@@ -57,7 +57,21 @@ public sealed class StagingDeploymentTests
     [InlineData("10.10.7-MariaDB", false)]
     [InlineData("8.0.45", false)]
     public void RequiresTheApprovedEngine(string version, bool expected)
-        => Assert.Equal(expected, StagingDatabaseInitializer.IsSupportedServer(version));
+        => Assert.Equal(expected, DatabaseProvider.MatchesVersion(version, DatabaseEngine.MySql));
+
+    [Theory]
+    [InlineData("10.11.19-MariaDB", true)]
+    [InlineData("10.10.7-MariaDB", false)]
+    [InlineData("8.4.13", false)]
+    public void RequiresTheApprovedMariaDbSeries(string version, bool expected)
+        => Assert.Equal(expected, DatabaseProvider.MatchesVersion(version, DatabaseEngine.MariaDb));
+
+    [Fact]
+    public void ModelMatchesTheMigrationSnapshot()
+    {
+        using var database = new RawnaqDbContext(TestDatabase.Options(""));
+        Assert.False(database.Database.HasPendingModelChanges());
+    }
 
     [Theory]
     [InlineData("missing-file", "DP-PFX-PATH")]

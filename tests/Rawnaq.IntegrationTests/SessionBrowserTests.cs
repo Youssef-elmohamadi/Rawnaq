@@ -37,8 +37,7 @@ public sealed class SessionBrowserTests
         var migration = ReadConnection(MigrationVariable);
         Assert.NotEqual(runtime.UserID, migration.UserID);
         var clock = new SessionClock();
-        await using var admin = new RawnaqDbContext(new DbContextOptionsBuilder<RawnaqDbContext>()
-            .UseMySQL(migration.ConnectionString).Options);
+        await using var admin = new RawnaqDbContext(TestDatabase.Options(migration.ConnectionString));
         var previous = admin.Database.GetMigrations().Single(value => value.EndsWith("_RegistrationAndEmailVerification", StringComparison.Ordinal));
         var latest = admin.Database.GetMigrations().Single(value => value.EndsWith("_ServerAccountSessions", StringComparison.Ordinal));
         var migrator = admin.GetService<IMigrator>();

@@ -9,14 +9,25 @@ internal static class StagingConfiguration
     {
         try
         {
-            var connection = new MySqlConnectionStringBuilder(configuration.GetConnectionString("Rawnaq") ?? "");
-            if (connection.SslMode == MySqlSslMode.VerifyFull && !string.IsNullOrWhiteSpace(connection.Database) &&
-                !string.IsNullOrWhiteSpace(connection.Server) && !string.IsNullOrWhiteSpace(connection.UserID) &&
-                !string.IsNullOrEmpty(connection.Password))
-                return connection.Database;
+            if (configuration["Database:Provider"] == "Microting")
+            {
+                var mariaDb = new MySqlConnector.MySqlConnectionStringBuilder(configuration.GetConnectionString("Rawnaq") ?? "");
+                if (mariaDb.SslMode == MySqlConnector.MySqlSslMode.VerifyFull && !string.IsNullOrWhiteSpace(mariaDb.Database) &&
+                    !string.IsNullOrWhiteSpace(mariaDb.Server) && !string.IsNullOrWhiteSpace(mariaDb.UserID) &&
+                    !string.IsNullOrEmpty(mariaDb.Password))
+                    return mariaDb.Database;
+            }
+            else
+            {
+                var connection = new MySqlConnectionStringBuilder(configuration.GetConnectionString("Rawnaq") ?? "");
+                if (connection.SslMode == MySqlSslMode.VerifyFull && !string.IsNullOrWhiteSpace(connection.Database) &&
+                    !string.IsNullOrWhiteSpace(connection.Server) && !string.IsNullOrWhiteSpace(connection.UserID) &&
+                    !string.IsNullOrEmpty(connection.Password))
+                    return connection.Database;
+            }
         }
         catch (ArgumentException) { }
-        throw new InvalidOperationException("Set the Staging MySQL connection with credentials and SslMode=VerifyFull.");
+        throw new InvalidOperationException("Set the Staging database connection with credentials and SslMode=VerifyFull.");
     }
 
     internal static async Task<int> InitializeAsync(WebApplication app, string? confirmation)

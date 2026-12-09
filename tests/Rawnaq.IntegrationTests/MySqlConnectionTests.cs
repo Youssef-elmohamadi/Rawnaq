@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rawnaq.Infrastructure;
 using Rawnaq.Infrastructure.Persistence;
@@ -17,6 +18,7 @@ public sealed class MySqlConnectionTests
     public async Task ProviderConnectsToIsolatedMySql()
     {
         await using var services = new ServiceCollection().AddLogging()
+            .AddSingleton<IConfiguration>(TestDatabase.Configuration)
             .AddInfrastructure(Environment.GetEnvironmentVariable(ConnectionVariable))
             .BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();

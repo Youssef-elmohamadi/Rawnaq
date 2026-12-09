@@ -17,6 +17,8 @@ public sealed class StagingDatabaseInitializer(RawnaqDbContext database)
         var approved = database.Database.GetMigrations().Take(ApprovedCount).ToArray();
         if (approved.Length != ApprovedCount || approved[^1] != ApprovedTarget)
             throw new InvalidOperationException("The staging migration manifest does not match the approved release.");
+        if (database.Database.HasPendingModelChanges())
+            throw new InvalidOperationException("The configured provider model has changes outside the approved migration manifest.");
 
         await database.Database.OpenConnectionAsync(cancellationToken);
         var connection = database.Database.GetDbConnection();
@@ -25,8 +27,9 @@ public sealed class StagingDatabaseInitializer(RawnaqDbContext database)
         var locked = false;
         try
         {
-            if (!IsSupportedServer(connection.ServerVersion))
-                throw new InvalidOperationException("Staging requires the approved MySQL 8.4 server.");
+            if (await ScalarAsync(connection, "SELECT VERSION()", null, cancellationToken) is not string version ||
+                !DatabaseProvider.MatchesVersion(version, DatabaseProvider.For(database)))
+                throw new InvalidOperationException("The connected database version does not match the configured engine.");
             if (await ScalarAsync(connection, "SELECT DATABASE()", null, cancellationToken) is not string actual ||
                 !string.Equals(actual, expectedDatabase, StringComparison.Ordinal))
                 throw new InvalidOperationException("The connected database does not match the explicit target.");
@@ -58,10 +61,6 @@ public sealed class StagingDatabaseInitializer(RawnaqDbContext database)
             finally { await database.Database.CloseConnectionAsync(); }
         }
     }
-
-    internal static bool IsSupportedServer(string version) =>
-        version.StartsWith("8.4.", StringComparison.Ordinal) &&
-        !version.Contains("MariaDB", StringComparison.OrdinalIgnoreCase);
 
     private static async Task<object?> ScalarAsync(DbConnection connection, string sql, string? lockName,
         CancellationToken cancellationToken)

@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using MySql.Data.MySqlClient;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Domain.Accounts;
 using Rawnaq.Infrastructure.Persistence;
@@ -267,7 +266,7 @@ internal sealed class MerchantTeam(RawnaqDbContext database, UserManager<RawnaqU
             await transaction.CommitAsync(cancellationToken);
             return MerchantTeamResult.Success;
         }
-        catch (DbUpdateException error) when (error.GetBaseException() is MySqlException { Number: 1062 })
+        catch (DbUpdateException error) when (DatabaseProvider.IsDuplicateKey(error))
         {
             return MerchantTeamResult.Invalid;
         }

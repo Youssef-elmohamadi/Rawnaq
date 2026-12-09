@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -19,7 +19,8 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     ExpiresAtUtc = table.Column<System.DateTime>(type: "datetime(6)", nullable: false)
                 },
                 constraints: table => table.PrimaryKey("PK_IdentityAttemptWindows", row => row.Digest))
-                .Annotation("MySQL:Charset", "utf8mb4");
+                .Annotation("MySQL:Charset", "utf8mb4")
+                .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateIndex(
                 name: "IX_IdentityAttemptWindows_ExpiresAtUtc",
