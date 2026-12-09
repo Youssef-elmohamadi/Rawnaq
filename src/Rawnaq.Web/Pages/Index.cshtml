@@ -4,7 +4,7 @@
     ViewData["LandingPage"] = true;
     var authenticated = User.Identity?.IsAuthenticated == true;
     var destination = authenticated ? "/Account/Sessions" : RegistrationSite.Documents is null ? "/Account/Login" : "/Account/Register";
-    var actionLabel = authenticated ? "Session.Title" : RegistrationSite.Documents is null ? "Login.MerchantTitle" : "Landing.Start";
+    var actionLabel = authenticated ? "Session.Title" : RegistrationSite.Documents is null ? "Login.MerchantTitle" : "Registration.Title";
 }
 
 <section class="landing-hero">

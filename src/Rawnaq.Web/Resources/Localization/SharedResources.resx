@@ -367,7 +367,7 @@
     <value>This link could not be used. Request another confirmation link.</value>
   </data>
   <data name="Registration.TestLegal" xml:space="preserve">
-    <value>Test document for automated verification</value>
+    <value>For testing only. This sample is used to verify the consent step. Use test data only.</value>
   </data>
   <data name="Registration.OtherLanguage" xml:space="preserve"><value>العربية</value></data>
   <data name="Login.MerchantTitle" xml:space="preserve"><value>Merchant sign-in</value></data>

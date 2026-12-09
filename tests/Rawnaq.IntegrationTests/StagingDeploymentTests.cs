@@ -118,8 +118,10 @@ public sealed class StagingDeploymentTests
         finally { root.Delete(recursive: true); }
     }
 
-    [Fact]
-    public async Task StagingRedirectsToHttpsPreventsIndexingAndDisablesDevelopmentPages()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StagingRedirectsToHttpsAndGatesTestRegistration(bool useTestLegal)
     {
         var root = Directory.CreateTempSubdirectory("rawnaq-staging-host-");
         var token = TestContext.Current.CancellationToken;
@@ -142,6 +144,12 @@ public sealed class StagingDeploymentTests
                 builder.UseSetting("ConnectionStrings:Rawnaq",
                     $"Server=127.0.0.1;Port=1;Database={Fixture};Uid=fixture;Pwd={password};SslMode=VerifyFull");
                 builder.UseSetting("Registration:UseDevelopmentLegal", "true");
+                builder.UseSetting("Registration:UseStagingTestLegal", useTestLegal.ToString());
+                builder.UseSetting("Registration:PublicOrigin", "https://localhost/");
+                builder.UseSetting("Smtp:Host", "smtp.example.invalid");
+                builder.UseSetting("Smtp:From", "test@example.invalid");
+                builder.UseSetting("Smtp:Username", "test@example.invalid");
+                builder.UseSetting("Smtp:Password", password);
             });
             using var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
             using var redirect = await client.GetAsync("/health/live", token);
@@ -150,11 +158,23 @@ public sealed class StagingDeploymentTests
             Assert.Contains("noarchive", redirect.Headers.GetValues("X-Robots-Tag").Single());
             using var robots = await client.GetAsync("https://localhost/robots.txt", token);
             Assert.Contains("Disallow: /", await robots.Content.ReadAsStringAsync(token));
-            foreach (var route in new[] { "/Development/Navigation", "/DesignSystem", "/Account/TestLegal?document=terms", "/Account/Register" })
+            foreach (var route in new[] { "/Development/Navigation", "/DesignSystem" })
             {
                 using var response = await client.GetAsync("https://localhost" + route, token);
                 Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
                 Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag").Single());
+            }
+            foreach (var route in new[] { "/Account/TestLegal?document=terms", "/Account/TestLegal?document=privacy", "/Account/Register" })
+            {
+                using var response = await client.GetAsync("https://localhost" + route, token);
+                Assert.Equal(useTestLegal ? HttpStatusCode.OK : HttpStatusCode.NotFound, response.StatusCode);
+                Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag").Single());
+            }
+            foreach (var route in new[] { "/", "/Account/Login" })
+            {
+                using var response = await client.GetAsync("https://localhost" + route + "?culture=ar", token);
+                var html = await response.Content.ReadAsStringAsync(token);
+                Assert.Equal(useTestLegal, html.Contains("/Account/Register?culture=ar", StringComparison.Ordinal));
             }
             Assert.Contains(Directory.GetFiles(Path.Combine(root.FullName, "keys"), "key-*.xml"),
                 file => File.ReadAllText(file).Contains("encryptedSecret", StringComparison.Ordinal));

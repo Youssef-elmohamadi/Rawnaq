@@ -31,7 +31,7 @@
     <div class="ui-row ui-auth-links">
         @if (Model.CanRegister)
         {
-            <a asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Registration.Title"]</a>
+            <a class="ui-button ui-button--secondary" asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Registration.Title"]</a>
         }
         <a asp-page="@(Model.IsStaff ? "/Admin/Login" : "/Account/Login")" asp-route-culture="@Model.OtherLocale"
            asp-route-returnUrl="@Model.ReturnUrl" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>

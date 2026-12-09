@@ -367,7 +367,7 @@
     <value>تعذر استخدام هذا الرابط. اطلب رابط تأكيد آخر.</value>
   </data>
   <data name="Registration.TestLegal" xml:space="preserve">
-    <value>مستند اختباري للتحقق الآلي</value>
+    <value>للاختبار فقط. يُستخدم هذا المستند للتحقق من خطوة الموافقة. استخدم بيانات تجريبية فقط.</value>
   </data>
   <data name="Registration.OtherLanguage" xml:space="preserve"><value>English</value></data>
   <data name="Login.MerchantTitle" xml:space="preserve"><value>دخول التجار</value></data>

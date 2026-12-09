@@ -1,3 +1,4 @@
+using System.Globalization;
 using Rawnaq.Application.Accounts;
 
 namespace Rawnaq.Web.Accounts;
@@ -6,16 +7,26 @@ public sealed record LegalDocuments(string TermsUrl, string TermsVersion, string
 
 public sealed class RegistrationSite(IConfiguration configuration, IWebHostEnvironment environment, IEmailService email)
 {
+    private string? TestDocumentVersion =>
+        environment.IsEnvironment("Testing") ? "test" :
+        environment.IsDevelopment() && configuration.GetValue<bool>("Registration:UseDevelopmentLegal") ? "dev-demo" :
+        environment.IsStaging() && configuration.GetValue<bool>("Registration:UseStagingTestLegal") &&
+        TrustedOrigin() is not null ? "staging-test-v1" : null;
+
+    public bool TestDocumentsAvailable => TestDocumentVersion is not null;
+
     public LegalDocuments? Documents
     {
         get
         {
             if (!email.IsAvailable)
                 return null;
-            if (environment.IsEnvironment("Testing"))
-                return new("/Account/TestLegal?document=terms", "test-terms", "/Account/TestLegal?document=privacy", "test-privacy");
-            if (environment.IsDevelopment() && configuration.GetValue<bool>("Registration:UseDevelopmentLegal"))
-                return new("/Account/TestLegal?document=terms", "dev-demo-terms", "/Account/TestLegal?document=privacy", "dev-demo-privacy");
+            if (TestDocumentVersion is { } version)
+            {
+                var culture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "ar" : "en";
+                return new($"/Account/TestLegal?document=terms&culture={culture}", $"{version}-terms",
+                    $"/Account/TestLegal?document=privacy&culture={culture}", $"{version}-privacy");
+            }
 
             var termsUrl = configuration["Registration:TermsUrl"];
             var privacyUrl = configuration["Registration:PrivacyUrl"];
