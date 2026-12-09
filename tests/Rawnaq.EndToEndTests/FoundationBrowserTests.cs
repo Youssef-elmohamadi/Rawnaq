@@ -8,7 +8,7 @@ namespace Rawnaq.EndToEndTests;
 public sealed class FoundationBrowserTests
 {
     [Fact]
-    public async Task MerchantCanSwitchLanguagesAndSeeLocalizedValidation()
+    public async Task PublicHomeUsesRealNavigationAndContainsNoTestTools()
     {
         using var playwright = await Playwright.CreateAsync();
         var browserChannel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
@@ -23,27 +23,12 @@ public sealed class FoundationBrowserTests
             Channel = string.IsNullOrWhiteSpace(browserChannel) ? "chromium" : browserChannel
         });
         var page = await browser.NewPageAsync(new() { BaseURL = client.BaseAddress!.ToString() });
-        await page.GotoAsync("/");
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "ltr");
-        await page.Locator(".landing-verification summary").ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Check input" }).ClickAsync();
-        await Expect(page.Locator("#display-name-error")).ToHaveTextAsync("Enter a display name.");
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "العربية" }).ClickAsync();
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "ar");
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
-        await page.Locator(".landing-verification summary").ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "تحقق من الإدخال" }).ClickAsync();
-        await Expect(page.Locator("#display-name-error")).ToHaveTextAsync("أدخل اسم العرض.");
-
-        await page.GetByLabel("اسم العرض").FillAsync("رونق");
-        await page.GetByRole(AriaRole.Button, new() { Name = "تحقق من الإدخال" }).ClickAsync();
-        await Expect(page.GetByRole(AriaRole.Status)).ToHaveTextAsync("الإدخال صالح.");
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "English" }).ClickAsync();
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "en");
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "ltr");
-        await page.ReloadAsync();
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "en");
+        foreach (var (culture, direction) in new[] { ("en", "ltr"), ("ar", "rtl") })
+        {
+            await page.GotoAsync("/?culture=" + culture);
+            await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", direction);
+            await Expect(page.Locator("main form, #display-name-error, a[href*='DesignSystem'], a[href*='/Development/']")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#workflow")).ToBeVisibleAsync();
+        }
     }
 }

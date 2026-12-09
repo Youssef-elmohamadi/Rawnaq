@@ -1,6 +1,4 @@
 @page
-@model IndexModel
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
 @inject Rawnaq.Web.Accounts.RegistrationSite RegistrationSite
 @{
     ViewData["LandingPage"] = true;
@@ -73,23 +71,6 @@
         }
     </div>
 </section>
-@if ((HostEnvironment.EnvironmentName is "Development" or "Testing") || ViewData.ModelState.ContainsKey("DisplayName"))
-{
-    <details class="ui-frame landing-verification" open="@(ViewData.ModelState.ContainsKey("DisplayName") || Model.ValidationSucceeded)">
-        <summary>@Text["Ui.Components"]</summary>
-        <form method="post" asp-page-handler="Language" class="ui-row" aria-label="@Text["Language.Label"]">
-            <button type="submit" name="culture" value="ar" lang="ar">العربية</button>
-            <button type="submit" name="culture" value="en" lang="en">English</button>
-        </form>
-        <form method="post" asp-page-handler="Validate" class="ui-field">
-            <label asp-for="DisplayName">@Text["Validation.Field"]</label>
-            <input asp-for="DisplayName" aria-describedby="display-name-error" />
-            <span asp-validation-for="DisplayName" id="display-name-error" aria-live="polite"></span>
-            <button type="submit" class="ui-button ui-button--secondary">@Text["Validation.Submit"]</button>
-        </form>
-        @if (Model.ValidationSucceeded) { <p role="status">@Text["Validation.Success"]</p> }
-    </details>
-}
 <footer class="landing-footer">
     <div class="ui-frame landing-footer-inner">
         <div><strong>@Text["Site.Title"]</strong><p>@Text["Ui.Tagline"]</p></div>

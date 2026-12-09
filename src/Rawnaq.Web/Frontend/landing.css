@@ -49,9 +49,6 @@
 .landing-footer { background: var(--surface); border-block-start: 1px solid var(--border); }
 .landing-footer-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-4); padding-block: var(--space-6); }
 .landing-footer-inner p { color: var(--muted); font-size: .85rem; }
-.landing-verification { padding-block: var(--space-4); max-inline-size: 28rem; color: var(--muted); font-size: .875rem; }
-.landing-verification summary { cursor: pointer; }
-.landing-verification form { margin-block-start: var(--space-3); }
 
 .landing-workflow { background: var(--surface); border-block: 1px solid var(--border); }
 .landing-journey-heading { text-align: center; margin-block-end: var(--space-6); }

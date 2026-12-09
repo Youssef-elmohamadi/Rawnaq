@@ -19,7 +19,7 @@ public sealed class DesignSystemBrowserTests
             "Playwright Chromium must be installed for browser validation.");
 
         using var app = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(host => host.UseEnvironment("Testing"));
+            .WithWebHostBuilder(host => host.UseEnvironment("Development"));
         app.UseKestrel(0);
         using var client = app.CreateClient();
         var baseUrl = client.BaseAddress!;
@@ -169,6 +169,8 @@ public sealed class DesignSystemBrowserTests
             using var client = app.CreateClient();
             using var response = await client.GetAsync("/DesignSystem", TestContext.Current.CancellationToken);
             Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+            using var navigation = await client.GetAsync("/Development/Navigation", TestContext.Current.CancellationToken);
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, navigation.StatusCode);
         }
         finally
         {

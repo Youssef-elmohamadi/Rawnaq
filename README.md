@@ -45,7 +45,7 @@ Supply RAWNAQ_TEST_MYSQL through the test environment to run the connection inte
 
 The asset build uses Node.js 24.23.0 and npm 11.21.3. Run `npm run watch` from `src/Rawnaq.Web` during CSS work. The build emits assets in `wwwroot/generated`. Include them when publishing and rebuild them from the lockfile in a fresh checkout. Original brand files stay in Brand; the web project contains byte-for-byte copies of the approved logos and favicons it uses.
 
-In Development or Testing, open `/DesignSystem` for the component showcase. The same page previews the public, authentication, customer and administration layouts using the shell links. The preview is unavailable in Production. Set RAWNAQ_UI_SCREENSHOTS to an output directory to capture the Playwright viewport/language/theme matrix.
+In Development, open `/DesignSystem` for the component showcase, validation examples and layout previews. Staging and Production return 404 for both `/DesignSystem` and `/Development/Navigation`. Set RAWNAQ_UI_SCREENSHOTS to an output directory to capture the Playwright viewport/language/theme matrix.
 
 - Set `Layout` to `_PublicLayout`, `_AuthenticationLayout`, `_CustomerLayout` or `_AdministrationLayout`. The root layout renders locale, direction, brand and theme preferences. Shell navigation can be passed as a list of BreadcrumbSpec in `ViewData["ShellLinks"]`.
 - Import user-facing strings through the shared Razor `Text` localizer and add keys in both SharedResources files. For example, render a secondary button with `<partial name="Components/_Button" model='new ButtonSpec(Text["Ui.Apply"], ButtonVariant.Secondary)' />`.

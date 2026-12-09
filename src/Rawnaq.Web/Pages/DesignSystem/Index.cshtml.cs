@@ -7,7 +7,7 @@ namespace Rawnaq.Web.Pages.DesignSystem;
 
 public sealed class IndexModel(IWebHostEnvironment environment) : PageModel
 {
-    private bool CanPreview => environment.IsDevelopment() || environment.IsEnvironment("Testing");
+    private bool CanPreview => environment.IsDevelopment();
 
     [BindProperty]
     [Required(ErrorMessage = "Validation.Required")]

@@ -35,7 +35,7 @@ public sealed class FoundationHttpTests(WebApplicationFactory<Program> factory)
     {
         using var client = factory.CreateClient();
         var cancellationToken = TestContext.Current.CancellationToken;
-        var page = await client.GetStringAsync($"/?culture={culture}", cancellationToken);
+        var page = await client.GetStringAsync($"/DesignSystem?culture={culture}", cancellationToken);
         Assert.Contains($"lang=\"{culture}\" dir=\"{direction}\"", page);
 
         var token = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
@@ -51,7 +51,7 @@ public sealed class FoundationHttpTests(WebApplicationFactory<Program> factory)
                 ["__RequestVerificationToken"] = token,
                 ["DisplayName"] = input
             });
-            using var response = await client.PostAsync($"/?handler=Validate&culture={culture}", content, cancellationToken);
+            using var response = await client.PostAsync($"/DesignSystem?culture={culture}", content, cancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Contains(expected, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken)));
         }
