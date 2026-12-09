@@ -28,6 +28,27 @@ Before preparing a publish package from a fresh checkout, run `npm ci` and `npm 
 
 Enable TLS for the site's hostname and HTTPS redirect in the hosting panel. Rawnaq also redirects Staging traffic to HTTPS and retains secure cookies, HSTS and trusted-proxy restrictions. Keep forwarded headers disabled unless the actual proxy address or network is known and explicitly configured. Staging sends `X-Robots-Tag: noindex, nofollow, noarchive` and disallows crawling in `robots.txt`. These directives are separate from access control. Development routes and the test legal documents remain closed. [MonsterASP.NET HTTPS](https://help.monsterasp.net/domains-https) · [SMTP settings](https://help.monsterasp.net/emails/email-clients/protocol-settings) · [Private folders and certificates](https://help.monsterasp.net/websites/configuration/data-protection-keys)
 
+### Prepare the Staging PFX locally
+
+For a fresh Staging key ring, run the generator from the repository root in Windows PowerShell 5.1. Enter and confirm the passphrase at the masked prompts. The script exports a dedicated RSA-3072 certificate with an AES-256-protected PFX to a restricted folder under the current user's `%LOCALAPPDATA%`, prints the location and removes the temporary certificate and private key from the local certificate store.
+
+```powershell
+powershell.exe -NoProfile -File .\scripts\New-RawnaqStagingDataProtectionCertificate.ps1
+```
+
+Upload `rawnaq-staging.pfx` by SFTP or the hosting panel File Manager to `/private/certs/rawnaq-staging.pfx`, alongside the site's `/wwwroot`. This is an application-encryption certificate. Keep the existing HTTPS certificate for the public hostname.
+
+| Environment variable | Value for site115889 |
+|---|---|
+| `ASPNETCORE_ENVIRONMENT` | `Staging` |
+| `DataProtection__CertificatePath` | `D:\Sites\site115889\private\certs\rawnaq-staging.pfx` |
+| `DataProtection__CertificatePassword` | The passphrase entered in the local generator, saved in the hosting panel |
+| `DataProtection__KeysDirectory` | `D:\Sites\site115889\private\keys` |
+
+The IIS application-pool identity needs directory traversal and read access to the PFX. It needs Modify access to `private\keys` so it can read and create key-ring files and persist rotation. Give the upload account only the access needed to manage those private files, and keep both directories inaccessible to other websites and HTTP clients. Use the provider's private-folder permissions or ask support to verify the application identity's access when ACLs are unavailable in the panel.
+
+Rawnaq imports the Staging certificate from the PFX with `EphemeralKeySet` and persists encrypted Data Protection keys in the designated folder. Loading a user profile or importing a certificate into the IIS certificate store is unnecessary. Restart after setting the environment variables. Check that startup succeeds and newly created key XML uses `encryptedSecret`. Keep the file and key ring across deployments. If a ring already exists, recover the matching PFX first and retain the original certificate and key ring. A new PFX cannot decrypt keys protected by the old certificate.
+
 The public landing page contains only the product experience. The component showcase and validation examples are at `/DesignSystem` in Development. Both it and `/Development/Navigation` return 404 in Staging and Production.
 
 ## One-time database initialization

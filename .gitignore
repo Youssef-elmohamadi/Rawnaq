@@ -13,5 +13,7 @@ playwright-report/
 appsettings.Local.json
 appsettings.*.Local.json
 secrets.json
+*.pfx
+*.p12
 
 /src/Rawnaq.Web/wwwroot/generated/
