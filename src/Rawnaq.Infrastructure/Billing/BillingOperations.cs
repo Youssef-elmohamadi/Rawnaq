@@ -15,7 +15,7 @@ namespace Rawnaq.Infrastructure.Billing;
 
 internal sealed partial class BillingOperations(RawnaqDbContext database, MerchantTeam merchants, PlatformStaffAccess staff,
     ProjectBillingCatalog catalog, IFileStorage storage, TimeProvider time, IConfiguration configuration) :
-    IMerchantBilling, IFinanceAdministration, IProcessingCredits
+    IMerchantBilling, IFinanceAdministration, IProcessingCredits, IPriceReadiness
 {
     private const int PageSize = 24;
     private const long AmountLimit = 1_000_000_000;

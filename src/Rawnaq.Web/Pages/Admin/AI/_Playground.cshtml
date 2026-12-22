@@ -70,7 +70,7 @@
     <input type="hidden" name="service" value="@Model.Service" />
     <fieldset class="project-fields"><legend>@Text["Ai.ProviderAndModel"]</legend>
         <div class="ws-grid">
-        @foreach (var row in Model.Providers.Where(row => row.Settings.Active && row.Settings.Services.Contains(Model.Service)))
+        @foreach (var row in Model.Providers.Where(row => row.Settings.Kind != AiProviderKind.Gemini && row.Settings.Active && row.Settings.Services.Contains(Model.Service)))
         {
             <label><input type="checkbox" name="providers" value="@row.Id" checked="@(Model.Sample?.Providers.Contains(row.Id) == true)" />
                 <bdi>@row.Settings.Name · @row.Settings.Model</bdi></label>

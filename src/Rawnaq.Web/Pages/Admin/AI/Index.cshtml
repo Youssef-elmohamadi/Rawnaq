@@ -72,7 +72,15 @@
         </form>
     }
 
-    @if (area is "providers" or "models" or "routing")
+    @if (area is "providers" or "models")
+    {
+        <partial name="_Gemini" model="Model" />
+    }
+    @if (area == "routing")
+    {
+        <partial name="_Routing" model="Model" />
+    }
+    @if (area == "providers")
     {
         @if (Model.Providers.Count == 0)
         {
@@ -84,7 +92,7 @@
         else
         {
             <div class="billing-card-grid">
-                @foreach (var row in Model.Providers)
+                @foreach (var row in Model.Providers.Where(r => r.Settings.Kind != AiProviderKind.Gemini))
                 {
                     <article class="billing-purchase-card">
                         <div class="billing-package-head">
@@ -107,7 +115,7 @@
                 }
             </div>
         }
-        @if (edit)
+        @if (edit && Model.Provider?.Settings.Kind != AiProviderKind.Gemini)
         {
             var provider = Model.Provider?.Settings;
             @if (provider is not null)
@@ -121,7 +129,7 @@
                     <partial name="@field" model='new FinanceField("Provider.Name", "Ai.Name", provider?.Name)' />
                     <div class="ui-field">
                         <label for="provider-kind">@Text["Ai.ProviderType"]</label>
-                        @Html.DropDownList("Provider.Kind", Enum.GetValues<AiProviderKind>().Select(kind =>
+                        @Html.DropDownList("Provider.Kind", Enum.GetValues<AiProviderKind>().Where(k => k != AiProviderKind.Gemini).Select(kind =>
                             new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Provider." + kind], kind.ToString(),
                                 kind == (provider?.Kind ?? AiProviderKind.LocalImage))), new { id = "provider-kind" })
                     </div>

@@ -27,14 +27,19 @@ internal sealed partial class ProcessingService
         Workers.Attach(worker);
         worker.SeenUtc = Now;
         worker.ImageReady = worker.Images && hello.Images;
-        worker.Models = Json(worker.Text ? hello.Models.Where(AiContracts.LocalModel).Distinct(StringComparer.Ordinal).Take(40).ToArray() : []);
+        worker.Models = worker.ImageReady && hello.ImageModel == AiContracts.SegmentationModel
+            ? Json(new[] { AiContracts.SegmentationModel })
+            : Json(worker.Text ? hello.Models.Where(m => AiContracts.LocalModel(m) && m != AiContracts.SegmentationModel)
+                .Distinct(StringComparer.Ordinal).Take(40).ToArray() : []);
     }
 
     public Task<bool> HeartbeatAsync(WorkerCredentials worker, WorkerHello hello, CancellationToken token) => WriteAsync(async () =>
     {
-        if (hello.Models is null || await VerifyWorkerAsync(worker, token) is not { } record) return false;
+        if (hello.Models is null || await VerifyWorkerAsync(worker, token) is not { } record ||
+            hello.ImageModel is not null && (hello.ImageModel != AiContracts.SegmentationModel ||
+            !record.Images || record.Text || environment.EnvironmentName is not ("Staging" or "Testing" or "Development"))) return false;
         Observe(record, hello);
-        await RecoverExpiredAsync(token);
+        if (hello.ImageModel is null) await RecoverExpiredAsync(token);
         return true;
     }, token);
 
@@ -45,21 +50,33 @@ internal sealed partial class ProcessingService
             if (request.Request == Guid.Empty || Math.Abs((clock.GetUtcNow() - request.SentUtc).TotalMinutes) > 2 ||
                 request.Capabilities?.Models is null || await VerifyWorkerAsync(worker, token) is not { } record)
                 return (false, null);
+            var scoped = request.Capabilities.ImageModel == AiContracts.SegmentationModel;
+            if (scoped ? request.Workspace is not > 0 || request.Project is not > 0 ||
+                    !record.Images || record.Text || !request.Capabilities.Images ||
+                    environment.EnvironmentName is not ("Staging" or "Testing" or "Development")
+                : request.Workspace != null || request.Project != null || request.Capabilities.ImageModel != null)
+                return (false, null);
+            var imageModel = scoped ? AiContracts.SegmentationModel : AiContracts.LocalImageModel;
             Observe(record, request.Capabilities);
-            await RecoverExpiredAsync(token);
+            await RecoverExpiredAsync(token, request.Workspace, request.Project);
             var repeated = await Attempts.AsNoTracking().SingleOrDefaultAsync(row => row.WorkerId == worker.Id && row.ClaimRequest == request.Request, token);
             if (repeated is not null)
             {
                 var row = await Operations.AsNoTracking().SingleOrDefaultAsync(item => item.Id == repeated.OperationId &&
                     item.LeaseId == repeated.Id && item.State == AiOperationState.Running && item.LeaseUntilUtc > now, token);
-                return (true, row is not null && await MayAccessAsync(row, token) ? Claim(row) : null);
+                if (row is null || (scoped && (row.AccountId != request.Workspace || row.ProjectId != request.Project ||
+                    row.Kind != AiProviderKind.LocalImage)) || row.Kind == AiProviderKind.LocalImage && row.Model != imageModel)
+                    return (true, null);
+                return (true, await MayAccessAsync(row, token) ? Claim(row) : null);
             }
             if (await Operations.AnyAsync(row => row.WorkerId == worker.Id && row.State == AiOperationState.Running, token))
                 return (true, null);
 
             var modelNames = Read<string[]>(record.Models);
             var pending = await Operations.Where(row => row.State == AiOperationState.Pending && row.AvailableUtc <= now &&
-                    (row.Kind == AiProviderKind.LocalImage && record.ImageReady || row.Kind == AiProviderKind.Ollama && modelNames.Contains(row.Model)))
+                    (!scoped || row.AccountId == request.Workspace && row.ProjectId == request.Project) &&
+                    (row.Kind == AiProviderKind.LocalImage && record.ImageReady && row.Model == imageModel ||
+                     !scoped && record.Text && row.Kind == AiProviderKind.Ollama && modelNames.Contains(row.Model)))
                 .OrderBy(row => row.AvailableUtc).ThenBy(row => row.Id).Take(96).ToListAsync(token);
             foreach (var row in pending)
             {
@@ -74,8 +91,8 @@ internal sealed partial class ProcessingService
                 }
 
                 var provider = await Providers.AsNoTracking().SingleAsync(value => value.Id == row.ProviderId, token);
-                var settings = Read<AiProviderSettings>(provider.Settings);
-                if (!ProviderAllowed(settings, row.Service, job.AccountId is null) || settings.Kind != row.Kind || settings.Model != row.Model)
+                var settings = Document(provider).Public;
+                if (!LocalAllowed(settings, row.Service) || settings.Kind != row.Kind || settings.Model != row.Model)
                 {
                     row.State = AiOperationState.Failed;
                     row.Error = AiFailure.Unavailable;
@@ -267,10 +284,12 @@ internal sealed partial class ProcessingService
             row.AvailableUtc = error == AiFailure.Quota ? Now.Date.AddDays(1) : Now.AddSeconds(15 * Math.Max(1, row.Attempts));
     }
 
-    private async Task RecoverExpiredAsync(CancellationToken token)
+    private async Task RecoverExpiredAsync(CancellationToken token, long? workspace = null, long? project = null, bool externalOnly = false)
     {
         var now = Now;
         var expired = await Operations.Where(row => row.State == AiOperationState.Running &&
+            (!externalOnly || row.Kind == AiProviderKind.Gemini) &&
+            (workspace == null || row.AccountId == workspace && row.ProjectId == project && row.Model == AiContracts.SegmentationModel) &&
             (row.LeaseUntilUtc <= now || row.WorkerId != null && !Workers.Any(worker => worker.Id == row.WorkerId && worker.Active)))
             .OrderBy(row => row.LeaseUntilUtc).Take(64).ToListAsync(token);
         if (expired.Count == 0) return;
@@ -278,9 +297,9 @@ internal sealed partial class ProcessingService
         {
             var attempt = await Attempts.FindAsync([row.LeaseId!.Value], token);
             attempt!.EndedUtc = now;
-            attempt.Error = AiFailure.Interrupted;
+            attempt.Error = row.Kind == AiProviderKind.Gemini ? AiFailure.Uncertain : AiFailure.Interrupted;
             var job = (await Jobs.FindAsync([row.JobId], token))!;
-            Fail(row, AiFailure.Interrupted, job.State == AiJobState.Cancelling);
+            Fail(row, attempt.Error, job.State == AiJobState.Cancelling);
             row.LeaseUntilUtc = null;
         }
         await database.SaveChangesAsync(token);

@@ -84,7 +84,11 @@ public static class DependencyInjection
         services.AddScoped<Rawnaq.Application.Billing.IFinanceAdministration>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Billing.BillingOperations>());
         services.AddScoped<Rawnaq.Application.Billing.IProcessingCredits>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Billing.BillingOperations>());
         services.AddScoped<Rawnaq.Infrastructure.Projects.ProcessingCatalog>();
-        services.AddScoped<Rawnaq.Infrastructure.Processing.GeminiDemoAdapter>();
+        services.AddSingleton<Rawnaq.Infrastructure.Processing.GeminiAdapter>();
+        services.AddSingleton<Rawnaq.Infrastructure.Processing.GeminiHealth>();
+        services.AddHostedService<Rawnaq.Infrastructure.Processing.GeminiDispatcher>();
+        services.AddScoped<Rawnaq.Application.Billing.IPriceReadiness>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Billing.BillingOperations>());
+        services.AddScoped<Rawnaq.Application.Processing.IAiDashboard>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Processing.ProcessingService>());
         services.AddScoped<Rawnaq.Infrastructure.Processing.ProcessingRetentionNotices>();
         services.AddScoped<Rawnaq.Infrastructure.Processing.ProcessingService>();
         services.AddScoped<Rawnaq.Application.Processing.IProcessingOrchestrator>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Processing.ProcessingService>());

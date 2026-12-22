@@ -138,7 +138,7 @@
 
     <form method="post" asp-page-handler="Estimate" asp-route-culture="@culture" class="ws-panel project-fields"
           data-quote-products data-project-key="@Model.Wallet.Workspace-@Model.Project.Row.Id"
-          data-reset-selection="@(Model.Quote is not null ? "true" : "false")">
+          data-reset-selection="@(Model.Quote is not null || Request.Method == "POST" ? "true" : "false")">
         <input name="search" value="@Model.Search" type="hidden" />
         <input name="p" value="@Model.Products.Page" type="hidden" />
         <div data-quote-other-products>

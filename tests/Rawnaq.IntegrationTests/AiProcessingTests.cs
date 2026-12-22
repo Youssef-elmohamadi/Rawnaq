@@ -109,6 +109,23 @@ public sealed class AiProcessingTests
         services.AddSingleton<TimeProvider>(clock);
         services.AddSingleton<IEmailService, DummyEmail>();
         services.AddInfrastructure(runtime.ConnectionString);
+        var googleKey = Guid.NewGuid().ToString("N");
+        var invocations = new List<string>();
+        var responseStatus = HttpStatusCode.OK;
+        services.AddSingleton(new GeminiAdapter(new GeminiHttp(async request =>
+        {
+            if (request.Headers.GetValues("x-goog-api-key").Single() != googleKey)
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            if (request.Method == HttpMethod.Get) return GeminiHttp.Json(new
+            {
+                models = new[] { "gemini-fixture-a", "gemini-fixture-b" }.Select(id =>
+                    new { name = "models/" + id, supportedGenerationMethods = new[] { "generateContent" } })
+            });
+            invocations.Add(request.RequestUri!.AbsolutePath);
+            var body = await request.Content!.ReadAsStringAsync(token);
+            if (responseStatus != HttpStatusCode.OK) return new HttpResponseMessage(responseStatus);
+            return GeminiHttp.Generation(body.Contains(AiContracts.SyntheticName) ? AiContracts.SyntheticName : "Cotton tote");
+        })));
         services.AddScoped<IAuthenticationService, SyntheticAuthentication>();
         await using var provider = services.BuildServiceProvider();
 
@@ -267,7 +284,7 @@ public sealed class AiProcessingTests
             host.ConfigureServices(registration =>
             {
                 registration.RemoveAll<IHostedService>();
-                registration.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+                registration.AddSingleton(provider.GetRequiredService<IDataProtectionProvider>());
                 registration.AddSingleton<IFileStorage>(files);
                 registration.AddSingleton<TimeProvider>(clock);
             });
@@ -299,7 +316,7 @@ public sealed class AiProcessingTests
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         Assert.NotEmpty(await download.Content.ReadAsByteArrayAsync(token));
 
-        async Task<HttpResponseMessage> OpenPage(string path, ClaimsPrincipal principal)
+        async Task<HttpResponseMessage> OpenPage(string path, ClaimsPrincipal principal, HttpContent? post = null, string? antiCookie = null)
         {
             var options = web.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
             var proof = new AuthenticationProperties(new Dictionary<string, string?>
@@ -307,8 +324,8 @@ public sealed class AiProcessingTests
                 [IdentitySessionEvents.SecretKey] = principal.FindFirstValue("fixture-session"),
                 ["rawnaq:mfa"] = principal.HasClaim(IdentityAccess.StaffMfaClaim, "true") ? "1" : "0"
             }) { IssuedUtc = clock.GetUtcNow(), ExpiresUtc = clock.GetUtcNow().AddMinutes(30) };
-            using var page = new HttpRequestMessage(HttpMethod.Get, path);
-            page.Headers.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(new(principal, proof, IdentityConstants.ApplicationScheme))}");
+            using var page = new HttpRequestMessage(post == null ? HttpMethod.Get : HttpMethod.Post, path) { Content = post };
+            page.Headers.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(new(principal, proof, IdentityConstants.ApplicationScheme))}{antiCookie}");
             using var client = web.CreateClient(new WebApplicationFactoryClientOptions
                 { BaseAddress = new("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
             return await client.SendAsync(page, token);
@@ -316,6 +333,10 @@ public sealed class AiProcessingTests
 
         using var adminPage = await OpenPage("/Admin/AI/providers", admin.User);
         Assert.Equal(HttpStatusCode.OK, adminPage.StatusCode);
+        using var csrf = await OpenPage("/Admin/AI/providers?handler=Gemini", admin.User,
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["credential"] = googleKey }));
+        Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
+        Assert.DoesNotContain(googleKey, await csrf.Content.ReadAsStringAsync(token));
         using var walletPricing = await OpenPage("/Admin/Billing/pricing", admin.User);
         Assert.Equal(HttpStatusCode.OK, walletPricing.StatusCode);
         var processingPage = $"/Account/Projects/{workspace}/{mainProject}/processing";
@@ -398,6 +419,82 @@ public sealed class AiProcessingTests
         Assert.True((await Merchant(port => port.CancelAsync(workspace, quotaProject, waiting.Job!.Value, token))).Success);
         Assert.Equal(0, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Reserved);
 
+        // Explicit local-only extension of the isolated database fixture. No external services.
+        if (Environment.GetEnvironmentVariable("RAWNAQ_TEST_SEGMENTATION") is { Length: > 0 } local)
+        {
+            Task<T> Catalog<T>(Func<IProjects, Task<T>> action) => As(owner.User, action);
+            var created = await Catalog(x => x.SaveAsync(workspace, null, Guid.NewGuid(), new(store.Id, "Photo test", null), token));
+            Assert.Null(created.Error);
+            var target = created.Id!.Value;
+            async Task<Guid> Revision() => (await Catalog(x => x.ReadAsync(workspace, target, token)))!.Version;
+            var rev = await Revision();
+            Assert.Null((await Catalog(x => x.PreferencesAsync(workspace, target, rev, Enhancement.RemoveBackground, store.Profile, token))).Error);
+            using var csv = new MemoryStream("SKU,Product name,Price\nCAM123,Camera,50\n"u8.ToArray());
+            var sheet = await Catalog(x => x.UploadAsync(workspace, target, Guid.NewGuid(), "catalog.csv", csv, null, token));
+            Assert.Null(sheet.Error);
+            var mapping = await Catalog(x => x.PreviewAsync(workspace, target, sheet.Id!.Value, null, token));
+            rev = await Revision();
+            Assert.Null((await Catalog(x => x.MapAsync(workspace, target, sheet.Id!.Value, rev, 0, mapping!.Mapping, token))).Error);
+            using var photo = File.OpenRead(Path.Combine(local, "samples", "1526170375885-4d8ecf77b99f.jpg"));
+            Assert.Null((await Catalog(x => x.UploadAsync(workspace, target, Guid.NewGuid(), "CAM123.jpg", photo, null, token))).Error);
+            rev = await Revision();
+            Assert.Null((await Catalog(x => x.MatchAsync(workspace, target, rev, token))).Error);
+            rev = await Revision();
+            Assert.Null((await Catalog(x => x.ConfirmAsync(workspace, target, rev, token))).Error);
+            var prices = await Finance(x => x.RatesAsync(BillingService.BackgroundRemoval, 1, token));
+            var latest = prices!.Items.Max(x => x.Version);
+            var priced = await Finance(x => x.SaveRateAsync(BillingService.BackgroundRemoval,
+                rate with { ExpectedVersion = latest, EffectiveUtc = clock.Utc }, token));
+            Assert.True(priced.Succeeded, priced.Error);
+            var accepted = await Quote(target, new([], false, true, 1, true, [BillingService.BackgroundRemoval]));
+            Assert.Equal(0, accepted.Required);
+            var route = imageSettings with { Name = "CPU", Model = AiContracts.SegmentationModel, Environment = "Testing",
+                Concurrency = 1, TimeoutSeconds = 240, Services = [BillingService.BackgroundRemoval] };
+            Assert.True((await Setup(x => x.SaveProviderAsync(null, route, token))).Success);
+            var hello = new WorkerHello(true, [], AiContracts.SegmentationModel);
+            using var pulse = await http.PostAsJsonAsync("/internal/ai-worker/heartbeat", hello, token);
+            Assert.Equal(HttpStatusCode.NoContent, pulse.StatusCode);
+            var start = await Merchant(x => x.StartAsync(workspace, target, accepted.Reference, token));
+            Assert.True(start.Success, start.Error);
+            Assert.Null((await Claim(second, imageHello)).Claim);
+            var request = new WorkerPoll(Guid.NewGuid(), clock.GetUtcNow(), hello, workspace, target);
+            const string path = "/internal/ai-worker/claim-selected";
+            using var wrong = await http.PostAsJsonAsync(path, request with { Project = mainProject }, token);
+            Assert.Equal(HttpStatusCode.NoContent, wrong.StatusCode);
+            using var claimResponse = await http.PostAsJsonAsync(path, request, token);
+            claimResponse.EnsureSuccessStatusCode();
+            var task = (await claimResponse.Content.ReadFromJsonAsync<WorkerClaim>(token))!;
+            using var replay = await http.PostAsJsonAsync(path, request with { Workspace = otherWorkspace.Id }, token);
+            Assert.Equal(HttpStatusCode.NoContent, replay.StatusCode);
+            using var fetch = new HttpRequestMessage(HttpMethod.Post, $"/internal/ai-worker/asset/{task.Operation:D}");
+            fetch.Headers.Add("X-Rawnaq-Lease", task.Lease.ToString());
+            using var asset = await http.SendAsync(fetch, token);
+            asset.EnsureSuccessStatusCode();
+            using var raw = new MemoryStream(await asset.Content.ReadAsByteArrayAsync(token));
+            using var output = new MemoryStream();
+            using var engine = new Segmentation(Path.Combine(local, "venv", "Scripts", "python.exe"), Path.Combine(local, "inference.py"));
+            using var renew = await http.PostAsJsonAsync($"/internal/ai-worker/renew/{task.Operation:D}", new WorkerTicket(task.Lease), token);
+            Assert.Equal(HttpStatusCode.NoContent, renew.StatusCode);
+            Assert.Null(await engine.ProcessAsync(raw, output, task.Service, task.Image!, token));
+            using var upload = new HttpRequestMessage(HttpMethod.Post, $"/internal/ai-worker/report/{task.Operation:D}");
+            upload.Headers.Add("X-Rawnaq-Lease", task.Lease.ToString());
+            upload.Content = new ByteArrayContent(output.ToArray());
+            upload.Content.Headers.ContentType = new("application/octet-stream");
+            using var saved = await http.SendAsync(upload, token);
+            Assert.Equal(HttpStatusCode.NoContent, saved.StatusCode);
+            Assert.Equal(AiJobState.AwaitingReview, (await Merchant(x => x.ReadAsync(workspace, target, start.Job, 1, token)))!.State);
+            var file = await Merchant(x => x.ResultAsync(workspace, target, task.Operation, token));
+            Assert.NotNull(file);
+            using var delivered = new MemoryStream();
+            await file.Stream.CopyToAsync(delivered, token);
+            Assert.Equal(output.ToArray(), delivered.ToArray());
+            Assert.Null(await Merchant(x => x.ResultAsync(otherWorkspace.Id, target, task.Operation, token)));
+            var after = (await Billing(x => x.WalletAsync(workspace, token)))!;
+            Assert.Equal(7, after.Trial.UsedImages);
+            Assert.Equal(0, after.Totals!.Reserved);
+            Assert.Equal(80, after.Totals.Available);
+        }
+
         var workerRecord = Assert.Single((await Setup(port => port.WorkersAsync(token)))!, row => row.Id == first.Id);
         Assert.True((await Setup(port => port.SaveWorkerAsync(first.Id, workerRecord.Settings with { Active = false }, null, token))).Success);
         Assert.False((await Claim(first, imageHello)).Authorized);
@@ -423,6 +520,117 @@ public sealed class AiProcessingTests
         Assert.Equal(7, await Cleanup());
         Assert.Empty(await assets.ToListAsync(token));
         Assert.Equal(80, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Available);
+
+        var trialBeforeGoogle = (await Billing(port => port.WalletAsync(workspace, token)))!.Trial;
+        Task<T> Dashboard<T>(Func<IAiDashboard, Task<T>> action) => As(admin.User, action);
+        async Task<AiDashboard> State() => (await Dashboard(port => port.DashboardAsync(token)))!;
+        async Task<GeminiView> Google() => Assert.Single((await State()).Providers);
+        Task<bool> Dispatch() => As<ProcessingService, bool>(null, port => port.DispatchAsync(token));
+        Assert.Null(await As<IAiDashboard, AiDashboard?>(owner.User, port => port.DashboardAsync(token)));
+        using var providerForm = await OpenPage("/Admin/AI/providers?culture=en", admin.User);
+        var markup = await providerForm.Content.ReadAsStringAsync(token);
+        Assert.Contains("name=\"credential\"", markup);
+        var antiToken = System.Text.RegularExpressions.Regex.Match(markup, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        var cookies = string.Concat(providerForm.Headers.GetValues("Set-Cookie").Select(c => "; " + c.Split(';')[0]));
+        foreach (var confirmed in new[] { false, true })
+        {
+            using var saved = await OpenPage("/Admin/AI/providers?handler=Gemini", admin.User,
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = antiToken, ["credential"] = googleKey,
+                    ["displayName"] = "Test provider", ["target"] = "Testing", ["dailyLimit"] = "25",
+                    ["project"] = "project-fixture", ["confirmed"] = confirmed.ToString()
+                }), cookies);
+            var html = await saved.Content.ReadAsStringAsync(token);
+            Assert.DoesNotContain(googleKey, html);
+            Assert.DoesNotContain(googleKey, saved.Headers.ToString());
+            Assert.Equal(confirmed ? HttpStatusCode.Redirect : HttpStatusCode.OK, saved.StatusCode);
+            if (!confirmed) Assert.Contains("Test provider", html);
+        }
+        var draft = await Google();
+        Assert.False(draft.Active);
+        Assert.DoesNotContain(googleKey, System.Text.Json.JsonSerializer.Serialize(draft));
+        Assert.DoesNotContain(googleKey, (await db.Set<AiProviderRecord>().AsNoTracking().SingleAsync(r => r.Id == draft.Id, token)).Settings);
+        var edits = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Dashboard(port =>
+            port.SaveGeminiAsync(draft.Id, draft.Version, draft.Name, draft.Project, "Testing", 25, "", false, token))));
+        Assert.Single(edits, e => e.Success);
+        Assert.Single(edits, e => e.Error == "Ai.Conflict");
+        draft = await Google();
+        Assert.True((await Dashboard(port => port.RefreshAsync(draft.Id, draft.Version, token))).Success);
+        draft = await Google();
+        Assert.Equal(2, draft.Catalog.Length);
+        Assert.Equal("Ai.ExecutorOffline", (await Dashboard(port => port.TestAsync(draft.Id, draft.Version, draft.Catalog[0].Id, true, token))).Error);
+        Assert.False(await Dispatch());
+        foreach (var candidate in draft.Catalog)
+        {
+            var current = await Google();
+            Assert.True((await Dashboard(port => port.TestAsync(current.Id, current.Version, candidate.Id, true, token))).Success);
+        }
+        Assert.Equal(80, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Available);
+        Assert.Equal(2, (await Google()).Checks.Count(c => c.Outcome == AiFailure.None));
+        foreach (var panel in new[] { "models", "routing", "providers" })
+        {
+            using var view = await OpenPage($"/Admin/AI/{panel}?id={draft.Id}&culture=ar", admin.User);
+            Assert.Equal(HttpStatusCode.OK, view.StatusCode);
+            Assert.DoesNotContain(googleKey, await view.Content.ReadAsStringAsync(token));
+        }
+        async Task Assign(string model)
+        {
+            var board = await State();
+            var change = board.Routes.Where(r => (int)r.Service >= 8).Select(r =>
+                new RouteEdit(r.Service, r.Choices.Single(c => c.External && c.Label.EndsWith(model, StringComparison.Ordinal)).Value)).ToArray();
+            Assert.Equal(9, change.Length);
+            var result = await Dashboard(port => port.ApplyAsync(board.Revision, change, false, true, token));
+            Assert.True(result.Success, result.Error);
+            Assert.Equal("Ai.Conflict", (await Dashboard(port => port.ApplyAsync(board.Revision, change, false, true, token))).Error);
+        }
+        async Task<Guid> QueueText()
+        {
+            var project = await ProjectWithCatalog(1, 0);
+            var quote = await Quote(project, new([], false, true, 1, false, [BillingService.ProductTitle]));
+            Assert.Equal("Ai.PublicRequired", (await Merchant(port => port.StartAsync(workspace, project, quote.Reference, token))).Error);
+            var run = await Merchant(port => port.StartPublicAsync(workspace, project, quote.Reference, true, token));
+            Assert.True(run.Success, run.Error);
+            return run.Job!.Value;
+        }
+        await Assign("fixture-a");
+        var originalRun = await QueueText();
+        await Assign("fixture-b");
+        Assert.True(await Dispatch());
+        Assert.EndsWith("fixture-a:generateContent", invocations.Last());
+        var originalOp = await db.Set<AiOperation>().AsNoTracking().SingleAsync(o => o.JobId == originalRun, token);
+        Assert.DoesNotContain(googleKey, originalOp.Snapshot);
+        Assert.DoesNotContain("Ciphertext", originalOp.Snapshot);
+        Assert.Equal(AiOperationState.Succeeded, originalOp.State);
+        await QueueText();
+        Assert.True(await Dispatch());
+        Assert.EndsWith("fixture-b:generateContent", invocations.Last());
+        var prior = await State();
+        var undo = prior.Routes.Where(r => r.Previous != null).Select(r => new RouteEdit(r.Service, r.Previous!)).ToArray();
+        Assert.True((await Dashboard(port => port.ApplyAsync(prior.Revision, undo, true, true, token))).Success);
+        var live = await Google();
+        Assert.True((await Dashboard(port => port.SaveGeminiAsync(live.Id, live.Version, live.Name, live.Project, "Testing",
+            25, Guid.NewGuid().ToString(), true, token))).Success);
+        var replacement = await Google();
+        Assert.Equal("Ai.PlaygroundLimit", (await Dashboard(port => port.RefreshAsync(live.Id, replacement.Version, token))).Error);
+        clock.AddSeconds(21);
+        Assert.Equal("Ai.Failure.InvalidKey", (await Dashboard(port => port.RefreshAsync(live.Id, replacement.Version, token))).Error);
+        await QueueText();
+        responseStatus = HttpStatusCode.ServiceUnavailable;
+        Assert.True(await Dispatch());
+        Assert.EndsWith("fixture-a:generateContent", invocations.Last());
+        Assert.False(await Dispatch());
+        await QueueText();
+        live = await Google();
+        Assert.True((await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "revoke", token))).Success);
+        Assert.False(await Dispatch());
+        Assert.Equal(5, invocations.Count);
+        var finalWallet = (await Billing(port => port.WalletAsync(workspace, token)))!;
+        Assert.Equal(70, finalWallet.Totals!.Available);
+        Assert.Equal(0, finalWallet.Totals.Reserved);
+        Assert.Equal(trialBeforeGoogle, finalWallet.Trial);
+        clock.AddSeconds(1200);
+        Assert.Equal("Ai.Reverify", (await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "resume", token))).Error);
     }
 
     private static T JsonRead<T>(string value) => System.Text.Json.JsonSerializer.Deserialize<T>(value)!;

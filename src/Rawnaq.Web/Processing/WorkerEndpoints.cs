@@ -33,15 +33,19 @@ internal static class WorkerEndpoints
             var heartbeat = await request.ReadFromJsonAsync<WorkerHello>(token);
             return heartbeat is not null && await queue.HeartbeatAsync(worker, heartbeat, token) ? Results.NoContent() : Results.Unauthorized();
         });
-        endpoints.MapPost("/claim", async (HttpRequest request, IProcessingQueue queue, CancellationToken token) =>
+        // A separate route makes scoped workers fail closed against older hosts that ignore unknown JSON fields.
+        endpoints.MapPost("/claim", Claim);
+        endpoints.MapPost("/claim-selected", Claim);
+        static async Task<IResult> Claim(HttpRequest request, IProcessingQueue queue, CancellationToken token)
         {
             var worker = Credentials(request);
             if (worker is null) return Results.Unauthorized();
             var message = await request.ReadFromJsonAsync<WorkerPoll>(token);
-            if (message is null) return Results.BadRequest();
+            if (message?.Capabilities is null || request.Path.Value!.TrimEnd('/').EndsWith("/claim-selected", StringComparison.OrdinalIgnoreCase)
+                != (message.Capabilities.ImageModel == AiContracts.SegmentationModel)) return Results.BadRequest();
             var (authorized, claim) = await queue.ClaimAsync(worker, message, token);
             return !authorized ? Results.Unauthorized() : claim is null ? Results.NoContent() : Results.Json(claim);
-        });
+        }
         endpoints.MapPost("/renew/{operation:guid}", async (Guid operation, HttpRequest request, IProcessingQueue queue, CancellationToken token) =>
         {
             var worker = Credentials(request);

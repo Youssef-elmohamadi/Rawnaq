@@ -17,8 +17,8 @@ internal sealed partial class ProcessingService
         var options = input.Image ?? new();
         if (imageService && (image is null || !AiContracts.ImageOptions(options))) return new(new("Ai.InvalidImage"), []);
         var selected = input.Providers.Distinct().ToArray();
-        var routes = (await RoutesAsync(input.Service, true, token)).Where(route => selected.Contains(route.Id)).ToArray();
-        if (routes.Length != selected.Length || routes.Any(route => route.Settings.Kind == AiProviderKind.Gemini && !input.ApprovedSample))
+        var routes = (await LocalRoutesAsync(input.Service, token)).Where(route => selected.Contains(route.Id)).ToArray();
+        if (routes.Length != selected.Length)
             return new(new("Ai.ProviderUnavailable"), []);
         if (!input.ApprovedSample && !imageService && string.IsNullOrWhiteSpace(input.Name))
             return new(new("Ai.SampleNameRequired", Field: "Name"), []);
@@ -38,7 +38,6 @@ internal sealed partial class ProcessingService
             { return new(new("Ai.InvalidImage"), []); }
         }
 
-        var executions = new List<(Guid Operation, AiProviderSettings Provider)>();
         var jobResult = await WriteAsync<AiResult>(async () =>
         {
             if (await ManageAsync(token) != actor) return new("Ai.Reverify");
@@ -46,8 +45,8 @@ internal sealed partial class ProcessingService
             if (await Jobs.CountAsync(row => row.ActorId == actor && row.AccountId == null && row.CreatedUtc >= now.AddMinutes(-1), token) >= 3 ||
                 await Jobs.CountAsync(row => row.ActorId == actor && row.AccountId == null && row.CreatedUtc >= now.Date, token) >= 24)
                 return new("Ai.PlaygroundLimit");
-            routes = (await RoutesAsync(input.Service, true, token)).Where(route => selected.Contains(route.Id)).ToArray();
-            if (routes.Length != selected.Length || routes.Any(route => route.Settings.Kind == AiProviderKind.Gemini && !input.ApprovedSample))
+            routes = (await LocalRoutesAsync(input.Service, token)).Where(route => selected.Contains(route.Id)).ToArray();
+            if (routes.Length != selected.Length)
                 return new("Ai.ProviderUnavailable");
             PromptView? prompt = null;
             if (input.Prompt is { } promptId)
@@ -67,64 +66,15 @@ internal sealed partial class ProcessingService
                 AiContracts.Normalize(new(input.Name!, input.Description ?? "", "", "", "", "", "Neutral", input.Language, "", input.Instructions ?? ""));
             foreach (var route in routes)
             {
-                var external = route.Settings.Kind == AiProviderKind.Gemini;
-                var row = CreateWork(job, route, input.Service, external ? null : prompt, null, null, imageService ? null : sample,
-                    imageService ? options : null);
-                Operations.Add(row);
-                if (!external) continue;
-                if (await Attempts.CountAsync(attempt => attempt.ProviderId == route.Id && attempt.StartedUtc >= now.Date, token) >= route.Settings.DailyLimit ||
-                    await Operations.CountAsync(item => item.ProviderId == route.Id && item.State == AiOperationState.Running, token) >= route.Settings.Concurrency)
-                {
-                    row.State = AiOperationState.Failed;
-                    row.Error = AiFailure.Quota;
-                    continue;
-                }
-                row.State = AiOperationState.Running;
-                row.LeaseId = Guid.NewGuid();
-                row.LeaseUntilUtc = now.AddSeconds(25);
-                row.Attempts = 1;
-                Attempts.Add(new() { Id = row.LeaseId.Value, OperationId = row.Id, ProviderId = route.Id, ActorId = actor,
-                    StartedUtc = now, ProviderCost = route.Settings.EstimatedCost, Currency = route.Settings.Currency,
-                    CostKind = route.Settings.EstimatedCost.HasValue ? AiCostKind.Estimated : AiCostKind.Unknown });
-                executions.Add((row.Id, route.Settings));
-                job.State = AiJobState.Running;
+                Operations.Add(CreateWork(job, route, input.Service, prompt, null, null, imageService ? null : sample,
+                    imageService ? options : null));
             }
             await database.SaveChangesAsync(token);
             await FinishAsync(job, token);
             Audit(actor, "AiPlaygroundJob", 0, "AiPlaygroundQueued");
             return new(Job: job.Id);
         }, token);
-        if (!jobResult.Success)
-        {
-            if (asset is not null) await storage.DeleteAsync(asset, token);
-            return new(jobResult, []);
-        }
-        if (executions.Count == 0) return new(jobResult, []);
-        var completed = await Task.WhenAll(executions.Select(async item =>
-            (item.Operation, Result: await gemini.GenerateSampleAsync(item.Provider.Model, input.Service, input.Language,
-                item.Provider.TimeoutSeconds, token))));
-        await WriteAsync(async () =>
-        {
-            foreach (var value in completed)
-            {
-                var row = await Operations.FindAsync([value.Operation], token);
-                if (row?.State != AiOperationState.Running) continue;
-                var attempt = await Attempts.FindAsync([row.LeaseId!.Value], token);
-                attempt!.EndedUtc = Now;
-                attempt.InputTokens = value.Result.InputTokens;
-                attempt.OutputTokens = value.Result.OutputTokens;
-                attempt.DurationMs = value.Result.DurationMs;
-                attempt.Error = value.Result.Failure;
-                row.LeaseUntilUtc = null;
-                row.Error = value.Result.Failure;
-                row.State = value.Result.Failure == AiFailure.None ? AiOperationState.Succeeded : AiOperationState.Failed;
-                var output = AiContracts.ValidateOutput(value.Result.Json, row.Service, GeminiDemoAdapter.Sample(input.Language));
-                row.ResultJson = output is null ? null : Json(output);
-            }
-            await database.SaveChangesAsync(token);
-            await FinishAsync((await Jobs.FindAsync([jobResult.Job!.Value], token))!, token);
-            return true;
-        }, token);
-        return new(jobResult, completed.Select(item => item.Result).ToArray());
+        if (!jobResult.Success && asset is not null) await storage.DeleteAsync(asset, token);
+        return new(jobResult, []);
     }
 }

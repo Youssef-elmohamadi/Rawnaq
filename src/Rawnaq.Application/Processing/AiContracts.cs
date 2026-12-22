@@ -14,6 +14,12 @@ public static partial class AiContracts
     public const int TextLimit = 16 * 1024;
     public const int ImageLimit = 12 * 1024 * 1024;
     public const string LocalImageModel = "rawnaq-image-v1";
+    public const string SegmentationModel = "rawnaq-birefnet-lite-v1";
+    public static bool ImageRoute(AiProviderSettings route) =>
+        route.Model == LocalImageModel || route.Model == SegmentationModel &&
+        route.Environment is "Staging" or "Testing" or "Development" &&
+        route.Services is { Length: > 0 } && route.Services.All(s => s is BillingService.BackgroundRemoval
+            or BillingService.ImageEnhancement or BillingService.LightingCorrection or BillingService.ImageResize);
     public const string SyntheticName = "Sample cotton tote";
     public const string SyntheticDescription = "Reusable cotton tote with two handles. Natural finish.";
     public const string Schema = """
@@ -59,6 +65,8 @@ public static partial class AiContracts
         value.Size is >= 128 and <= 2400 && value.Padding >= 0 && value.Padding <= value.Size / 4 &&
         Enum.IsDefined(value.Format) && value.Quality is >= 35 and <= 100 && value.Brightness is >= -12 and <= 12 &&
         value.Contrast is >= -12 and <= 12 && (string.IsNullOrEmpty(value.Background) || ColorPattern().IsMatch(value.Background)) &&
+        (value.Style is null or "studio" or "gradient" or "solid") &&
+        (value.EndColor is null || ColorPattern().IsMatch(value.EndColor)) &&
         (string.IsNullOrEmpty(value.Dimensions) || Measurement(value.Dimensions));
 
     public static bool Measurement(string? value) => value is { Length: > 0 and <= 60 } && MeasurementPattern().IsMatch(value);

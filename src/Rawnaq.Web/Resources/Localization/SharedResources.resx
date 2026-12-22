@@ -2045,9 +2045,9 @@
   <data name="Billing.ReceiptUnavailable" xml:space="preserve"><value>The receipt could not be saved. Retry the upload.</value></data>
   <data name="Billing.ReasonRequired" xml:space="preserve"><value>Enter a reason for this financial action.</value></data>
   <data name="Billing.Insufficient" xml:space="preserve"><value>There are not enough available credits for this action.</value></data>
-  <data name="Billing.SelectionInvalid" xml:space="preserve"><value>Check the selected products, images, languages and variations.</value></data>
+  <data name="Billing.SelectionInvalid" xml:space="preserve"><value>Select eligible products, images for image services, and a language for text. Bilingual content needs both languages.</value></data>
   <data name="Billing.ProjectUnavailable" xml:space="preserve"><value>Confirm the imported catalog and select products from this project.</value></data>
-  <data name="Billing.MissingPrice" xml:space="preserve"><value>Pricing must be configured before these services can be quoted.</value></data>
+  <data name="Billing.MissingPrice" xml:space="preserve"><value>Some selected services have no active price. Remove them or contact support. Your selection is preserved.</value></data>
   <data name="Billing.QuoteExpired" xml:space="preserve"><value>This quotation expired. Calculate a new one.</value></data>
   <data name="Billing.QuoteChanged" xml:space="preserve"><value>The project changed. Calculate a new quotation.</value></data>
   <data name="Billing.TrialChanged" xml:space="preserve"><value>Trial availability changed. Calculate a new quotation.</value></data>
@@ -2110,7 +2110,7 @@
   <data name="Ai.ProductImageQuantity" xml:space="preserve"><value>Confirmed catalog: {0} products and {1} original images.</value></data>
   <data name="Ai.TrialBenefit" xml:space="preserve"><value>Trial credit deduction: {0}.</value></data>
   <data name="Ai.WorkerUnavailable" xml:space="preserve"><value>Waiting for an authorized worker with the required model or image capability.</value></data>
-  <data name="Ai.ProviderUnavailable" xml:space="preserve"><value>No compatible provider and authorized worker route is configured for the selected services.</value></data>
+  <data name="Ai.ProviderUnavailable" xml:space="preserve"><value>A selected service is unavailable. Try later or choose other services. No credits reserved.</value></data>
   <data name="Ai.ProjectChanged" xml:space="preserve"><value>The project or its confirmed catalog has changed. Return to the project and prepare a new quotation.</value></data>
   <data name="Ai.QuoteRequired" xml:space="preserve"><value>Accept a quotation for this project before starting processing.</value></data>
   <data name="Ai.QuoteMismatch" xml:space="preserve"><value>The quotation does not match the available processing inputs. Recalculate the quotation.</value></data>
@@ -2162,7 +2162,7 @@
   <data name="Ai.Attempts" xml:space="preserve"><value>Attempts and failures</value></data>
   <data name="Ai.Tokens" xml:space="preserve"><value>Input / output tokens</value></data>
   <data name="Ai.Duration" xml:space="preserve"><value>Execution duration (ms)</value></data>
-  <data name="Ai.PlaygroundHelp" xml:space="preserve"><value>Local tests can use your entries. Gemini uses only the built-in synthetic sample when the unbilled route is enabled. Playground runs never use merchant credits or trial allowances.</value></data>
+  <data name="Ai.PlaygroundHelp" xml:space="preserve"><value>Playground uses local routes. Test Gemini under Models. No merchant credits or trial are used.</value></data>
   <data name="Ai.Input" xml:space="preserve"><value>Original test input</value></data>
   <data name="Ai.DefaultPrompt" xml:space="preserve"><value>Use the active version</value></data>
   <data name="Ai.ApprovedSample" xml:space="preserve"><value>Use the built-in synthetic sample</value></data>
@@ -2179,7 +2179,7 @@
   <data name="Ai.SampleConfirm" xml:space="preserve"><value>Run this test with the selected provider and model?</value></data>
   <data name="Ai.RunTest" xml:space="preserve"><value>Run test</value></data>
   <data name="Ai.InvalidSettings" xml:space="preserve"><value>Check the settings and select supported values.</value></data>
-  <data name="Ai.ExternalDisabled" xml:space="preserve"><value>Gemini requires an explicitly configured unbilled project and approved model. Its route permits the built-in sample only.</value></data>
+  <data name="Ai.ExternalDisabled" xml:space="preserve"><value>Use the dedicated Google Gemini form and verify a free project.</value></data>
   <data name="Ai.Conflict" xml:space="preserve"><value>The record changed. Refresh and retry.</value></data>
   <data name="Ai.InvalidPrompt" xml:space="preserve"><value>Enter a valid prompt with supported placeholders.</value></data>
   <data name="Ai.InvalidWorkerHash" xml:space="preserve"><value>Enter the 64-character hexadecimal registration digest.</value></data>
@@ -2196,7 +2196,7 @@
   <data name="Ai.Admin.errors" xml:space="preserve"><value>Error history</value></data>
   <data name="Ai.Provider.LocalImage" xml:space="preserve"><value>Deterministic local image processor</value></data>
   <data name="Ai.Provider.Ollama" xml:space="preserve"><value>Local Ollama</value></data>
-  <data name="Ai.Provider.Gemini" xml:space="preserve"><value>Gemini synthetic samples only</value></data>
+  <data name="Ai.Provider.Gemini" xml:space="preserve"><value>Google Gemini Developer API</value></data>
   <data name="Ai.Environment.All" xml:space="preserve"><value>All configured environments</value></data>
   <data name="Ai.Environment.Development" xml:space="preserve"><value>Development</value></data>
   <data name="Ai.Environment.Staging" xml:space="preserve"><value>Staging</value></data>
@@ -2217,12 +2217,12 @@
   <data name="Ai.Count.failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Ai.Count.cancelled" xml:space="preserve"><value>Cancelled</value></data>
   <data name="Ai.Failure.Unavailable" xml:space="preserve"><value>The provider or worker input was unavailable.</value></data>
-  <data name="Ai.Failure.Quota" xml:space="preserve"><value>The provider quota has been reached. Pending work waits for the next quota window.</value></data>
-  <data name="Ai.Failure.InvalidOutput" xml:space="preserve"><value>The result failed content validation.</value></data>
+  <data name="Ai.Failure.Quota" xml:space="preserve"><value>Quota reached. Check usage and wait for capacity.</value></data>
+  <data name="Ai.Failure.InvalidOutput" xml:space="preserve"><value>Invalid or empty output. Review product facts and model compatibility.</value></data>
   <data name="Ai.Failure.InvalidImage" xml:space="preserve"><value>The image failed validation.</value></data>
   <data name="Ai.Failure.AmbiguousBackground" xml:space="preserve"><value>The background cannot be separated safely using the local image processor.</value></data>
   <data name="Ai.Failure.MissingDimensions" xml:space="preserve"><value>Verified dimensions are required for an overlay.</value></data>
-  <data name="Ai.Failure.TimedOut" xml:space="preserve"><value>The operation timed out.</value></data>
+  <data name="Ai.Failure.TimedOut" xml:space="preserve"><value>Timed out. Check usage before trying again.</value></data>
   <data name="Ai.Failure.Interrupted" xml:space="preserve"><value>The worker connection or operation was interrupted.</value></data>
   <data name="Ai.Failure.AccessRevoked" xml:space="preserve"><value>The initiating merchant’s authorization is no longer valid.</value></data>
   <data name="Ai.Failure.Rejected" xml:space="preserve"><value>The provider refused the request.</value></data>
@@ -2233,4 +2233,64 @@
   <data name="Platform.AI.Read" xml:space="preserve"><value>View AI operations</value></data>
   <data name="Platform.AI.Manage" xml:space="preserve"><value>Manage AI configuration and run playground tests</value></data>
   <data name="Ai.Job.Cancelling" xml:space="preserve"><value>Waiting for running operations to finish</value></data>
+  <data name="Ai.LiveKey" xml:space="preserve"><value>Active credential saved (UTC)</value></data>
+  <data name="Ai.DraftKey" xml:space="preserve"><value>Replacement draft (UTC)</value></data>
+  <data name="Ai.FreeNotice" xml:space="preserve"><value>Billing tier unknown. Check the project and model in AI Studio. Tests and live calls consume quota. Limits cannot prevent charges if billing is enabled. Only use public, non-sensitive data.</value></data>
+  <data name="Ai.FreeRequired" xml:space="preserve"><value>I verified billing is disabled in this project and free access is available for the selected models.</value></data>
+  <data name="Ai.PublicRequired" xml:space="preserve"><value>I confirm the product facts, brand and category are public and contain no personal or confidential information. I authorize sending them to unpaid Google Gemini for drafting. Google may use or review the data.</value></data>
+  <data name="Ai.PrivateInput" xml:space="preserve"><value>Review the selected products for private information or contact support for local processing. No credits reserved.</value></data>
+  <data name="Ai.ExecutorOnline" xml:space="preserve"><value>Web executor online. Generation needs a separate test.</value></data>
+  <data name="Ai.ExecutorOffline" xml:space="preserve"><value>Web executor offline. Check Web and database connectivity.</value></data>
+  <data name="Ai.KeyMissing" xml:space="preserve"><value>No key. Save a draft first.</value></data>
+  <data name="Ai.KeyLocked" xml:space="preserve"><value>Key inaccessible. Check the key ring and environment or replace it.</value></data>
+  <data name="Ai.DuplicateProject" xml:space="preserve"><value>Use a unique name and one provider per Google project.</value></data>
+  <data name="Ai.NewGemini" xml:space="preserve"><value>Add Google Gemini</value></data>
+  <data name="Ai.EditGemini" xml:space="preserve"><value>Edit Google Gemini</value></data>
+  <data name="Ai.GoogleProject" xml:space="preserve"><value>Google Cloud project ID</value></data>
+  <data name="Ai.WriteKey" xml:space="preserve"><value>API key (write only, leave blank to keep)</value></data>
+  <data name="Ai.Replace" xml:space="preserve"><value>Save settings or stage replacement key</value></data>
+  <data name="Ai.pause" xml:space="preserve"><value>Pause provider</value></data>
+  <data name="Ai.resume" xml:space="preserve"><value>Resume provider</value></data>
+  <data name="Ai.discard" xml:space="preserve"><value>Discard draft</value></data>
+  <data name="Ai.revoke" xml:space="preserve"><value>Revoke keys</value></data>
+  <data name="Ai.RevokeConfirm" xml:space="preserve"><value>Block new calls and remove both credentials from Rawnaq? Also revoke them at Google.</value></data>
+  <data name="Ai.LastCatalog" xml:space="preserve"><value>Last successful list</value></data>
+  <data name="Ai.Stale" xml:space="preserve"><value>Catalog missing or stale. Refresh models.</value></data>
+  <data name="Ai.CatalogOk" xml:space="preserve"><value>Catalog access verified</value></data>
+  <data name="Ai.RefreshCatalog" xml:space="preserve"><value>List or refresh models</value></data>
+  <data name="Ai.SearchModels" xml:space="preserve"><value>Search models</value></data>
+  <data name="Ai.Candidates" xml:space="preserve"><value>Text candidates</value></data>
+  <data name="Ai.Unsupported" xml:space="preserve"><value>Unsupported</value></data>
+  <data name="Ai.QuotaNotice" xml:space="preserve"><value>Send the built-in cotton tote sample only? Uses Google quota and no merchant credits or trial.</value></data>
+  <data name="Ai.TestModel" xml:space="preserve"><value>Test a synthetic product</value></data>
+  <data name="Ai.TestRequired" xml:space="preserve"><value>Choose an available model and repeat its generation test.</value></data>
+  <data name="Ai.CheckAge" xml:space="preserve"><value>Test history. Refresh the list and repeat generation within seven days to keep eligibility. Only verified models are offered for routing.</value></data>
+  <data name="Ai.Generated" xml:space="preserve"><value>Generation succeeded at the time shown</value></data>
+  <data name="Ai.NoAdapter" xml:space="preserve"><value>No generative image adapter installed.</value></data>
+  <data name="Ai.NoRoute" xml:space="preserve"><value>No active route. Assign a compatible provider.</value></data>
+  <data name="Ai.NoPrompt" xml:space="preserve"><value>Activate a valid prompt for this service.</value></data>
+  <data name="Ai.Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Ai.RotateAll" xml:space="preserve"><value>Reassign all routes using the old key together, or discard the draft.</value></data>
+  <data name="Ai.NoChanges" xml:space="preserve"><value>Choose a different route first.</value></data>
+  <data name="Ai.Auto" xml:space="preserve"><value>Local priority order</value></data>
+  <data name="Ai.Rollback" xml:space="preserve"><value>Restore previous routes</value></data>
+  <data name="Ai.RollbackPreview" xml:space="preserve"><value>Preview rollback</value></data>
+  <data name="Ai.From" xml:space="preserve"><value>from</value></data>
+  <data name="Ai.To" xml:space="preserve"><value>to</value></data>
+  <data name="Ai.Apply" xml:space="preserve"><value>Activate routes</value></data>
+  <data name="Ai.PreviewChanges" xml:space="preserve"><value>Preview changes</value></data>
+  <data name="Ai.RoutingHelp" xml:space="preserve"><value>Explicit choices override the bulk selection. Local priority follows configured fallback. A Gemini assignment uses the tested draft if present. Pricing is configured separately under Billing.</value></data>
+  <data name="Ai.AssignAll" xml:space="preserve"><value>Assign all compatible content services</value></data>
+  <data name="Ai.Keep" xml:space="preserve"><value>Keep current routes</value></data>
+  <data name="Ai.DefaultChoice" xml:space="preserve"><value>Keep or use bulk choice</value></data>
+  <data name="Ai.TrialReady" xml:space="preserve"><value>Priced with trial enabled</value></data>
+  <data name="Ai.Priced" xml:space="preserve"><value>Priced without trial</value></data>
+  <data name="Ai.Executor" xml:space="preserve"><value>Executor</value></data>
+  <data name="Ai.Online" xml:space="preserve"><value>Available</value></data>
+  <data name="Ai.Offline" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Ai.Failure.InvalidKey" xml:space="preserve"><value>Invalid credential. Check the key and replace the draft.</value></data>
+  <data name="Ai.Failure.Restricted" xml:space="preserve"><value>Access restricted. Check project permissions and region.</value></data>
+  <data name="Ai.Failure.ModelUnavailable" xml:space="preserve"><value>Model unavailable. Refresh the catalog and test another model.</value></data>
+  <data name="Ai.Failure.Blocked" xml:space="preserve"><value>Content blocked. Review the source before retrying.</value></data>
+  <data name="Ai.Failure.Uncertain" xml:space="preserve"><value>No confirmed outcome. Check usage before a new request.</value></data>
 </root>

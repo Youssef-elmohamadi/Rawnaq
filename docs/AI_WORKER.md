@@ -1,5 +1,25 @@
 # Windows processing worker
 
+## Staging CPU image processing
+
+Use Windows PowerShell from the repository root. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/ImageWorker/Worker.ps1 -Action Install` with Python 3.14 x64 and .NET 10 installed. This creates a dedicated venv, caches validated weights under the current user's LocalAppData/Rawnaq/ImageWorker and installs desktop shortcuts. Setup stores a random worker credential under Windows user DPAPI. Only the digest belongs in Admin/AI/workers. After MFA register a dedicated active image-only worker with text disabled, then enter its GUID locally. Never reuse an administrator credential.
+
+The installed worker targets https://rawnaq-test.runasp.net/ only. Start or Restart with blank scope sends heartbeats only. The optional EnableStartup action installs a monitor-only logon shortcut. DisableStartup removes it. Stop requests graceful cancellation. Status and Diagnostics show session counters, recent heartbeat and local resource use. Benchmark runs separately over ten cached public Unsplash photos, downloading missing test inputs only. No merchant inputs are sent to third-party services.
+
+Publish the matching Web build before enabling the new route. Configure Admin/AI/providers with name Rawnaq CPU Laptop, LocalImage, model `rawnaq-birefnet-lite-v1`, Staging, priority 0, active, no fallback, 240 seconds, one retry, one concurrent operation and a suggested test cap of 100 attempts/day. Leave cost and currency unset until measured. Ensure no competing active route wins on the selected services. Start with BackgroundRemoval only. ImageResize uses foreground segmentation too. ImageEnhancement and LightingCorrection use conventional corrections on the original. Each selected service produces an independent output. Do not enable generation, variations, dimension overlays or staff Playground for this route. Only configure for a controlled Staging test window. Provider activation is site-wide, so other projects can queue even when the laptop does not claim them.
+
+In Admin/Billing/pricing keep the approved rate if present. For an unpriced test service only, a suggested synthetic Staging setting is one credit per Image, EGP, provider cost blank, Active and Trial checked, effective now in UTC. Never overwrite historical prices or grant credits. Check the quote explicitly before accepting. Using the trial consumes the allowed successful uses.
+
+In Start, enter workspace/project from /Account/Projects/{workspace}/{project}/processing and confirm START only for a dedicated test project. All eligible pending operations within that selection may run. Stop after the test. No scope survives restart. The dedicated /internal/ai-worker/claim-selected route prevents old servers from ignoring the selection. Project selection narrows scheduling and does not replace server-side worker authentication, merchant authorization or lease checks. The ordinary claim route excludes this model. Existing workers use the legacy protocol below.
+
+Optional site settings for new jobs are AI__LocalImages__Size (1200, 128–2400), Padding (80, up to one quarter of size), Format (Webp, Png or Jpeg), Quality (88, range 35–100), Background (#RRGGBB), Style (solid, gradient or studio), EndColor (#RRGGBB), Reflection (false), Brightness and Contrast (−12 through 12). Prefix each key with AI__LocalImages__. Transparent WebP is the removal default. Use #FFFFFF for white. Composition is deterministic. The operation snapshot retains image options. Review thin details, reflective surfaces and translucent materials.
+
+### Model and verification
+
+The [original model card](https://huggingface.co/ZhengPeng7/BiRefNet_lite) and [ONNX conversion](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/tree/de15b22ba131738a16dff04aab8bdf8dc32e3ac1) specify MIT. Preserve [the MIT notice, Copyright (c) 2024 ZhengPeng](https://github.com/ZhengPeng7/BiRefNet/blob/main/LICENSE) with redistributed copies. See the [author's comments on commercial use and training datasets](https://huggingface.co/ZhengPeng7/BiRefNet/discussions/23). Production remains gated pending separate approval. The scripts pin both weight hashes. No weights or laptop credentials belong in Git.
+
+For the real inference integration check, install the worker, run Benchmark once and set RAWNAQ_TEST_SEGMENTATION to the installation directory only for the disposable AiProcessingTests run. The test uses synthetic actors, in-memory private file storage, EF and an ASP.NET Core test host. It exercises CSV mapping, JPEG upload, trial, authenticated worker endpoints, ONNX inference, delivery and settlement. It does not assert live IIS upload behavior.
+
 Run the worker on a trusted Windows machine with the .NET 10 SDK and network access to the Rawnaq HTTPS site. The local image path uses the pinned SkiaSharp Windows runtime assets. Ollama is optional. No hosted database connection, Python runtime, GPU or inbound listener is required.
 
 ## Installation and identity

@@ -54,6 +54,11 @@ public sealed record ReservedWork(Guid Quote, Guid Operation, long Workspace, lo
     IReadOnlyList<TrialTarget> TrialTargets, DateTime ExpiresUtc, ReservationStatus State, QuoteRequest Selection,
     IReadOnlyList<QuoteLine> Rates, Enhancement Enhancements, StoreProfile Brand, StoreProfile Overrides);
 
+public interface IPriceReadiness
+{
+    Task<Dictionary<BillingService, bool>> ConfiguredAsync(CancellationToken token);
+}
+
 public interface IMerchantBilling
 {
     Task<WalletView?> WalletAsync(long workspace, CancellationToken token);

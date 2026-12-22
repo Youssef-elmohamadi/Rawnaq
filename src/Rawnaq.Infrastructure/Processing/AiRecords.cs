@@ -110,5 +110,5 @@ internal sealed class AiAssetNotice
     public long RecipientId { get; set; }
     public DateTime? SentUtc { get; set; }
 }
-internal sealed record AiSnapshot(AiProviderSettings Provider, string? PromptTemplate, AiImageOptions? Image);
+internal sealed record AiSnapshot(AiProviderSettings Provider, string? PromptTemplate, AiImageOptions? Image, Guid? Credential = null);
 internal sealed record AiCharge(long Credits, Guid[] Operations, TrialTarget[] Trial);

@@ -37,6 +37,44 @@ client.DefaultRequestHeaders.Add("X-Rawnaq-Worker", id.ToString("D"));
 using var shutdown = new CancellationTokenSource();
 Console.CancelKeyPress += (_, args) => { args.Cancel = true; shutdown.Cancel(); };
 var images = new LocalImages();
+var home = Environment.GetEnvironmentVariable("RAWNAQ_IMAGE_HOME");
+var selected = args.Contains("--selected-images");
+var monitor = args.Contains("--heartbeat-only");
+var scoped = selected || monitor;
+long workspace = 0, project = 0;
+if (scoped && (string.IsNullOrEmpty(home) || ollama is not null || !Directory.Exists(home) ||
+    server.AbsoluteUri != "https://rawnaq-test.runasp.net/" ||
+    selected && (monitor || !long.TryParse(Environment.GetEnvironmentVariable("RAWNAQ_WORKSPACE"), out workspace) || workspace <= 0 ||
+    !long.TryParse(Environment.GetEnvironmentVariable("RAWNAQ_PROJECT"), out project) || project <= 0)))
+    return 3;
+if (!scoped && home != null) return 3;
+using var inference = scoped ? new Segmentation(Path.Combine(home!, "venv", "Scripts", "python.exe"),
+    Path.Combine(home!, "inference.py")) : null;
+var completed = 0;
+var failed = 0;
+long elapsed = 0;
+DateTimeOffset? seen = null;
+void Status(string state, Guid? operation = null)
+{
+    if (!scoped) return;
+    var path = Path.Combine(home!, "status.json");
+    var data = System.Text.Json.JsonSerializer.Serialize(new { state, seen, operation, completed, failed,
+        averageMs = completed + failed == 0 ? 0 : elapsed / (completed + failed), workspace, project, pid = Environment.ProcessId });
+    File.WriteAllText(path + ".tmp", data);
+    File.Move(path + ".tmp", path, true);
+}
+if (scoped)
+{
+    Status("Loading");
+    _ = Task.Run(async () =>
+    {
+        while (!shutdown.IsCancellationRequested)
+        {
+            if (File.Exists(Path.Combine(home!, "stop"))) { shutdown.Cancel(); return; }
+            await Task.Delay(500);
+        }
+    });
+}
 var imageReady = Environment.GetEnvironmentVariable("RAWNAQ_WORKER_IMAGES") != "0";
 if (imageReady)
 {
@@ -53,31 +91,48 @@ while (!shutdown.IsCancellationRequested)
 {
     try
     {
-        var capabilities = new WorkerHello(imageReady, ollama is null ? [] : await ollama.ModelsAsync(shutdown.Token));
-        using var response = await client.PostAsJsonAsync("/internal/ai-worker/claim",
-            new WorkerPoll(Guid.NewGuid(), DateTimeOffset.UtcNow, capabilities), shutdown.Token);
+        if (inference != null) await inference.ReadyAsync(shutdown.Token);
+        var capabilities = new WorkerHello(imageReady, ollama is null ? [] : await ollama.ModelsAsync(shutdown.Token),
+            scoped ? AiContracts.SegmentationModel : null);
+        using var response = monitor
+            ? await client.PostAsJsonAsync("/internal/ai-worker/heartbeat", capabilities, shutdown.Token)
+            : await client.PostAsJsonAsync(selected ? "/internal/ai-worker/claim-selected" : "/internal/ai-worker/claim",
+                new WorkerPoll(Guid.NewGuid(), DateTimeOffset.UtcNow, capabilities,
+                    selected ? workspace : null, selected ? project : null), shutdown.Token);
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             Console.Error.WriteLine("Worker authorization was rejected. Check the registration or rotate the credential.");
+            Status("Unauthorized");
             return 2;
         }
+        if (scoped && response.StatusCode == HttpStatusCode.NotFound) { Status("UpgradeRequired"); return 4; }
+        response.EnsureSuccessStatusCode();
+        seen = DateTimeOffset.UtcNow;
+        Status(monitor ? "Paused" : "Polling");
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
-            await Task.Delay(TimeSpan.FromSeconds(8), shutdown.Token);
+            await Task.Delay(TimeSpan.FromSeconds(monitor ? 45 : 8), shutdown.Token);
             continue;
         }
-        response.EnsureSuccessStatusCode();
+        if (monitor) return 4;
         var claim = await response.Content.ReadFromJsonAsync<WorkerClaim>(cancellationToken: shutdown.Token);
-        if (claim is not null) await ExecuteAsync(claim, shutdown.Token);
+        if (claim is not null)
+        {
+            if (selected && (claim.Kind != AiProviderKind.LocalImage || claim.Model != AiContracts.SegmentationModel)) return 4;
+            Status("Processing", claim.Operation);
+            await ExecuteAsync(claim, shutdown.Token);
+        }
     }
     catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
     catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or System.Text.Json.JsonException)
     {
+        Status("Disconnected");
         Console.Error.WriteLine("Rawnaq is temporarily unavailable. Retrying connection.");
         try { await Task.Delay(TimeSpan.FromSeconds(10), shutdown.Token); }
         catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
     }
 }
+Status("Stopped");
 return 0;
 
 async Task ExecuteAsync(WorkerClaim claim, CancellationToken stopping)
@@ -107,7 +162,8 @@ async Task ExecuteAsync(WorkerClaim claim, CancellationToken stopping)
                 await input.WriteAsync(buffer.AsMemory(0, count), execute.Token);
             }
             input.Position = 0;
-            var failure = await images.ProcessAsync(input, output, claim.Service, claim.Image ?? new(), execute.Token);
+            IImageProcessingProvider processor = inference is null ? images : inference;
+            var failure = await processor.ProcessAsync(input, output, claim.Service, claim.Image ?? new(), execute.Token);
             result = result with { Image = failure is null, Failure = Enum.TryParse<AiFailure>(failure, out var kind) ? kind : AiFailure.None };
         }
         else if (claim.Kind == AiProviderKind.Ollama && ollama is not null)
@@ -138,6 +194,9 @@ async Task ExecuteAsync(WorkerClaim claim, CancellationToken stopping)
         }
         else report.Content = JsonContent.Create(result);
         using var response = await client.SendAsync(report, stopping);
+        if (response.IsSuccessStatusCode && result.Failure == AiFailure.None) completed++; else failed++;
+        elapsed += timer.ElapsedMilliseconds;
+        Status(response.IsSuccessStatusCode ? "Polling" : "ReportRejected");
         Console.WriteLine(response.IsSuccessStatusCode ? "Operation outcome recorded." : "The server did not accept this operation outcome.");
     }
     finally
@@ -156,7 +215,12 @@ async Task RenewAsync(WorkerClaim claim, CancellationTokenSource operation, Canc
         {
             using var response = await client.PostAsJsonAsync($"/internal/ai-worker/renew/{claim.Operation:D}",
                 new WorkerTicket(claim.Lease), token);
-            if (response.IsSuccessStatusCode) continue;
+            if (response.IsSuccessStatusCode)
+            {
+                seen = DateTimeOffset.UtcNow;
+                Status("Processing", claim.Operation);
+                continue;
+            }
         }
         catch (HttpRequestException) { }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }

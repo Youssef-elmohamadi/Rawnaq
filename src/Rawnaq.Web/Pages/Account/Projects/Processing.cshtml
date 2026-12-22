@@ -71,6 +71,11 @@
                 }
                 <form method="post" asp-page-handler="Start" asp-route-culture="@culture" data-single-submit>
                     <input type="hidden" name="quote" value="@accepted.Reference" />
+                    @if (ready.External)
+                    {
+                        <label><input type="checkbox" name="confirmed" value="true" required aria-describedby="issue-confirmed" /> @Text["Ai.PublicRequired"]</label>
+                        <partial name="Components/_FieldIssue" model='@("confirmed")' />
+                    }
                     <button type="submit" class="ui-button ws-primary" data-confirm="@Text["Ai.StartConfirm"]">
                         <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
                         <span>@Text["Ai.Start"]</span>

@@ -7,20 +7,22 @@ namespace Rawnaq.Application.Processing;
 public sealed record AiProviderSettings(string Name, AiProviderKind Kind, string Model, bool Active, BillingService[] Services,
     int Priority, bool AllowFallback, int TimeoutSeconds, int Retries, int Concurrency, int DailyLimit, string Environment,
     decimal? EstimatedCost, string? Currency, Guid Version);
-public sealed record AiProviderView(long Id, AiProviderSettings Settings);
+public sealed record AiProviderView(long Id, AiProviderSettings Settings, Guid? Credential = null);
 public sealed record PromptView(long Id, BillingService Service, int Version, string Template, bool Active, DateTime CreatedUtc);
 public sealed record WorkerSettings(string Name, bool Active, bool Images, bool Text, Guid Version);
 public sealed record WorkerView(Guid Id, WorkerSettings Settings, DateTime? SeenUtc, string[] Models, bool ImageReady);
 public sealed record WorkerCredentials(Guid Id, string Secret);
-public sealed record WorkerHello(bool Images, string[] Models);
-public sealed record WorkerPoll(Guid Request, DateTimeOffset SentUtc, WorkerHello Capabilities);
+public sealed record WorkerHello(bool Images, string[] Models, string? ImageModel = null);
+public sealed record WorkerPoll(Guid Request, DateTimeOffset SentUtc, WorkerHello Capabilities,
+    long? Workspace = null, long? Project = null);
 public sealed record WorkerClaim(Guid Operation, Guid Lease, DateTime UntilUtc, BillingService Service, AiProviderKind Kind,
     string Model, int TimeoutSeconds, string? Language, string? Instructions, string? Facts, AiImageOptions? Image);
 public sealed record WorkerTicket(Guid Lease);
 public sealed record WorkerCompletion(Guid Lease, string? Json, AiFailure Failure = AiFailure.None, int? InputTokens = null,
     int? OutputTokens = null, int? DurationMs = null, bool Image = false);
 public sealed record AiImageOptions(int Size = 1200, int Padding = 80, AiImageFormat Format = AiImageFormat.Webp, int Quality = 88,
-    string? Background = null, string? Dimensions = null, int Brightness = 0, int Contrast = 0);
+    string? Background = null, string? Dimensions = null, int Brightness = 0, int Contrast = 0,
+    string? Style = null, string? EndColor = null, bool Reflection = false);
 public sealed record AiResult(string? Error = null, Guid? Job = null, long? Id = null, string? Field = null)
 {
     public bool Success => Error is null;
@@ -43,11 +45,12 @@ public sealed record ProcessingError(Guid Operation, Guid Job, long? Workspace, 
 public sealed record PlaygroundInput(long[] Providers, BillingService Service, long? Prompt, string Language,
     string? Name, string? Description, string? Instructions, bool ApprovedSample, AiImageOptions? Image);
 public sealed record PlaygroundReply(AiResult Result, IReadOnlyList<AiExecution> ExternalResults);
-public sealed record ProcessingReadiness(bool Allowed, bool WorkerAvailable, string? Error, QuoteView? Quote);
+public sealed record ProcessingReadiness(bool Allowed, bool WorkerAvailable, string? Error, QuoteView? Quote, bool External = false);
 
 public interface IProcessingOrchestrator
 {
     Task<ProcessingReadiness?> ReadinessAsync(long workspace, long project, Guid quote, CancellationToken token);
+    Task<AiResult> StartPublicAsync(long workspace, long project, Guid quote, bool confirmed, CancellationToken token);
     Task<AiResult> StartAsync(long workspace, long project, Guid quote, CancellationToken token);
     Task<ProcessingJobView?> ReadAsync(long workspace, long project, Guid? job, int page, CancellationToken token);
     Task<AiResult> CancelAsync(long workspace, long project, Guid job, CancellationToken token);

@@ -8,6 +8,17 @@ namespace Rawnaq.Infrastructure.Billing;
 
 internal sealed partial class BillingOperations
 {
+    private IQueryable<ServicePrice> CurrentPrices(DateTime now)
+    {
+        var current = Rates.AsNoTracking().Where(rate => rate.EffectiveUtc <= now);
+        return current.Where(rate => !current.Any(other => other.Service == rate.Service &&
+            (other.EffectiveUtc > rate.EffectiveUtc || other.EffectiveUtc == rate.EffectiveUtc && other.Version > rate.Version)));
+    }
+
+    public Task<Dictionary<BillingService, bool>> ConfiguredAsync(CancellationToken token) =>
+        CurrentPrices(Now).Where(rate => rate.Active && rate.Credits != null)
+            .ToDictionaryAsync(rate => rate.Service, rate => rate.Trial && rate.Credits > 0, token);
+
     private sealed record QuoteSnapshot(QuoteRequest Selection, QuoteLine[] Lines, TrialTarget[] Trial,
         Enhancement Enhancements, StoreProfile Brand, StoreProfile Overrides);
 
@@ -41,9 +52,7 @@ internal sealed partial class BillingOperations
                 return new("Billing.SelectionInvalid");
 
             var now = Now;
-            var current = Rates.AsNoTracking().Where(rate => rate.EffectiveUtc <= now && services.Contains(rate.Service));
-            var latest = await current.Where(rate => !current.Any(other => other.Service == rate.Service &&
-                    (other.EffectiveUtc > rate.EffectiveUtc || other.EffectiveUtc == rate.EffectiveUtc && other.Version > rate.Version)))
+            var latest = await CurrentPrices(now).Where(rate => services.Contains(rate.Service))
                 .ToDictionaryAsync(rate => rate.Service, token);
             missing = services.Where(service => !latest.TryGetValue(service, out var rate) || !rate.Active || rate.Credits is null).ToArray();
             if (missing.Count > 0) return new("Billing.MissingPrice");

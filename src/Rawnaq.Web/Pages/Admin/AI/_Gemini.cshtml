@@ -1,0 +1,129 @@
+@using Rawnaq.Web.Pages.Admin.Billing
+@using Rawnaq.Domain.Processing
+@model Rawnaq.Web.Pages.Admin.AI.IndexModel
+@{
+    var board = Model.Dashboard;
+    var edit = Model.Verified;
+    var culture = Model.Culture;
+    var models = Model.Area == "models";
+    var selected = board.Providers.FirstOrDefault(p => p.Id == Model.Provider?.Id);
+    if (models && selected == null) selected = board.Providers.FirstOrDefault();
+    var field = "/Pages/Admin/Billing/_Field.cshtml";
+}
+<section class="ws-panel project-fields">
+    <h3>@Text["Ai.Provider.Gemini"]</h3>
+    <p>@Text["Ai.FreeNotice"]</p>
+    <p role="status">@Text[board.ExecutorOnline ? "Ai.ExecutorOnline" : "Ai.ExecutorOffline"]</p>
+    <div class="billing-card-grid">
+        @foreach (var item in board.Providers)
+        {
+            <article class="billing-purchase-card">
+                <h3><bdi>@item.Name</bdi> · @item.Environment</h3>
+                <p>@Text[item.Active ? "Billing.Active" : "Billing.Inactive"] · @Text["Ai.DailyLimit"] @item.DailyLimit</p>
+                <p>@Text["Ai.LiveKey"] <bdi>@(item.RotatedUtc?.ToString("u") ?? Text["Ai.KeyMissing"])</bdi></p>
+                @if (item.DraftUtc != null) { <p>@Text["Ai.DraftKey"] <bdi>@item.DraftUtc.Value.ToString("u")</bdi></p> }
+                <div class="ws-row">
+                    <a class="ui-button ws-secondary" asp-route-panel="providers" asp-route-id="@item.Id" asp-route-culture="@culture">@Text["Ai.Admin.providers"]</a>
+                    <a class="ui-button ws-secondary" asp-route-panel="models" asp-route-id="@item.Id" asp-route-culture="@culture">@Text["Ai.Admin.models"]</a>
+                </div>
+            </article>
+        }
+    </div>
+    @if (!models && edit && (selected != null || Model.Provider == null))
+    {
+        @if (selected != null)
+        {
+            <a asp-route-panel="providers" asp-route-id="" asp-route-culture="@culture">@Text["Ai.NewGemini"]</a>
+            <div class="ws-row">
+                @foreach (var action in new[] { selected.Active ? "pause" : "resume", "discard", "revoke" })
+                {
+                    if (action == "discard" && selected.DraftUtc == null || action == "resume" && selected.RotatedUtc == null) continue;
+                    <form method="post" asp-page-handler="Credential" asp-route-id="@selected.Id" asp-route-culture="@culture" data-single-submit>
+                        <input type="hidden" name="version" value="@selected.Version" />
+                        <input type="hidden" name="command" value="@action" />
+                        <button type="submit" class="ui-button ws-secondary" data-confirm="@Text[action == "revoke" ? "Ai.RevokeConfirm" : "Ai.ConfigConfirm"]">@Text["Ai." + action]</button>
+                    </form>
+                }
+            </div>
+        }
+        <form method="post" asp-page-handler="Gemini" asp-route-id="@selected?.Id" asp-route-culture="@culture" data-single-submit autocomplete="off" class="project-fields">
+            <h3>@Text[selected == null ? "Ai.NewGemini" : "Ai.EditGemini"]</h3>
+            <input type="hidden" name="version" value="@(selected?.Version ?? Guid.Empty)" />
+            <div class="billing-form-grid">
+                <partial name="@field" model='new FinanceField("displayName", "Ai.Name", selected?.Name)' />
+                <partial name="@field" model='new FinanceField("project", "Ai.GoogleProject", selected?.Project)' />
+                <div class="ui-field">
+                    <label for="target">@Text["Ai.Environment"]</label>
+                    <input id="target" name="target" value="@board.Environment" readonly />
+                    <partial name="Components/_FieldIssue" model='@("target")' />
+                </div>
+                <partial name="@field" model='new FinanceField("dailyLimit", "Ai.DailyLimit", selected?.DailyLimit, "number")' />
+                <div class="ui-field billing-form-wide">
+                    <label for="credential">@Text["Ai.WriteKey"]</label>
+                    <input id="credential" type="password" name="credential" dir="ltr" autocomplete="new-password" maxlength="512" spellcheck="false" aria-describedby="issue-credential" />
+                    <partial name="Components/_FieldIssue" model='@("credential")' />
+                </div>
+            </div>
+            <label><input type="checkbox" name="confirmed" value="true" aria-describedby="issue-confirmed" /> @Text["Ai.FreeRequired"]</label>
+            <partial name="Components/_FieldIssue" model='@("confirmed")' />
+            <div><button type="submit" class="ui-button ws-primary">@Text[selected == null ? "Ai.NewGemini" : "Ai.Replace"]</button></div>
+        </form>
+    }
+    @if (models && selected == null)
+    {
+        <a asp-route-panel="providers" asp-route-culture="@culture">@Text["Ai.NewGemini"]</a>
+    }
+    @if (models && selected != null)
+    {
+        <h3><bdi>@selected.Name</bdi> · @Text[selected.DraftUtc.HasValue ? "Ai.DraftKey" : "Ai.LiveKey"]</h3>
+        <p>@Text["Ai.LastCatalog"] <bdi>@(selected.RefreshedUtc?.ToString("u") ?? "—")</bdi> · @Text[selected.Stale ? "Ai.Stale" : "Ai.CatalogOk"]</p>
+        @if (selected.Problem != null && selected.Problem != "Ai.Stale") { <p role="alert">@Text[selected.Problem]</p> }
+        @if (edit)
+        {
+            <form method="post" asp-page-handler="Catalog" asp-route-id="@selected.Id" asp-route-culture="@culture" data-single-submit>
+                <input type="hidden" name="version" value="@selected.Version" />
+                <button class="ui-button ws-secondary" type="submit">@Text["Ai.RefreshCatalog"]</button>
+            </form>
+        }
+        <form method="get" class="billing-filters">
+            <input type="hidden" name="id" value="@selected.Id" />
+            <input type="hidden" name="culture" value="@culture" />
+            <div class="ui-field">
+                <label for="model-search">@Text["Ai.SearchModels"]</label>
+                <input id="model-search" name="search" maxlength="100" value="@Model.Search" />
+            </div>
+            <button type="submit" class="ui-button ws-secondary">@Text["Project.Apply"]</button>
+        </form>
+        var matches = selected.Catalog.Where(c => c.Id.Contains(Model.Search ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
+        <p>@Text["Ai.Candidates"] @matches.Count(c => c.Candidate) · @Text["Ai.Unsupported"] @matches.Count(c => !c.Candidate)</p>
+        @if (matches.Any(m => !m.Candidate))
+        {
+            <details><summary>@Text["Ai.Unsupported"]</summary><p class="project-original"><bdi>@string.Join(" · ", matches.Where(m => !m.Candidate).Select(m => m.Id))</bdi></p></details>
+        }
+        @if (edit && !selected.Stale && matches.Any(m => m.Candidate))
+        {
+            <form method="post" asp-page-handler="TestModel" asp-route-id="@selected.Id" asp-route-culture="@culture" data-single-submit class="project-fields">
+                <input type="hidden" name="version" value="@selected.Version" />
+                <input type="hidden" name="search" value="@Model.Search" />
+                <div class="ui-field">
+                    <label for="gemini-model">@Text["Ai.Model"]</label>
+                    @Html.DropDownList("model", matches.Where(m => m.Candidate).Select(m => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(m.Id, m.Id)), "—", new { id = "gemini-model", required = "required", dir = "ltr" })
+                    <partial name="Components/_FieldIssue" model='@("model")' />
+                </div>
+                <label><input type="checkbox" name="confirmed" value="true" required aria-describedby="issue-confirmed" /> @Text["Ai.FreeRequired"]</label>
+                <partial name="Components/_FieldIssue" model='@("confirmed")' />
+                <div><button type="submit" class="ui-button ws-primary" data-confirm="@Text["Ai.QuotaNotice"]">@Text["Ai.TestModel"]</button></div>
+            </form>
+        }
+        <p>@Text["Ai.CheckAge"]</p>
+        @foreach (var check in selected.Checks)
+        {
+            <article class="billing-purchase-card">
+                <h3><bdi>@check.Model</bdi> · @Text[check.Expired ? "Ai.TestRequired" : check.Outcome == AiFailure.None ? "Ai.Generated" : "Ai.Failure." + check.Outcome]</h3>
+                <p><bdi>@check.AtUtc.ToString("u")</bdi> · @Text["Ai.Duration"] @check.DurationMs · @Text["Ai.Tokens"] <bdi>@(check.InputTokens?.ToString() ?? "—") / @(check.OutputTokens?.ToString() ?? "—")</bdi></p>
+                <p><bdi>@check.Preview</bdi></p>
+            </article>
+        }
+        <a class="ui-button ws-secondary" asp-route-panel="routing" asp-route-culture="@culture">@Text["Ai.Admin.routing"]</a>
+    }
+</section>

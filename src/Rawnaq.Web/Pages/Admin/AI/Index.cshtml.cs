@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -16,9 +19,17 @@ namespace Rawnaq.Web.Pages.Admin.AI;
 [EnableRateLimiting(PlatformAccess.AttemptPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [RequestSizeLimit(AiContracts.ImageLimit + 1024 * 1024)]
-public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAccess platform, UiText text) : PageModel
+public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAccess platform, UiText text, IAiDashboard dashboard, IDataProtectionProvider protection) : PageModel
 {
     public static string[] Sections { get; } = ["providers", "models", "routing", "prompts", "jobs", "workers", "usage", "playground", "errors"];
+    public AiDashboard Dashboard { get; private set; } = null!;
+    public string? Search { get; private set; }
+    public string? Proposed { get; private set; }
+    public RouteEdit[] Changes { get; private set; } = [];
+    public bool RollingBack { get; private set; }
+    private ITimeLimitedDataProtector PreviewToken => protection.CreateProtector("Rawnaq.AiPreview.v1",
+        User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value).ToTimeLimitedDataProtector();
+    private sealed record Proposal(string Revision, RouteEdit[] Changes, bool Rollback);
     public string Area { get; private set; } = "providers";
     public IReadOnlyList<AiProviderView> Providers { get; private set; } = [];
     public IReadOnlyList<PromptView> Prompts { get; private set; } = [];
@@ -39,8 +50,9 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
     [TempData] public string? AiNotice { get; set; }
 
     public async Task<IActionResult> OnGetAsync([FromRoute(Name = "panel")] string? area, long? id, Guid? worker, Guid? job, BillingService? service,
-        long? preview, int p, CancellationToken token)
+        long? preview, int p, string? search, CancellationToken token)
     {
+        Search = AiContracts.Clean(search, 100);
         await LoadAsync(area, id, worker, job, service, p, token);
         if (preview.HasValue && Area == "prompts") Preview = await ai.PreviewPromptAsync(preview, Service,
             Culture.StartsWith("ar", StringComparison.Ordinal) ? "ar" : "en", token);
@@ -60,6 +72,108 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
         }
         await LoadAsync(area, null, null, null, null, 1, token);
         return Page();
+    }
+
+    private async Task<bool> MayConfigureAsync(CancellationToken token) => Request.IsHttps &&
+        await platform.AllowsAsync(PlatformAccess.ManageAi, token);
+
+    public async Task<IActionResult> OnPostGeminiAsync(long? id, Guid version, [FromForm] string? displayName,
+        [FromForm] string? project, [FromForm] string? target, [FromForm] int dailyLimit, [FromForm] bool confirmed,
+        CancellationToken token)
+    {
+        if (!await MayConfigureAsync(token)) return Forbid();
+        // Intentionally never model-bind, echo, log or put the credential in TempData.
+        var result = new AiResult("Ai.Reverify");
+        if (await platform.IsRecentlyVerifiedAsync(token))
+        {
+            var form = await Request.ReadFormAsync(token);
+            var key = form["credential"];
+            if (key.Count == 1 && !string.IsNullOrEmpty(key[0]))
+            {
+                if (displayName?.Contains(key[0]!, StringComparison.Ordinal) == true) ModelState.Remove("displayName");
+                if (project?.Contains(key[0]!, StringComparison.Ordinal) == true) ModelState.Remove("project");
+            }
+            result = ModelState.IsValid && key.Count <= 1
+                ? await dashboard.SaveGeminiAsync(id, version, displayName, project, target, dailyLimit, key.FirstOrDefault(), confirmed, token)
+                : new("Ai.InvalidSettings");
+        }
+        return await CompleteAsync("providers", result, "", id, null, null, token);
+    }
+
+    public async Task<IActionResult> OnPostCredentialAsync(long id, Guid version, [FromForm] string command, CancellationToken token)
+    {
+        if (!await MayConfigureAsync(token)) return Forbid();
+        var result = ModelState.IsValid ? await dashboard.CredentialAsync(id, version, command, token) : new("Ai.InvalidSettings");
+        return await CompleteAsync("providers", result, "", id, null, null, token);
+    }
+
+    public async Task<IActionResult> OnPostCatalogAsync(long id, Guid version, CancellationToken token)
+    {
+        if (!await MayConfigureAsync(token)) return Forbid();
+        var result = ModelState.IsValid ? await dashboard.RefreshAsync(id, version, token) : new("Ai.InvalidSettings");
+        return await CompleteAsync("models", result, "", id, null, null, token);
+    }
+
+    public async Task<IActionResult> OnPostTestModelAsync(long id, Guid version, [FromForm] string? model,
+        [FromForm] bool confirmed, [FromForm] string? search, CancellationToken token)
+    {
+        if (!await MayConfigureAsync(token)) return Forbid();
+        Search = AiContracts.Clean(search, 100);
+        var result = ModelState.IsValid ? await dashboard.TestAsync(id, version, model, confirmed, token) : new("Ai.InvalidSettings");
+        return await CompleteAsync("models", result, "", id, null, null, token);
+    }
+
+    public async Task<IActionResult> OnPostPreviewRoutesAsync([FromForm] string revision, [FromForm] string? bulk,
+        [FromForm] bool rollback, CancellationToken token)
+    {
+        if (!await MayConfigureAsync(token)) return Forbid();
+        await LoadAsync("routing", null, null, null, null, 1, token);
+        if (!Verified || !ModelState.IsValid || revision != Dashboard.Revision)
+        {
+            ModelState.AddModelError("", text[Verified ? "Ai.Conflict" : "Ai.Reverify"]);
+            return Page();
+        }
+        var form = await Request.ReadFormAsync(token);
+        var changes = new List<RouteEdit>();
+        foreach (var route in Dashboard.Routes)
+        {
+            string? choice = form["route" + (int)route.Service].FirstOrDefault();
+            if (rollback) choice = route.Previous;
+            else if (string.IsNullOrEmpty(choice) && !AiContracts.IsImage(route.Service)) choice = bulk;
+            if (string.IsNullOrEmpty(choice) || choice == route.Selection) continue;
+            if (choice is not ("off" or "auto") && !route.Choices.Any(c => c.Value == choice))
+                ModelState.AddModelError("", text["Ai.TestRequired"]);
+            changes.Add(new(route.Service, choice));
+        }
+        if (changes.Count == 0) ModelState.AddModelError("", text["Ai.NoChanges"]);
+        if (ModelState.IsValid)
+        {
+            RollingBack = rollback;
+            Changes = changes.ToArray();
+            Proposed = PreviewToken.Protect(JsonSerializer.Serialize(new Proposal(revision, Changes, rollback)), TimeSpan.FromMinutes(10));
+        }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostApplyRoutesAsync([FromForm] string? proposal, [FromForm] bool confirmed, CancellationToken token)
+    {
+        if (!await MayConfigureAsync(token)) return Forbid();
+        Proposal? draft = null;
+        try
+        {
+            if (proposal is { Length: > 0 and < 16000 })
+                draft = JsonSerializer.Deserialize<Proposal>(PreviewToken.Unprotect(proposal));
+        }
+        catch (CryptographicException) { ModelState.AddModelError("", text["Ai.Conflict"]); }
+        var result = draft != null && ModelState.IsValid
+            ? await dashboard.ApplyAsync(draft.Revision, draft.Changes, draft.Rollback, confirmed, token) : new("Ai.Conflict");
+        if (!result.Success && draft != null && result.Error != "Ai.Conflict")
+        {
+            Changes = draft.Changes;
+            RollingBack = draft.Rollback;
+            Proposed = proposal;
+        }
+        return await CompleteAsync("routing", result, "", null, null, null, token);
     }
 
     public async Task<IActionResult> OnPostProviderAsync([FromRoute(Name = "panel")] string? area, long? id, [Bind(Prefix = "Provider")] AiProviderSettings provider,
@@ -155,6 +269,7 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
             case "models":
             case "routing":
                 Providers = await ai.ProvidersAsync(token) ?? [];
+                Dashboard = (await dashboard.DashboardAsync(token))!;
                 Provider = Providers.FirstOrDefault(row => row.Id == id);
                 break;
             case "workers":

@@ -14,7 +14,7 @@ internal sealed partial class ProcessingService
 
     public async Task<IReadOnlyList<AiProviderView>?> ProvidersAsync(CancellationToken token) =>
         await CanReadAsync(token) ? (await Providers.AsNoTracking().OrderBy(row => row.Id).Take(100).ToListAsync(token))
-            .Select(row => new AiProviderView(row.Id, Read<AiProviderSettings>(row.Settings))).OrderBy(row => row.Settings.Priority).ToArray() : null;
+            .Select(row => new AiProviderView(row.Id, Document(row).Public)).OrderBy(row => row.Settings.Priority).ToArray() : null;
 
     public Task<AiResult> SaveProviderAsync(long? id, AiProviderSettings settings, CancellationToken token) => WriteAsync<AiResult>(async () =>
     {
@@ -22,7 +22,7 @@ internal sealed partial class ProcessingService
         if (string.IsNullOrWhiteSpace(settings.Name) || settings.Name.Length > 120 || settings.Name.Any(char.IsControl))
             return new("Ai.InvalidSettings", Field: "Name");
         if (!Enum.IsDefined(settings.Kind) || !AiContracts.ModelIdentifier(settings.Model) ||
-            settings.Kind == AiProviderKind.LocalImage && settings.Model != AiContracts.LocalImageModel ||
+            settings.Kind == AiProviderKind.LocalImage && !AiContracts.ImageRoute(settings) ||
             settings.Kind == AiProviderKind.Ollama && !AiContracts.LocalModel(settings.Model))
             return new("Ai.InvalidSettings", Field: "Model");
         if (settings.Services is not { Length: > 0 and <= 20 } || settings.Services.Any(service => !AiContracts.Supports(settings.Kind, service)))
@@ -34,16 +34,18 @@ internal sealed partial class ProcessingService
         if (settings.EstimatedCost is < 0 or > 1000 || settings.EstimatedCost.HasValue &&
             (settings.Currency is not { Length: 3 } || !settings.Currency.All(char.IsAsciiLetter)))
             return new("Ai.InvalidSettings", Field: "EstimatedCost");
-        if (settings.Kind == AiProviderKind.Gemini && (settings.EstimatedCost > 0 || settings.Active && !gemini.Allowed(settings.Model)))
+        if (settings.Kind == AiProviderKind.Gemini)
             return new("Ai.ExternalDisabled", Field: "Model");
 
         var row = id is { } key ? await Providers.FindAsync([key], token) : null;
         if (id.HasValue && row?.Version != settings.Version) return new("Ai.Conflict");
         if (row is null && await Providers.CountAsync(token) >= 100) return new("Ai.OperationLimit");
         if (row is null) { row = new(); Providers.Add(row); }
-        row.Version = Guid.NewGuid();
-        row.Settings = Json(settings with { Name = settings.Name.Trim(), Services = settings.Services.Distinct().ToArray(),
-            Version = row.Version, Currency = settings.Currency?.ToUpperInvariant() });
+        var document = id.HasValue ? Document(row) : new ProviderDocument(settings);
+        if (document.Public.Kind == AiProviderKind.Gemini) return new("Ai.ExternalDisabled");
+        document.Public = settings with { Name = settings.Name.Trim(), Services = settings.Services.Distinct().ToArray(),
+            Currency = settings.Currency?.ToUpperInvariant() };
+        Save(row, document);
         await database.SaveChangesAsync(token);
         Audit(actor, "AiProvider", row.Id, "AiProviderSaved");
         return new(Id: row.Id);
@@ -161,7 +163,7 @@ internal sealed partial class ProcessingService
                               DurationMeasured = groupRows.Count(row => row.DurationMs != null),
                               Credits = groupRows.Sum(row => row.MerchantCredits), Cost = groupRows.Sum(row => row.ProviderCost) })
             .Take(100).ToListAsync(token);
-        var providers = (await Providers.AsNoTracking().ToListAsync(token)).ToDictionary(row => row.Id, row => Read<AiProviderSettings>(row.Settings).Name);
+        var providers = (await Providers.AsNoTracking().ToListAsync(token)).ToDictionary(row => row.Id, row => Document(row).Public.Name);
         return usage.Select(row => new ProcessingUsage(row.Key.ProviderId, providers[row.Key.ProviderId], row.Key.Model, row.Key.Service,
             row.Count, row.Failures, row.InMeasured == 0 ? null : row.In, row.OutMeasured == 0 ? null : row.Out, row.Images,
             row.DurationMeasured == 0 ? null : row.Duration, row.Credits, row.Key.CostKind == AiCostKind.Unknown ? null : row.Cost,

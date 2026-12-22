@@ -364,6 +364,7 @@ public sealed class SecurityAuditTests
                 DELETE FROM MerchantTeamAudit WHERE AccountId IN ({preAccount.Id}, {preAccount2.Id});
                 DELETE FROM MerchantMemberships WHERE AccountId IN ({preAccount.Id}, {preAccount2.Id});
                 DELETE FROM AspNetUsers WHERE Id = {preUserId};
+                DELETE FROM CreditWallets WHERE AccountId IN ({preAccount.Id}, {preAccount2.Id});
                 DELETE FROM Accounts WHERE Id IN ({preAccount.Id}, {preAccount2.Id});
                 """, cancellation);
         }

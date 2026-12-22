@@ -7,6 +7,7 @@ Rawnaq uses its existing Razor Pages monolith, EF Core and MySQL or MariaDB for 
 | Provider | Permitted input | Operation |
 | --- | --- | --- |
 | Deterministic local images | Authorized product originals or a staff test image | CPU pixel processing using the existing SkiaSharp dependency |
+| Selected-project CPU worker | Authorized merchant image leases in a selected Staging or isolated test project | BiRefNet_lite segmentation for removal and positioning, conservative Pillow corrections and composition |
 | Local Ollama | Authorized product facts or a staff test sample | Structured text on explicitly allowlisted, already installed local models |
 | Gemini | The built-in synthetic tote sample | Explicit admin Playground request with an approved model in a separately configured unbilled project |
 
@@ -22,7 +23,7 @@ The job snapshots the exact provider model, selected rate version, approved quot
 
 Local images support resizing, centering, padding, JPEG/PNG/WebP conversion and encoding, solid-color or transparent backgrounds, bounded brightness and contrast corrections, and overlays using a confirmed measurement string. The removal mode clears a sufficiently uniform background connected to the edges. A complex or ambiguous background yields a reviewable failure without an output. The product pixels are kept apart from the overlay and the original file is untouched. These are deterministic operations. Generative backgrounds, lifestyle scenes and creative variations await a separately approved capability.
 
-SkiaSharp has its own license. Rembg's source license does not establish rights to its model files. The current worker uses no segmentation model weights. A future ONNX or rembg adapter must document the chosen immutable checkpoint, license, attribution and distribution terms before carrying commercial traffic. [SkiaSharp license](https://github.com/dotnet/SkiaSharp/blob/main/LICENSE.md) [Rembg weight provenance clarification](https://github.com/danielgatis/rembg/issues/837)
+The legacy SkiaSharp route retains its original implementation. The selected-project route uses the separately pinned ONNX checkpoint described in [AI Worker](AI_WORKER.md). U2Net and U2NetP were considered but not installed because the rembg code license alone does not establish commercial rights to converted weights. [SkiaSharp license](https://github.com/dotnet/SkiaSharp/blob/main/LICENSE.md) [Rembg weight provenance clarification](https://github.com/danielgatis/rembg/issues/837)
 
 ## Queue and credits
 
