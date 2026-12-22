@@ -16,9 +16,18 @@ internal sealed class AccountAccessGuardFilter : IAsyncPageFilter
         {
             var path = context.ActionDescriptor.ViewEnginePath;
             var method = context.HttpContext.Request.Method;
+            if (HttpMethods.IsGet(method) && path is ("/Account/Login" or "/Admin/Login" or "/Account/Register"))
+            {
+                context.Result = new RedirectToPageResult("/Account/Home", new
+                {
+                    culture = CultureInfo.CurrentUICulture.Name,
+                    returnUrl = context.HttpContext.Request.Query["returnUrl"].ToString()
+                });
+                return;
+            }
             if (user.HasClaim(IdentityAccess.IdentityHoldClaim, "true") && !AllowedDuringDeletionHold(path, method))
             {
-                context.Result = path == "/Account/Sessions" && HttpMethods.IsGet(method)
+                context.Result = path is ("/Account/Sessions" or "/Account/Home") && HttpMethods.IsGet(method)
                     ? new RedirectToPageResult("/Account/Settings", new { culture = CultureInfo.CurrentUICulture.Name })
                     : new ForbidResult();
                 return;
@@ -39,7 +48,7 @@ internal sealed class AccountAccessGuardFilter : IAsyncPageFilter
         path is "/Account/Logout" or "/AccessDenied" or "/Error";
 
     private static bool AllowedWithoutActiveMembership(string path) =>
-        path is "/Account/Settings" or "/Account/ConfirmEmailChange" or "/Account/AcceptTeamInvitation"
+        path is "/Account/Home" or "/Account/Settings" or "/Account/ConfirmEmailChange" or "/Account/AcceptTeamInvitation"
             or "/Account/Password" or "/Account/TwoFactor" or "/Account/Sessions" or "/Account/Logout"
             or "/AccessDenied" or "/Error" or "/Preferences" or "/Index";
 }

@@ -1,0 +1,5 @@
+@model string
+<div class="records-actions">
+    <partial name="Components/_Button" model='new ButtonSpec(Model, Submit: true)' />
+    <button type="reset" class="ui-button ui-button--secondary">@Text["Crud.Discard"]</button>
+</div>

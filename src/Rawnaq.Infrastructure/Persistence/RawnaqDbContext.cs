@@ -4,12 +4,17 @@ using Microsoft.EntityFrameworkCore;
 using MySql.EntityFrameworkCore.Extensions;
 using Rawnaq.Domain.Accounts;
 using Rawnaq.Infrastructure.Accounts;
+using Rawnaq.Domain.Stores;
+using Rawnaq.Infrastructure.Projects;
+using Rawnaq.Infrastructure.Billing;
+using Rawnaq.Infrastructure.Processing;
 
 namespace Rawnaq.Infrastructure.Persistence;
 
 public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
     : IdentityDbContext<RawnaqUser, IdentityRole<long>, long>(options)
 {
+    internal DbSet<Store> Stores => Set<Store>();
     public DbSet<Account> Accounts => Set<Account>();
     internal DbSet<RegistrationConsent> RegistrationConsents => Set<RegistrationConsent>();
     internal DbSet<VerificationOutbox> VerificationOutbox => Set<VerificationOutbox>();
@@ -58,6 +63,12 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
         return AccountDeletionRequests.AnyAsync(row => row.Target == target && row.ExecuteAfterUtc <= now, cancellationToken);
     }
 
+    internal Task<bool> IsIdentityDeletionOpenAsync(long userId, CancellationToken cancellationToken)
+    {
+        var target = AccountSettings.IdentityTarget(userId);
+        return AccountDeletionRequests.AnyAsync(row => row.Target == target, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -72,12 +83,37 @@ public sealed class RawnaqDbContext(DbContextOptions<RawnaqDbContext> options)
             window.HasIndex(row => row.ExpiresAtUtc);
         });
 
+        builder.Entity<Store>(store =>
+        {
+            store.ToTable("Stores");
+            store.HasOne<Account>().WithMany().HasForeignKey(value => value.AccountId).OnDelete(DeleteBehavior.Restrict);
+            store.HasIndex(value => new { value.AccountId, value.CreationKey }).IsUnique();
+            store.HasIndex(value => new { value.AccountId, value.Archived, value.UpdatedAtUtc, value.Id });
+            store.HasIndex(value => new { value.AccountId, value.Name, value.Id });
+            store.Property(value => value.Version).IsConcurrencyToken();
+            store.Property(value => value.Name).HasMaxLength(160);
+            store.Property(value => value.Website).HasMaxLength(500);
+            store.Property(value => value.Category).HasMaxLength(120);
+            store.Property(value => value.Description).HasMaxLength(1000);
+            store.Property(value => value.LogoKey).HasMaxLength(32);
+            store.ComplexProperty(value => value.Profile, profile =>
+            {
+                profile.Property(value => value.PrimaryColor).HasMaxLength(7);
+                profile.Property(value => value.SecondaryColor).HasMaxLength(7);
+                profile.Property(value => value.Audience).HasMaxLength(400);
+                profile.Property(value => value.Instructions).HasMaxLength(2000);
+            });
+        });
+
         builder.Entity<Account>(account =>
         {
             account.ToTable("Accounts");
             account.Property(value => value.CreatedAtUtc).HasColumnType("datetime(6)");
             account.Property(value => value.DisplayName).HasMaxLength(160).HasDefaultValue("");
         });
+        ProjectModel.Configure(builder);
+        BillingModel.Configure(builder);
+        AiModel.Configure(builder);
 
         builder.Entity<UserNotificationPreference>(preferences =>
         {

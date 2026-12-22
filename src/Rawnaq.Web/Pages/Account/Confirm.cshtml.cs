@@ -23,12 +23,14 @@ public sealed class ConfirmModel(IRegistration registration, IDataProtectionProv
     public IActionResult OnGet()
     {
         Response.Headers.CacheControl = "no-store";
-        if (Flow.HasValue && ReadPending() is null)
+        if (Flow is { } completed && TempData.Peek("ConfirmedEmailFlow") as string == completed.ToString("N"))
+            Verified = true;
+        else if (!ModelState.IsValid || Flow.HasValue && ReadPending() is null)
             Verified = false;
         return Page();
     }
 
-    public IActionResult OnPostStage(long userId, string? token)
+    public IActionResult OnPostStage([FromForm] long userId, [FromForm] string? token)
     {
         Response.Headers.CacheControl = "no-store";
         if (!ModelState.IsValid || userId <= 0 || token is not { Length: > 0 and <= 2048 } ||
@@ -52,6 +54,8 @@ public sealed class ConfirmModel(IRegistration registration, IDataProtectionProv
         {
             Response.Cookies.Delete(CookieName, PendingCookie());
             Verified = await registration.ConfirmAsync(confirmation.UserId, confirmation.Token, cancellationToken);
+            if (Verified == true && Flow is { } completed)
+                TempData["ConfirmedEmailFlow"] = completed.ToString("N");
         }
         else
         {

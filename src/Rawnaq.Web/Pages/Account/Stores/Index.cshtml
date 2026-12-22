@@ -1,0 +1,85 @@
+@page "/Account/Stores/{tenantId:long}"
+@model IndexModel
+@{
+    Layout = "_CustomerLayout";
+    ViewData["Title"] = Text["Store.List"];
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var list = Model.Listing;
+    var workspace = string.IsNullOrWhiteSpace(list.Access.Workspace) ? Text["Ws.Unnamed"] : list.Access.Workspace;
+}
+<section class="ws-page stores-page">
+    <header class="ws-heading">
+        <div class="store-heading"><p><bdi>@workspace</bdi></p><h1>@Text["Store.List"]</h1></div>
+        @if (list.Access.Manage) { <a class="ui-button ws-primary" asp-page="./Edit" asp-route-tenantId="@Model.Workspace" asp-route-culture="@culture"><partial name="Components/_Icon" model='new IconSpec("plus")' /><span>@Text["Store.Add"]</span></a> }
+    </header>
+    <form class="ws-panel store-filters" method="get" asp-page="./Index" asp-route-tenantId="@Model.Workspace" aria-label="@Text["Store.Filters"]">
+        <input type="hidden" name="culture" value="@culture" />
+        <label class="ui-field">@Text["Store.Search"]<input type="search" name="search" value="@Model.Search" maxlength="160" placeholder="@Text["Store.SearchHint"]" /></label>
+        <label class="ui-field">@Text["Store.Platform"]
+            <select name="platform"><option value="">@Text["Store.AllPlatforms"]</option>
+                @foreach (var opt in Enum.GetValues<StorePlatform>()) { <option value="@opt" selected="@(opt == Model.Platform)">@Text["Store.Platform." + opt]</option> }
+            </select>
+        </label>
+        <label class="ui-field">@Text["Ws.Status"]
+            <select name="status">@foreach (var opt in Enum.GetValues<StoreStatus>()) { <option value="@opt" selected="@(opt == Model.Status)">@Text["Store.Status." + opt]</option> }</select>
+        </label>
+        <label class="ui-field">@Text["Store.Sort"]
+            <select name="sort">@foreach (var opt in Enum.GetValues<StoreSort>()) { <option value="@opt" selected="@(opt == Model.Sort)">@Text["Store.Sort." + opt]</option> }</select>
+        </label>
+        <button class="ui-button ws-secondary" type="submit">@Text["Store.Apply"]</button>
+    </form>
+    @if (list.Stores.Count == 0)
+    {
+        var filtered = Model.Platform.HasValue || !string.IsNullOrWhiteSpace(Model.Search) || Model.Status != StoreStatus.Active;
+        <div class="ws-panel store-empty">
+            <partial name="Components/_Icon" model='new IconSpec("store")' />
+            <h2>@Text[filtered ? "Store.NoResults" : "Store.Empty"]</h2>
+            @if (filtered)
+            { <a class="ui-button ws-secondary" asp-page="./Index" asp-route-tenantId="@Model.Workspace" asp-route-culture="@culture">@Text["Store.ClearFilters"]</a> }
+            else if (list.Access.Manage)
+            { <a class="ui-button ws-primary" asp-page="./Edit" asp-route-tenantId="@Model.Workspace" asp-route-culture="@culture">@Text["Store.Add"]</a> }
+        </div>
+    }
+    else
+    {
+        <div class="ws-grid">
+            @foreach (var item in list.Stores)
+            {
+                var details = Url.Page("./Details", new { tenantId = Model.Workspace, storeId = item.Id, culture });
+                <article class="ws-panel ws-card store-card">
+                    <div class="store-card-head">
+                        <partial name="_StoreLogo" model='new StoreLogoSpec(Model.Workspace, item.Id, item.HasLogo)' />
+                        <div class="store-name"><h2><a href="@details"><bdi>@item.Name</bdi></a></h2>
+                        @if (item.Category is not null) { <p><bdi>@item.Category</bdi></p> }</div>
+                        <details class="ui-dropdown ws-menu">
+                            <summary aria-label="@Text["Crud.Actions"] · @item.Name">•••</summary>
+                            <div class="ws-menu-items">
+                                <a href="@details">@Text["Store.Details"]</a>
+                                @if (list.Access.EditBrand && !item.Archived)
+                                { <a asp-page="./Edit" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@item.Id" asp-route-culture="@culture">@Text["Store.Edit"]</a> }
+                                @if (list.Access.Manage)
+                                { <a href="@(details + "#store-status")">@Text[item.Archived ? "Store.Restore" : "Store.Archive"]</a> }
+                            </div>
+                        </details>
+                    </div>
+                    <div class="ws-row">
+                        @if (item.Platform is { } platform) { <span class="ws-badge">@Text["Store.Platform." + platform]</span> }
+                        <partial name="_StoreStatus" model="item.Archived" />
+                    </div>
+                    @if (item.Website is { } url)
+                    { <p class="store-url"><a href="@url" target="_blank" rel="noopener noreferrer"><bdi>@(new Uri(url).IdnHost)</bdi></a></p> }
+                </article>
+            }
+        </div>
+        @if (list.TotalPages > 1)
+        {
+            <nav class="ws-row store-paging" aria-label="@Text["Store.Pagination"]">
+                @if (list.Page > 1)
+                { <a class="ui-button ws-secondary" asp-page="./Index" asp-route-tenantId="@Model.Workspace" asp-route-culture="@culture" asp-route-search="@Model.Search" asp-route-platform="@Model.Platform" asp-route-status="@Model.Status" asp-route-sort="@Model.Sort" asp-route-p="@(list.Page - 1)">@Text["Store.Previous"]</a> }
+                <span>@Text["Store.Page", list.Page, list.TotalPages]</span>
+                @if (list.Page < list.TotalPages)
+                { <a class="ui-button ws-secondary" asp-page="./Index" asp-route-tenantId="@Model.Workspace" asp-route-culture="@culture" asp-route-search="@Model.Search" asp-route-platform="@Model.Platform" asp-route-status="@Model.Status" asp-route-sort="@Model.Sort" asp-route-p="@(list.Page + 1)">@Text["Store.Next"]</a> }
+            </nav>
+        }
+    }
+</section>

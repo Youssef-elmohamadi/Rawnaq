@@ -1,0 +1,248 @@
+@using Rawnaq.Application.Billing
+@using Rawnaq.Domain.Billing
+@model IndexModel
+@inject TimeProvider Clock
+@{
+    var culture = Model.Culture;
+    var editable = Model.Verified && Model.MayWrite;
+    var english = !culture.StartsWith("ar", StringComparison.Ordinal);
+}
+@if (Model.Section == "adjustments" && editable)
+{
+    <form class="ws-panel" method="post" asp-page-handler="Adjust" asp-route-culture="@culture" data-single-submit>
+        <input type="hidden" name="request" value="@Model.AdjustmentKey" />
+        <div class="billing-form-grid">
+            <partial name="_Field" model='new FinanceField("Workspace", "Billing.WorkspaceId", Model.Query.Workspace, "number")' />
+            <div class="ui-field">
+                <label for="adjustment-kind">@Text["Billing.Type"]</label>
+                @Html.DropDownList("Kind", new[] { CreditKind.ManualTopUp, CreditKind.PromotionalGrant, CreditKind.AdministrativeAdjustment }.Select(kind =>
+                    new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Billing.Kind." + kind], kind.ToString())), new { id = "adjustment-kind" })
+            </div>
+            <partial name="_Field" model='new FinanceField("Credits", "Billing.Credits", Type: "number")' />
+            <div class="billing-form-wide">
+                <partial name="_Field" model='new FinanceField("Reason", "Billing.Reason", Type: "textarea")' />
+            </div>
+        </div>
+        <div class="ws-row">
+            <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Billing.AdjustConfirm"]">@Text["Project.Save"]</button>
+        </div>
+    </form>
+}
+@if (Model.Section == "packages")
+{
+    var item = Model.Packages.FirstOrDefault(value => value.Id == Model.Edit);
+    var package = item?.Package;
+    @if (Model.Packages.Count == 0)
+    {
+        <div class="billing-empty">
+            <partial name="Components/_Icon" model='new IconSpec("coins")' />
+            <p>@Text["Billing.Empty"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="billing-card-grid">
+            @foreach (var row in Model.Packages)
+            {
+                <article class="billing-package-card" data-featured="@(row.Package.Featured ? "true" : "false")">
+                    <div class="billing-package-head">
+                        <h3><bdi>@(english ? row.Package.EnglishName : row.Package.ArabicName)</bdi></h3>
+                        <span class="billing-badge" data-tone="@(row.Package.Active ? "success" : "quiet")">@Text[row.Package.Active ? "Billing.Active" : "Billing.Inactive"]</span>
+                    </div>
+                    <p class="billing-package-price"><bdi>@row.Package.Price.ToString("0.00##") @row.Package.Currency</bdi></p>
+                    <p class="billing-package-credits">@Text["Billing.PackageCredits", row.Package.Credits, row.Package.Bonus]</p>
+                    @if (editable)
+                    {
+                        <div class="ws-row">
+                            <a class="ui-button ws-secondary" asp-route-section="packages" asp-route-id="@row.Id" asp-route-culture="@culture">@Text["Project.Edit"]</a>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+    @if (editable)
+    {
+        @if (item is not null)
+        {
+            <div><a class="ui-button ws-secondary" asp-route-section="packages" asp-route-culture="@culture">@Text["Billing.AddPackage"]</a></div>
+        }
+        <form class="ws-panel" method="post" asp-page-handler="Package" asp-route-id="@item?.Id" asp-route-culture="@culture" data-single-submit>
+            <h3>@Text[item is null ? "Billing.AddPackage" : "Project.Edit"]</h3>
+            <input type="hidden" name="Package.Version" value="@(package?.Version ?? Guid.Empty)" />
+            <div class="billing-form-grid">
+                <partial name="_Field" model='new FinanceField("Package.ArabicName", "Billing.ArabicName", package?.ArabicName)' />
+                <partial name="_Field" model='new FinanceField("Package.EnglishName", "Billing.EnglishName", package?.EnglishName)' />
+                <partial name="_Field" model='new FinanceField("Package.ArabicDescription", "Billing.ArabicDescription", package?.ArabicDescription, "textarea")' />
+                <partial name="_Field" model='new FinanceField("Package.EnglishDescription", "Billing.EnglishDescription", package?.EnglishDescription, "textarea")' />
+                <partial name="_Field" model='new FinanceField("Package.Credits", "Billing.Credits", package?.Credits, "number")' />
+                <partial name="_Field" model='new FinanceField("Package.Bonus", "Billing.Bonus", package?.Bonus ?? 0, "number")' />
+                <partial name="_Field" model='new FinanceField("Package.Price", "Billing.Price", package?.Price, "number", "0.0001")' />
+                <partial name="_Field" model='new FinanceField("Package.Currency", "Billing.Currency", package?.Currency)' />
+                <partial name="_Field" model='new FinanceField("Package.Order", "Billing.Order", package?.Order ?? 0, "number")' />
+                <partial name="_Field" model='new FinanceField("Package.StartsUtc", "Billing.StartsUtc", package?.StartsUtc?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), "datetime-local")' />
+                <partial name="_Field" model='new FinanceField("Package.EndsUtc", "Billing.EndsUtc", package?.EndsUtc?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), "datetime-local")' />
+            </div>
+            <div class="ws-row">
+                <label>@Html.CheckBox("Package.Active", package?.Active ?? false) @Text["Billing.Active"]</label>
+                <label>@Html.CheckBox("Package.Featured", package?.Featured ?? false) @Text["Billing.Featured"]</label>
+            </div>
+            <div class="ws-row">
+                <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Billing.ConfigConfirm"]">@Text["Project.Save"]</button>
+            </div>
+        </form>
+    }
+}
+@if (Model.Section == "channels")
+{
+    var item = Model.Channels.FirstOrDefault(value => value.Id == Model.Edit);
+    var method = item?.Settings;
+    @if (Model.Channels.Count == 0)
+    {
+        <div class="billing-empty">
+            <partial name="Components/_Icon" model='new IconSpec("credit-card")' />
+            <p>@Text["Billing.Empty"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="billing-card-grid">
+            @foreach (var row in Model.Channels)
+            {
+                <article class="billing-purchase-card">
+                    <div class="billing-package-head">
+                        <h3><bdi>@(english ? row.Settings.EnglishName : row.Settings.ArabicName)</bdi></h3>
+                        <span class="billing-badge" data-tone="@(row.Settings.Active ? "success" : "quiet")">@Text[row.Settings.Active ? "Billing.Active" : "Billing.Inactive"]</span>
+                    </div>
+                    @if (editable)
+                    {
+                        <div class="ws-row">
+                            <a class="ui-button ws-secondary" asp-route-section="channels" asp-route-id="@row.Id" asp-route-culture="@culture">@Text["Project.Edit"]</a>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+    @if (editable)
+    {
+        @if (item is not null)
+        {
+            <div><a class="ui-button ws-secondary" asp-route-section="channels" asp-route-culture="@culture">@Text["Billing.AddChannel"]</a></div>
+        }
+        <form class="ws-panel" method="post" asp-page-handler="Channel" asp-route-id="@item?.Id" asp-route-culture="@culture" data-single-submit>
+            <h3>@Text[item is null ? "Billing.AddChannel" : "Project.Edit"]</h3>
+            <input type="hidden" name="Channel.Version" value="@(method?.Version ?? Guid.Empty)" />
+            <div class="billing-form-grid">
+                <partial name="_Field" model='new FinanceField("Channel.ArabicName", "Billing.ArabicName", method?.ArabicName)' />
+                <partial name="_Field" model='new FinanceField("Channel.EnglishName", "Billing.EnglishName", method?.EnglishName)' />
+                <partial name="_Field" model='new FinanceField("Channel.ArabicInstructions", "Billing.ArabicInstructions", method?.ArabicInstructions, "textarea")' />
+                <partial name="_Field" model='new FinanceField("Channel.EnglishInstructions", "Billing.EnglishInstructions", method?.EnglishInstructions, "textarea")' />
+            </div>
+            <label>@Html.CheckBox("Channel.Active", method?.Active ?? false) @Text["Billing.Active"]</label>
+            <div class="ws-row">
+                <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Billing.ConfigConfirm"]">@Text["Project.Save"]</button>
+            </div>
+        </form>
+    }
+}
+@if (Model.Section is "pricing" or "history" or "trial")
+{
+    var nowUtc = Clock.GetUtcNow().UtcDateTime;
+    @if (Model.Section == "history")
+    {
+        <form class="billing-filters" asp-route-section="history" method="get">
+            <input type="hidden" name="culture" value="@culture" />
+            <div class="ui-field">
+                <label for="service-filter">@Text["Billing.Service"]</label>
+                <select id="service-filter" name="service">
+                    @foreach (var service in Enum.GetValues<BillingService>())
+                    {
+                        <option value="@service" selected="@(Model.Service == service)">@Text["Billing.Service." + service]</option>
+                    }
+                </select>
+            </div>
+            <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+        </form>
+    }
+    <div class="billing-table-wrap records-scroll" role="region" aria-label="@Text["Billing.Services"]" tabindex="0">
+        <table class="records-table">
+            <thead>
+                <tr>
+                    <th scope="col">@Text["Billing.Service"]</th>
+                    <th scope="col">@Text["Billing.Version"]</th>
+                    <th scope="col">@Text["Billing.UnitCredit"]</th>
+                    <th scope="col">@Text["Billing.PricingUnit"]</th>
+                    <th scope="col">@Text["Billing.ProviderCost"]</th>
+                    <th scope="col">@Text["Billing.Trial"]</th>
+                    <th scope="col">@Text["Billing.EffectiveUtc"]</th>
+                    <th scope="col">@Text["Ws.Status"]</th>
+                    <th scope="col">@Text["Project.Details"]</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var entry in Model.Rates)
+            {
+                var display = RateDisplay.From(entry, nowUtc);
+                <tr>
+                    <th scope="row"><bdi>@(english ? entry.Rate.EnglishName : entry.Rate.ArabicName)</bdi></th>
+                    <td class="billing-mono">v@(entry.Version)</td>
+                    <td class="billing-num">@(entry.Rate.Credits.HasValue ? entry.Rate.Credits.Value.ToString("N0") : Text["Billing.Unconfigured"])</td>
+                    <td>@Text["Billing.Unit." + entry.Rate.Unit]</td>
+                    <td class="billing-num">
+                        @if (entry.Rate.ProviderCost is { } providerCost)
+                        { <bdi>@providerCost.ToString("0.00##") @entry.Rate.Currency</bdi> }
+                        else { @Text["Billing.Unconfigured"] }
+                    </td>
+                    <td><span class="billing-badge" data-tone="@(entry.Rate.Trial ? "info" : "quiet")">@Text[entry.Rate.Trial ? "Billing.TrialIncluded" : "Billing.TrialExcluded"]</span></td>
+                    <td>
+                        @if (display.EffectiveUtc is { } effective)
+                        { <time datetime="@effective.ToString("O", CultureInfo.InvariantCulture)">@effective.ToString("g") UTC</time> }
+                        else { @Text["Billing.NoEffectiveDate"] }
+                    </td>
+                    <td><span class="billing-badge" data-tone="@display.Tone">@Text[display.StatusKey]</span></td>
+                    <td>
+                        <div class="records-actions">
+                            @if (Model.Section != "history")
+                            { <a class="ui-button ws-secondary" asp-route-section="history" asp-route-service="@entry.Service" asp-route-culture="@culture">@Text["Billing.Admin.history"]</a> }
+                            @if (editable && Model.Section != "history")
+                            { <a class="ui-button ws-secondary" asp-route-section="@Model.Section" asp-route-service="@entry.Service" asp-route-culture="@culture">@Text["Project.Edit"]</a> }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (editable && Model.Section != "history" && Model.Rates.FirstOrDefault(row => row.Service == Model.Service) is { } selected)
+    {
+        var rate = selected.Rate;
+        <form class="ws-panel" method="post" asp-page-handler="Rate" asp-route-section="@Model.Section" asp-route-culture="@culture" data-single-submit>
+            <h3>@Text["Billing.Service." + selected.Service]</h3>
+            <input type="hidden" name="service" value="@selected.Service" />
+            <input type="hidden" name="Rate.ExpectedVersion" value="@selected.Version" />
+            <div class="billing-form-grid">
+                <partial name="_Field" model='new FinanceField("Rate.ArabicName", "Billing.ArabicName", rate.ArabicName)' />
+                <partial name="_Field" model='new FinanceField("Rate.EnglishName", "Billing.EnglishName", rate.EnglishName)' />
+                <div class="ui-field">
+                    <label for="rate-unit">@Text["Billing.PricingUnit"]</label>
+                    @Html.DropDownList("Rate.Unit", Enum.GetValues<PriceUnit>().Select(unit =>
+                        new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Billing.Unit." + unit], unit.ToString(), unit == rate.Unit)), new { id = "rate-unit" })
+                    <partial name="Components/_FieldIssue" model='@("Rate.Unit")' />
+                </div>
+                <partial name="_Field" model='new FinanceField("Rate.Credits", "Billing.UnitCredit", rate.Credits, "number")' />
+                <partial name="_Field" model='new FinanceField("Rate.ProviderCost", "Billing.ProviderCost", rate.ProviderCost, "number", "0.0001")' />
+                <partial name="_Field" model='new FinanceField("Rate.Currency", "Billing.Currency", rate.Currency)' />
+                <partial name="_Field" model='new FinanceField("Rate.EffectiveUtc", "Billing.EffectiveUtc", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), "datetime-local")' />
+            </div>
+            <p class="billing-subtext">@Text["Billing.FreeHelp"]</p>
+            <div class="ws-row">
+                <label>@Html.CheckBox("Rate.Active", rate.Active) @Text["Billing.Active"]</label>
+                <label>@Html.CheckBox("Rate.Trial", rate.Trial) @Text["Billing.TrialIncluded"]</label>
+            </div>
+            <div class="ws-row">
+                <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Billing.ConfigConfirm"]">@Text["Project.Save"]</button>
+            </div>
+        </form>
+    }
+}

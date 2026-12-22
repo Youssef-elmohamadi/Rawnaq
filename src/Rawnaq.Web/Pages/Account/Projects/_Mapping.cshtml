@@ -1,0 +1,163 @@
+@model DetailsModel
+@{
+    var preview = Model.Preview;
+    var catalog = Model.Catalog;
+    var culture = Model.Culture;
+    var route = new { tenantId = Model.Workspace, projectId = Model.ProjectId, culture };
+    var uploadUrl = Url.Page("./Details", new { route.tenantId, route.projectId, route.culture, section = "upload" });
+    var catalogs = Model.Uploads.Where(file => file.Kind == UploadKind.Catalog).ToArray();
+    var unmapped = catalogs.Where(file => !file.Mapped).ToArray();
+    var mappedFile = catalogs.FirstOrDefault(file => file.Id == catalog && file.Mapped);
+    var hasSampleRows = preview is { Headers.Count: > 0, Samples.Count: > 0 };
+}
+<section class="ws-panel project-mapping">
+    <h2>@Text["Project.Mapping"]</h2>
+    @if (catalogs.Length > 1)
+    {
+        <form method="get" class="project-controls">
+            <input type="hidden" name="section" value="mapping" /><input type="hidden" name="culture" value="@culture" />
+            <div class="ui-field">
+                <label for="catalog">@Text["Project.CatalogFile"]</label>
+                <select id="catalog" name="catalog">
+                    @foreach (var file in catalogs)
+                    { <option value="@file.Id" selected="@(file.Id == catalog)">@file.Name (@Text[file.Mapped ? "Project.MappingSaved" : "Project.Status.MappingRequired"])</option> }
+                </select>
+            </div>
+            <button class="ui-button ws-secondary" type="submit">@Text["Project.OpenCatalog"]</button>
+        </form>
+    }
+    else if (catalogs.Length == 1)
+    { <p><bdi>@catalogs[0].Name</bdi></p> }
+    @if (catalog is null)
+    {
+        var empty = new ProjectEmptyState("Project.Empty.Catalog", Model.CanEdit ? "Project.NoCatalog" : null,
+            Model.CanEdit ? ("Project.Upload", uploadUrl) : null,
+            ("Project.ContinueToReview", Url.Page("./Review", route)), "file-spreadsheet");
+        <partial name="_EmptyState" model="empty" />
+    }
+    else if (preview is null)
+    {
+        var empty = new ProjectEmptyState("Project.Empty.InvalidCatalog", Model.CanEdit ? "Project.PreviewUnavailable" : null,
+            Model.CanEdit ? ("Project.Upload", uploadUrl) : null, Icon: "file-spreadsheet");
+        <partial name="_EmptyState" model="empty" />
+    }
+    else
+    {
+        @if (preview.Sheets.Count > 1)
+        {
+            <form method="get" class="project-controls">
+                <input type="hidden" name="section" value="mapping" /><input type="hidden" name="culture" value="@culture" />
+                <input type="hidden" name="catalog" value="@catalog" />
+                <div class="ui-field"><label for="sheet-choice">@Text["Project.Sheet"]</label>
+                    <select name="sheet" id="sheet-choice">
+                        @for (var index = 0; index < preview.Sheets.Count; index++)
+                        { <option value="@index" selected="@(index == preview.Sheet)">@preview.Sheets[index]</option> }
+                    </select>
+                </div>
+                <button class="ui-button ws-secondary" type="submit">@Text["Project.OpenSheet"]</button>
+            </form>
+        }
+        @if (!hasSampleRows)
+        {
+            var empty = new ProjectEmptyState("Project.Empty.Sheet", Model.CanEdit ? "Project.Empty.SheetHelp" : null,
+                Model.CanEdit ? ("Project.Upload", uploadUrl) : null, Icon: "file-spreadsheet");
+            <partial name="_EmptyState" model="empty" />
+        }
+        else
+        {
+            <p>@Text["Project.MappingHelp"]</p>
+            <form method="post" asp-page-handler="Map" asp-route-culture="@culture" data-single-submit data-watch-edits
+                  data-project-mapping data-mapping-name="@Text["Project.MappingName"]" data-mapping-duplicate="@Text["Project.MappingDuplicate"]">
+                <input name="catalog" type="hidden" value="@catalog" /><input name="version" type="hidden" value="@Model.View.Version" />
+                <input name="sheet" type="hidden" value="@preview.Sheet" />
+                <span class="field-validation-error" id="mapping-error">@(ViewData.ModelState["Mapping"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+                <p class="field-validation-error" id="project-mapping-feedback" role="status" tabindex="-1" data-project-mapping-feedback hidden></p>
+                <div class="records-scroll project-mapping-scroll" role="region" aria-label="@Text["Project.Mapping"]" tabindex="0">
+                    <table class="records-table project-mapping-table" role="table">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">@Text["Project.SourceColumn"]</th>
+                                <th scope="col" role="columnheader" id="mapping-field-heading">@Text["Project.TargetField"]</th>
+                                <th scope="col" role="columnheader">@Text["Project.SampleValues"]</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup">
+                        @for (var index = 0; index < preview.Headers.Count; index++)
+                        {
+                            var samples = preview.Samples.Take(4).Select(row => index < row.Length ? row[index] : "").ToArray();
+                            <tr role="row">
+                                <th scope="row" role="rowheader" id="map-label-@index">
+                                    <bdi>@(preview.Headers[index].Length > 240 ? preview.Headers[index][..240] + "…" : preview.Headers[index])</bdi>
+                                    <span class="project-column-number">@Text["Project.ColumnNumber", index + 1]</span>
+                                </th>
+                                <td role="cell">
+                                    <div class="ui-field">
+                                        <span class="project-mapping-label" aria-hidden="true">@Text["Project.TargetField"]</span>
+                                        <select id="map-@index" name="mapping[@index]" disabled="@(!Model.CanEdit)" data-project-column
+                                                aria-labelledby="mapping-field-heading map-label-@index"
+                                                aria-describedby="mapping-error project-mapping-feedback">
+                                            <option value="0">@Text["Project.Ignore"]</option>
+                                            @foreach (var field in Enum.GetValues<ProductField>().Where(field => field != ProductField.Ignore))
+                                            { <option value="@field" selected="@(Model.SelectedMapping.GetValueOrDefault(index) == field)">@Text["Project.Field." + field]</option> }
+                                        </select>
+                                    </div>
+                                </td>
+                                <td role="cell">
+                                    <span class="project-mapping-label" aria-hidden="true">@Text["Project.SampleValues"]</span>
+                                    @if (samples.Any(sample => !string.IsNullOrWhiteSpace(sample)))
+                                    {
+                                        <ul class="project-samples">
+                                            @foreach (var sample in samples)
+                                            { <li><bdi>@(string.IsNullOrWhiteSpace(sample) ? "—" : sample)</bdi></li> }
+                                        </ul>
+                                    }
+                                    else
+                                    { <span class="project-mapping-empty">@Text["Project.NoSampleValues"]</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.CanEdit)
+                {
+                    <div class="ws-row">
+                        <button class="ui-button @(mappedFile is null ? "ws-primary" : "ws-secondary")" type="submit" data-confirm="@(mappedFile is null ? null : Text["Project.RemapConfirm"])"
+                                data-confirm-title="@(mappedFile is null ? null : Text["Project.RemapAction"])" data-record="@mappedFile?.Name">
+                            @Text[mappedFile is not null ? "Project.RemapAction" : unmapped.Length > 1 ? "Project.ImportAndContinue" : "Project.ImportProducts"]
+                        </button>
+                        <partial name="_ImportPending" model='@("Project.MappingInProgress")' />
+                    </div>
+                }
+            </form>
+        }
+    }
+    <div class="ws-row">
+        @if (catalog is not null && hasSampleRows)
+        { <a class="ui-button ws-secondary" href="@uploadUrl">@Text["Project.Upload"]</a> }
+        @if (Model.View.Row.Images > 0)
+        {
+            <a class="ui-button ws-secondary" asp-page="./Images" asp-route-tenantId="@Model.Workspace" asp-route-projectId="@Model.ProjectId"
+               asp-route-culture="@culture">@Text["Project.ImageManager"]</a>
+            @if (Model.CanEdit && unmapped.Length == 0 && Model.View.Row.Products > 0 && Model.View.Row.Status != ProjectStatus.ReadyForProcessing)
+            {
+                <form method="post" asp-page="./Review" asp-page-handler="Match" asp-route-tenantId="@Model.Workspace" asp-route-projectId="@Model.ProjectId"
+                      asp-route-culture="@culture" data-single-submit>
+                    <input type="hidden" name="version" value="@Model.View.Version" />
+                    <button class="ui-button ws-secondary" type="submit">@Text["Project.MatchImages"]</button>
+                    <partial name="_ImportPending" model='@("Project.MatchingInProgress")' />
+                </form>
+            }
+        }
+        @if (catalog is not null && unmapped.Length == 0)
+        {
+            <a class="ui-button ws-primary" asp-page="./Review" asp-route-tenantId="@Model.Workspace"
+               asp-route-projectId="@Model.ProjectId" asp-route-culture="@culture">@Text["Project.ContinueToReview"]</a>
+        }
+        else if (mappedFile is not null && unmapped.FirstOrDefault() is { } next)
+        {
+            <a class="ui-button ws-primary" asp-page="./Details" asp-route-tenantId="@Model.Workspace" asp-route-projectId="@Model.ProjectId"
+               asp-route-culture="@culture" asp-route-section="mapping" asp-route-catalog="@next.Id">@Text["Project.MatchNextSpreadsheet"]</a>
+        }
+    </div>
+</section>

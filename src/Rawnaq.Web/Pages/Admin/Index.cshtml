@@ -1,21 +1,45 @@
 @page
 @using Rawnaq.Application.Accounts
-@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
-@{ Layout = "_AdministrationLayout"; }
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@{
+    Layout = "_AdministrationLayout";
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var canBilling = false;
+    foreach (var permission in new[]
+    {
+        PlatformAccess.ReadCredits, PlatformAccess.ApprovePayments, PlatformAccess.ReadEvidence,
+        PlatformAccess.AdjustCredits, PlatformAccess.ReadPackages, PlatformAccess.WritePackages,
+        PlatformAccess.ReadRates, PlatformAccess.WriteRates, PlatformAccess.WriteChannels
+    })
+    {
+        if ((await Authorization.AuthorizeAsync(User, permission)).Succeeded)
+        {
+            canBilling = true;
+            break;
+        }
+    }
+    var shortcuts = new List<(string Page, string Label, string Icon, string Desc, bool Allowed)>
+    {
+        ("/Admin/Staff", "Platform.Staff", "users", "Crud.StaffIntro", (await Authorization.AuthorizeAsync(User, null, PlatformAccess.ManageStaff)).Succeeded),
+        ("/Admin/Billing/Index", "Billing.Administration", "credit-card", "Billing.Wallet", canBilling),
+        ("/Admin/AI/Index", "Ai.Administration", "sparkles", "Ai.Admin.providers", (await Authorization.AuthorizeAsync(User, null, PlatformAccess.ReadAi)).Succeeded),
+        ("/Admin/Audit", "Platform.Audit", "clipboard-list", "Redesign.Admin.Audit", (await Authorization.AuthorizeAsync(User, null, PlatformAccess.ReadAudit)).Succeeded),
+        ("/Account/Settings", "Settings.Security", "shield-check", "Crud.ProfileIntro", true)
+    };
+}
 <section class="ui-stack">
-    <header class="ui-workspace-page-heading"><div><h1>@Text["Login.AdminTitle"]</h1><p>@Text["Redesign.Admin.Intro"]</p></div></header>
-    <div class="ui-workspace-grid">
-        @foreach (var (page, label, icon, policy) in new[]
+    <partial name="Dashboard/_PageHeader" model='new DashboardHeading(Text["Login.AdminTitle"], Text["Redesign.Admin.Intro"])' />
+    <div class="dash-shortcuts">
+        @foreach (var item in shortcuts.Where(entry => entry.Allowed))
         {
-            ("/Admin/Staff", "Platform.Staff", "users", PlatformAccess.ManageStaff),
-            ("/Admin/Audit", "Platform.Audit", "clipboard-list", PlatformAccess.ReadAudit),
-            ("/Account/Sessions", "Session.Title", "monitor", "")
-        })
-        {
-            if (policy.Length > 0 && !(await Authorization.AuthorizeAsync(User, null, policy)).Succeeded) { continue; }
-            <a class="ui-card ui-workspace-shortcut" asp-page="@(page)" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
-                <span class="ui-workspace-icon"><partial name="Components/_Icon" model="new IconSpec(icon)" /></span>
-                <strong>@Text[label]</strong>
+            <a class="dash-shortcut" asp-page="@item.Page" asp-route-culture="@culture">
+                <div class="dash-shortcut-head">
+                    <span class="dash-shortcut-icon"><partial name="Components/_Icon" model="new IconSpec(item.Icon)" /></span>
+                    <partial name="Components/_Icon" model='new IconSpec("arrow-up-right", true)' />
+                </div>
+                <strong>@Text[item.Label]</strong>
+                <span class="dash-shortcut-desc">@Text[item.Desc]</span>
             </a>
         }
     </div>

@@ -19,12 +19,18 @@ public sealed class ConfirmEmailChangeModel(IAccountSettings settings, IDataProt
     [TempData] public string? Feedback { get; set; }
     public bool HasProof => ReadProof() is not null;
 
-    public void OnGet() { }
+    public void OnGet()
+    {
+        if (Flow != null && !HasProof) Feedback = "Validation.EmailLinkInvalid";
+    }
 
-    public IActionResult OnPostStage(string? token)
+    public IActionResult OnPostStage([FromForm] string? token)
     {
         if (token is not { Length: 64 } || !token.All(char.IsAsciiHexDigit))
+        {
+            Feedback = "Validation.EmailLinkInvalid";
             return RedirectToPage(new { culture = Locale });
+        }
         var flow = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         Response.Cookies.Append(CookieName, Protector(flow).Protect(token, StageLifetime), Cookie(StageLifetime));
         return RedirectToPage(new { flow, culture = Locale });
@@ -35,7 +41,7 @@ public sealed class ConfirmEmailChangeModel(IAccountSettings settings, IDataProt
         var proof = ReadProof();
         var result = proof is null ? AccountSettingResult.Invalid : await settings.ConfirmEmailAsync(proof, cancellationToken);
         Response.Cookies.Delete(CookieName, Cookie(null));
-        Feedback = result == AccountSettingResult.Success ? "Settings.EmailChanged" : "Settings.EmailRejected";
+        Feedback = result == AccountSettingResult.Success ? "Settings.EmailChanged" : "Validation.EmailLinkInvalid";
         return RedirectToPage(new { culture = Locale });
     }
 

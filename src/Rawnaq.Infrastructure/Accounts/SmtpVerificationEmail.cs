@@ -2,19 +2,22 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Rawnaq.Application.Accounts;
 
 namespace Rawnaq.Infrastructure.Accounts;
 
-internal sealed class SmtpVerificationEmail(IConfiguration configuration) : IEmailService
+internal sealed class SmtpVerificationEmail(IConfiguration configuration, ILogger<SmtpVerificationEmail> logger) : IEmailService
 {
     private readonly string? host = configuration["Smtp:Host"];
     private readonly string? username = configuration["Smtp:Username"];
     private readonly string? password = configuration["Smtp:Password"];
-    private readonly int port = configuration.GetValue<int>("Smtp:Port", 587);
+    private readonly int port = configuration["Smtp:Port"] is { } value
+        ? int.TryParse(value, out var parsed) ? parsed : 0
+        : 587;
     private readonly MailAddress? sender = MailAddress.TryCreate(configuration["Smtp:From"], out var address) ? address : null;
 
-    public bool IsAvailable => !string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(username) &&
+    public bool IsAvailable => Uri.CheckHostName(host) != UriHostNameType.Unknown && !string.IsNullOrWhiteSpace(username) &&
         !string.IsNullOrEmpty(password) && sender is not null && port is > 0 and <= 65535 && port != 465;
 
     public async Task<bool> SendVerificationAsync(VerificationEmail message, CancellationToken cancellationToken)
@@ -30,6 +33,7 @@ internal sealed class SmtpVerificationEmail(IConfiguration configuration) : IEma
             Body = body + (message.ConfirmationLink is { } link ? "\n\n" + link.AbsoluteUri : ""),
             BodyEncoding = Encoding.UTF8
         };
+        email.AlternateViews.Add(VerificationEmailContent.Html(message, subject, body));
         using var transport = new SmtpClient(host!, port)
         {
             EnableSsl = true,
@@ -44,7 +48,16 @@ internal sealed class SmtpVerificationEmail(IConfiguration configuration) : IEma
             await transport.SendMailAsync(email, deadline.Token);
             return true;
         }
-        catch (SmtpException) { return false; }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return false; }
+        catch (SmtpException error)
+        {
+            logger.LogWarning("Rawnaq SMTP-DELIVERY: SMTP returned {StatusCode}. Check the STARTTLS endpoint, account credentials and sender authorization.",
+                error.StatusCode);
+            return false;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Rawnaq SMTP-TIMEOUT: SMTP delivery timed out. Check outbound connectivity to the STARTTLS endpoint.");
+            return false;
+        }
     }
 }

@@ -1,0 +1,34 @@
+@model DashboardShell
+@if (!Model.Held && Model.Workspaces.Count > 0)
+{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var page = ViewContext.RouteData.Values["page"] as string;
+    var projects = page?.StartsWith("/Account/Projects/", StringComparison.Ordinal) == true;
+    var stores = page?.StartsWith("/Account/Stores/", StringComparison.Ordinal) == true;
+    string Name(string value) => string.IsNullOrWhiteSpace(value) ? Text["Ws.Unnamed"] : value;
+    <details class="ui-dropdown dash-menu ws-switch">
+        <summary aria-label="@Text["Team.Scopes"]"><partial name="Components/_Icon" model='new IconSpec("store")' />
+            <span>@(Model.Current is { } current ? Name(current.Name) : Text["Team.Scopes"])</span>
+            <partial name="Components/_Icon" model='new IconSpec("chevron-down")' /></summary>
+        <div class="dash-pop">
+            @foreach (var item in Model.Workspaces)
+            {
+                var target = projects ? "/Account/Projects/Index" : stores ? "/Account/Stores/Index"
+                    : page != "/Account/TenantSettings" && item.CanOpenTeam ? "/Account/Team" : "/Account/TenantSettings";
+                <a asp-page="@target" asp-route-tenantId="@item.AccountId" asp-route-culture="@culture" aria-current="@(Model.Current?.AccountId == item.AccountId ? "true" : null)">
+                    <bdi>@Name(item.Name)</bdi>
+                    @if (Model.Current?.AccountId == item.AccountId) { <partial name="Components/_Icon" model='new IconSpec("check")' /> }
+                </a>
+            }
+            @if (Model.CanCreateWorkspace)
+            {
+                <a class="ws-menu-divider" asp-page="/Account/Scopes" asp-route-create="1" asp-route-workspace="@Model.Current?.AccountId" asp-route-culture="@culture">
+                    <partial name="Components/_Icon" model='new IconSpec("plus")' /><span>@Text["Ws.New"]</span>
+                </a>
+            }
+            <a asp-page="/Account/Scopes" asp-route-workspace="@Model.Current?.AccountId" asp-route-culture="@culture">
+                <partial name="Components/_Icon" model='new IconSpec("building-2")' /><span>@Text["Ws.All"]</span>
+            </a>
+        </div>
+    </details>
+}

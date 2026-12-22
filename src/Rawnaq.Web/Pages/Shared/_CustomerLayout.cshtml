@@ -1,28 +1,3 @@
-@{ Layout = "_Layout"; ViewData["WorkspaceTitle"] = Text["Ui.Customer"]; }
-<div class="ui-shell" data-layout="customer">
-    <details class="ui-sidebar" data-shell-sidebar open>
-        <summary><partial name="Components/_Icon" model='new IconSpec("panel-left", true)' /><span>@Text["Ui.Customer"]</span></summary>
-        <nav class="ui-sidebar-links" aria-label="@Text["Ui.Navigation"]">
-            <partial name="_ShellNavigation" model='Text["Ui.Customer"]' />
-            @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.ActiveMerchantClaim, "true"))
-            {
-                <a asp-page="/Account/Scopes" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
-                   aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Account/Scopes" ? "page" : null)">
-                    <partial name="Components/_Icon" model='new IconSpec("store")' /> @Text["Team.Scopes"]
-                </a>
-            }
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a asp-page="/Account/Settings" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
-                    <partial name="Components/_Icon" model='new IconSpec("settings")' /> @Text["Settings.Title"]
-                </a>
-                <a asp-page="/Account/Sessions" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
-                    <partial name="Components/_Icon" model='new IconSpec("monitor")' /> @Text["Session.Title"]
-                </a>
-            }
-        </nav>
-    </details>
-    <div class="ui-workspace-content">
-        <div class="ui-workspace-body ui-stack">@RenderBody()</div>
-    </div>
-</div>
+@{ Layout = "_DashboardLayout"; ViewData["StaffShell"] = false; }
+@RenderBody()
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

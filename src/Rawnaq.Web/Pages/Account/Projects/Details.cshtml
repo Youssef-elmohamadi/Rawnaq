@@ -1,0 +1,239 @@
+@page "/Account/Projects/{tenantId:long}/{projectId:long}"
+@using Rawnaq.Application.Accounts
+@inject IMerchantTeam BillingTeam
+@model DetailsModel
+@{
+    var data = Model.View;
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var culture = Model.Culture;
+    var canChange = Model.CanEdit && data.Row.Step >= ProjectStep.Upload;
+    var notice = Model.ReadNotice();
+    ViewData["Title"] = data.Row.Name;
+}
+<section class="ws-page project-page">
+    <header class="ws-heading">
+        <div class="project-heading">
+            <a class="project-link" asp-page="./Index" asp-route-tenantId="@workspace" asp-route-culture="@culture">@Text["Project.List"]</a>
+            <h1><bdi>@data.Row.Name</bdi></h1>
+        </div>
+        <div class="ws-row">
+            <partial name="_Status" model="data.Row.Status" />
+            @if (data.Row.Status is ProjectStatus.Queued or ProjectStatus.Processing or ProjectStatus.AwaitingReview or ProjectStatus.Failed)
+            {
+                <a class="ui-button ws-secondary" asp-page="./Processing" asp-route-tenantId="@workspace"
+                   asp-route-projectId="@project" asp-route-culture="@culture">@Text["Ai.Processing"]</a>
+            }
+            @if (data.Row.Status == ProjectStatus.ReadyForProcessing &&
+                 await BillingTeam.AllowsAsync(workspace, MerchantPermission.Consume, Model.HttpContext.RequestAborted))
+            { <a class="ui-button ws-secondary" asp-page="/Account/Billing/Quote" asp-route-tenantId="@workspace"
+                 asp-route-projectId="@project" asp-route-culture="@culture">@Text["Billing.Quote"]</a> }
+            @if (Model.Section == "details" && ProjectJourney.ResumeStep(data.Row, data.Access) is { } step)
+            { <partial name="_ResumeAction" model="new ProjectResumeAction(data.Row, step, workspace, culture)" /> }
+            @if (Model.Section == "details" && Model.CanEdit && data.Row.Status == ProjectStatus.Draft)
+            { <a class="ui-button ws-secondary" asp-page="./Setup" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.Edit"]</a> }
+        </div>
+    </header>
+    <partial name="_Journey" model="Model" />
+    @if (Model.Section is "upload" or "mapping")
+    { <partial name="_ImportProgress" model="Model.ImportProgress" /> }
+    @if (notice is not null)
+    { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], FeedbackKind.Success)' /> }
+    <partial name="Components/_ValidationSummary" />
+    @if (Model.Section == "preferences")
+    { <partial name="_Preferences" model="Model" /> }
+    else if (Model.Section == "upload")
+    {
+        <section class="ws-panel">
+            <h2>@Text["Project.Upload"]</h2>
+            <p>@Text["Project.UploadGuide"]</p>
+            <div class="ws-row">
+                <a class="project-link" asp-page-handler="Template" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                   asp-route-culture="@culture">@Text["Project.Example"]</a>
+            </div>
+            @if (canChange)
+            {
+                <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" asp-route-culture="@culture"
+                      data-project-upload data-transfer="@Url.Page("./Details", "Transfer", new { tenantId = workspace, projectId = project, culture })"
+                      data-upload-required="@Text["Project.FileEmpty"]" data-upload-failed="@Text["Project.TransferFailed"]"
+                      data-upload-cancelled="@Text["Project.TransferCancelled"]"
+                      data-upload-too-large="@Text["Project.FileSize"]" data-upload-type="@Text["Project.FileType"]"
+                      data-catalog-bytes="@Model.Limits.CatalogBytes" data-image-bytes="@Model.Limits.ImageBytes"
+                      data-archive-bytes="@Model.Limits.ArchiveBytes"
+                      data-replace-one="@Text["Project.ReplaceOne"]" data-replace-title="@Text["Project.ReplaceSelectedFile"]"
+                      data-upload-sending="@Text["Project.TransferringFile"]"
+                      data-upload-position="@Text["Project.TransferPosition", "{current}", "{total}"]"
+                      data-upload-wait="@Text["Project.TransferValidating"]" data-upload-done="@Text["Project.TransferDone"]">
+                    <input name="operation" type="hidden" value="@Model.Operation" />
+                    <div class="ui-field project-drop" data-project-drop>
+                        <label for="project-upload">@Text["Project.SelectFile"]</label>
+                        <input type="file" name="Upload" id="project-upload" accept=".xlsx,.csv,.jpg,.jpeg,.png,.webp,.zip" required
+                               aria-describedby="project-drop-help project-upload-error" />
+                        <p id="project-drop-help">@Text["Project.DropHelp"]</p>
+                        <span id="project-upload-error" class="field-validation-error">@(ViewData.ModelState["Upload"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+                    </div>
+                    @if (Model.Uploads.Count > 0)
+                    {
+                        <details class="ws-history project-optional" data-project-replacement-options
+                                 open="@(Model.Replacement.HasValue || ViewData.ModelState["replacement"]?.Errors.Count > 0)">
+                            <summary>@Text["Project.ReplaceSelectedFile"] <bdi data-project-replacement-choice hidden></bdi></summary>
+                            <div class="ui-field">
+                                <label for="replacement">@Text["Project.ReplaceFile"]</label>
+                                <select id="replacement" name="replacement" aria-describedby="replacement-error">
+                                    <option value="">@Text["Project.AddFiles"]</option>
+                                    @foreach (var file in Model.Uploads)
+                                    {
+                                        <option value="@file.Id" selected="@(Model.Replacement == file.Id)"
+                                                data-replace-confirm="@Text[file.Kind == UploadKind.Catalog ? "Project.ReplaceCatalogConfirm" : "Project.ReplaceImageFileConfirm"]">
+                                            @file.Name
+                                        </option>
+                                    }
+                                </select>
+                                <span id="replacement-error" class="field-validation-error">@(ViewData.ModelState["replacement"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+                            </div>
+                            <div data-project-replacement-fallback>
+                                <label class="ws-row">
+                                    <input type="checkbox" name="confirmReplacement" value="true" aria-describedby="confirm-replacement-error" />
+                                    @Text["Project.ReplaceFallback"]
+                                </label>
+                                <span id="confirm-replacement-error" class="field-validation-error">@(ViewData.ModelState["confirmReplacement"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+                            </div>
+                        </details>
+                    }
+                    <div class="ws-row"><button type="submit" class="ui-button ws-primary">@Text["Project.UploadSubmit"]</button>
+                        <button type="button" class="ui-button ws-secondary" data-project-cancel data-confirm-focus-after-submit hidden>@Text["Project.CancelUpload"]</button>
+                    </div>
+                    <partial name="_ImportPending" model='@("Project.UploadInProgress")' />
+                    <div class="project-transfer" data-project-transfer hidden>
+                        <p class="ws-row"><span data-project-file-position></span><bdi data-project-file-name></bdi></p>
+                        <progress data-project-progress aria-label="@Text["Project.UploadProgress"]"></progress>
+                        <p data-project-transfer-percent aria-hidden="true" hidden></p>
+                    </div>
+                    <p role="status" data-project-progress-label></p>
+                    <ul data-project-upload-results aria-live="polite" aria-relevant="additions"></ul>
+                </form>
+            }
+            <details class="ws-history project-optional">
+                <summary>@Text["Project.UploadLimits"]</summary>
+                <p>@Text["Project.UploadHelp", Model.Limits.CatalogBytes / 1048576, Model.Limits.ImageBytes / 1048576, Model.Limits.ArchiveBytes / 1048576]</p>
+            </details>
+        </section>
+        <section class="ws-panel">
+            <h2>@Text["Project.SavedFiles"]</h2>
+            @if (Model.Uploads.Count == 0)
+            {
+                var empty = new ProjectEmptyState("Project.Empty.Files", canChange ? "Project.Empty.FilesHelp" : null,
+                    canChange ? ("Project.SelectFile", "#project-upload") : null,
+                    canChange ? ("Project.AddManually", Url.Page("./Product", new { tenantId = workspace, projectId = project, culture })) : null,
+                    "file-text");
+                <div data-project-empty-files><partial name="_EmptyState" model="empty" /></div>
+            }
+            else
+            {
+                <ul class="project-file-list">
+                @foreach (var file in Model.Uploads)
+                {
+                    <li>
+                        <div><bdi>@file.Name</bdi><small>@Text["Project.UploadKind." + file.Kind] · @Text["Project.Bytes", file.Bytes]</small></div>
+                        <div class="ws-row">
+                            @if (file.Kind == UploadKind.Catalog)
+                            {
+                                <a class="ws-badge" asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                                   asp-route-section="mapping" asp-route-catalog="@file.Id" asp-route-culture="@culture">
+                                    @Text[file.Mapped ? "Project.MappingSaved" : "Project.Status.MappingRequired"]
+                                </a>
+                            }
+                            @if (canChange)
+                            {
+                                <form method="post" asp-page-handler="Remove" asp-route-culture="@culture">
+                                    <input type="hidden" name="version" value="@data.Version" /><input type="hidden" name="upload" value="@file.Id" />
+                                    <button class="ui-button ws-secondary ws-danger-text" type="submit"
+                                            data-confirm="@Text[file.Kind != UploadKind.Catalog ? "Project.RemoveImageFileConfirm" : file.Mapped ? "Project.RemoveCatalogConfirm" : "Project.RemoveUnmappedCatalogConfirm"]"
+                                            data-record="@file.Name" data-danger>@Text["Project.Remove"]</button>
+                                </form>
+                            }
+                        </div>
+                    </li>
+                }
+                </ul>
+            }
+            @if (canChange)
+            {
+                <a class="project-link" hidden data-project-refresh asp-page="./Details" asp-route-section="upload" asp-route-tenantId="@workspace"
+                   asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.RefreshUploads"]</a>
+            }
+        </section>
+        <div class="ws-row">
+            <a class="ui-button ws-secondary" asp-page="./Details" asp-route-section="preferences" asp-route-tenantId="@workspace"
+               asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.Preferences"]</a>
+            <a class="ui-button ws-primary" asp-page="./Details" asp-route-section="mapping" asp-route-tenantId="@workspace"
+               asp-route-projectId="@project" asp-route-culture="@culture" data-project-continue-mapping
+               hidden="@(Model.Uploads.Count == 0)">@Text["Project.ContinueToMapping"]</a>
+        </div>
+    }
+    else if (Model.Section == "mapping")
+    { <partial name="_Mapping" model="Model" /> }
+    else
+    {
+        <div class="project-overview">
+            <section class="ws-panel">
+                <h2>@Text["Project.Information"]</h2>
+                <dl>
+                    <dt>@Text["Project.Store"]</dt><dd><a asp-page="/Account/Stores/Details" asp-route-tenantId="@workspace"
+                        asp-route-storeId="@data.Row.StoreId" asp-route-culture="@culture"><bdi>@data.Row.Store</bdi></a></dd>
+                    <dt>@Text["Project.CreatedBy"]</dt><dd><bdi>@(string.IsNullOrWhiteSpace(data.Creator) ? Text["Project.CreatorUnavailable"] : data.Creator)</bdi></dd>
+                    <dt>@Text["Store.CreatedAt"]</dt><dd><time datetime="@data.Row.CreatedAtUtc.ToString("O", CultureInfo.InvariantCulture)">@data.Row.CreatedAtUtc.ToString("g") UTC</time></dd>
+                    <dt>@Text["Store.UpdatedAt"]</dt><dd><time datetime="@data.Row.UpdatedAtUtc.ToString("O", CultureInfo.InvariantCulture)">@data.Row.UpdatedAtUtc.ToString("g") UTC</time></dd>
+                    <dt>@Text["Project.Products"]</dt><dd>@data.Row.Products</dd>
+                    <dt>@Text["Project.Images"]</dt><dd>@data.Row.Images</dd>
+                    @if (data.ConfirmedAtUtc is { } confirmed)
+                    { <dt>@Text["Project.ImportConfirmedAt"]</dt><dd><time datetime="@confirmed.ToString("O", CultureInfo.InvariantCulture)">@confirmed.ToString("g") UTC</time></dd> }
+                </dl>
+                @if (data.Description is not null) { <p class="project-copy" dir="auto">@data.Description</p> }
+            </section>
+            <section class="ws-panel">
+                <h2>@Text["Project.Preferences"]</h2>
+                <dl>
+                    <dt>@Text["Store.Language"]</dt><dd>@((data.Overrides.Language ?? data.Brand.Language) is { } language ? Text["Store.Language." + language] : Text["Store.None"])</dd>
+                    <dt>@Text["Store.Tone"]</dt><dd>@((data.Overrides.Tone ?? data.Brand.Tone) is { } tone ? Text["Store.Tone." + tone] : Text["Store.None"])</dd>
+                </dl>
+                @if (data.Enhancements != Enhancement.None)
+                {
+                    <ul>
+                        @foreach (var option in Enum.GetValues<Enhancement>().Where(value => value != Enhancement.None && data.Enhancements.HasFlag(value)))
+                        { <li>@Text["Project.Enhancement." + option]</li> }
+                    </ul>
+                }
+            </section>
+        </div>
+        @if (data.Access.Edit && (Model.CanEdit || data.Row.Status == ProjectStatus.Archived))
+        {
+            var archive = data.Row.Status != ProjectStatus.Archived;
+            <div class="ws-row">
+                <button class="ui-button ws-secondary" type="button" id="project-status-action"
+                        data-ws-open="project-status-dialog" commandfor="project-status-dialog" command="show-modal">
+                    @Text[archive ? "Project.Archive" : "Project.Restore"]
+                </button>
+                <dialog class="ws-dialog" id="project-status-dialog" data-ws-modal aria-labelledby="project-status-title"
+                        aria-describedby="project-status-record project-status-consequence">
+                    <h2 id="project-status-title">@Text[archive ? "Project.Archive" : "Project.Restore"]</h2>
+                    <p id="project-status-record"><bdi>@data.Row.Name</bdi></p>
+                    <p id="project-status-consequence">@Text[archive ? "Project.ArchiveConfirm" : "Project.RestoreConfirm"]</p>
+                    <form method="post" asp-page-handler="Archive" asp-route-culture="@culture" data-single-submit>
+                        <input name="version" type="hidden" value="@data.Version" /><input name="archive" type="hidden" value="@(archive ? "true" : "false")" />
+                        <div class="ws-row">
+                            <partial name="Dashboard/_WorkspaceCancel" model='@("project-status-dialog")' />
+                            <button class="ui-button @(archive ? "ws-danger" : "ws-primary")" type="submit">@Text[archive ? "Project.Archive" : "Project.Restore"]</button>
+                        </div>
+                    </form>
+                </dialog>
+            </div>
+        }
+    }
+</section>
+@section Scripts {
+    @if (Model.Section == "upload")
+    { <script src="~/js/projects.js" asp-append-version="true" defer></script> }
+    else if (Model.Section == "mapping")
+    { <script src="~/js/project-mapping.js" asp-append-version="true" defer></script> }
+}

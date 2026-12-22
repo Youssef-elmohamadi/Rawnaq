@@ -1,5 +1,5 @@
 @{
-    const string route = "M50 0 C50 40 14 52 14 100 S86 235 86 300 S14 435 14 500 S86 635 86 700 S14 835 14 900 S50 960 50 1000";
+    const string route = "M50 0 C50 55 12 65 12 100 S88 235 88 300 S12 435 12 500 S88 635 88 700 S12 835 12 900 S50 950 50 1000";
     var stages = new[] { ("Upload", "file-spreadsheet"), ("Map", "layers"), ("Enhance", "sparkles"),
         ("Review", "clipboard-list"), ("Export", "arrow-down-to-line") };
 }
@@ -24,16 +24,34 @@
                 <path class="route-shine" d="@route" clip-path="url(#landing-route-clip)" />
                 @for (var i = 0; i < stages.Length; i++)
                 {
-                    <circle class="route-marker" cx="@(i % 2 == 0 ? 14 : 86)" cy="@(100 + i * 200)" r="4" />
+                    <circle class="route-marker" cx="@(i % 2 == 0 ? 12 : 88)" cy="@(100 + i * 200)" r="4.5" />
                 }
             </svg>
+            <svg class="landing-route landing-route--mobile" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <clipPath id="landing-route-clip-mobile"><rect width="100" height="1000" data-route-reveal-mobile /></clipPath>
+                </defs>
+                <path class="route-track" d="M50 0 L50 1000" />
+                <path class="route-active" d="M50 0 L50 1000" clip-path="url(#landing-route-clip-mobile)" />
+            </svg>
+            <div class="landing-route-overlay" aria-hidden="true">
+                <svg class="route-sparkle" data-route-sparkle viewBox="-16 -16 32 32" width="24" height="24">
+                    <defs>
+                        <linearGradient id="landing-sparkle-gold" x1="0" y1="0" x2=".8" y2="1">
+                            <stop stop-color="#FFD249" />
+                            <stop offset="1" stop-color="#FF9F16" />
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#landing-sparkle-gold)" d="M0 -14 Q3 -3 14 0 Q3 3 0 14 Q-3 3 -14 0 Q-3 -3 0 -14 Z" />
+                </svg>
+            </div>
             <ol>
                 @for (var i = 0; i < stages.Length; i++)
                 {
                     var (key, icon) = stages[i];
                     <li>
+                        <span class="landing-step-index" aria-hidden="true">@(i + 1)</span>
                         <div class="landing-step-copy">
-                            <span class="landing-step-index">@(i + 1) <partial name="Components/_Icon" model="new IconSpec(icon)" /></span>
                             <h3>@Text["Landing.Step." + key]</h3>
                             <p>@Text["Landing.Step." + key + ".Body"]</p>
                         </div>

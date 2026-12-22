@@ -1,0 +1,127 @@
+@using Rawnaq.Application.Processing
+@using Rawnaq.Domain.Billing
+@using Rawnaq.Domain.Processing
+@using Rawnaq.Web.Pages.Admin.Billing
+@model Rawnaq.Web.Pages.Admin.AI.IndexModel
+@{
+    var culture = Model.Culture;
+    var field = "/Pages/Admin/Billing/_Field.cshtml";
+}
+<p class="ws-panel">@Text["Ai.PlaygroundHelp"]</p>
+@if (Model.Job is { } job)
+{
+    var progress = job.State is AiJobState.Pending or AiJobState.Running;
+    <section class="ws-panel">
+        <h3>@Text["Ai.Job." + job.State]</h3>
+        @if (progress)
+        { <a class="ui-button ws-secondary" asp-route-job="@job.Id" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Ai.Refresh"]</a> }
+        @if (job.Operations.Any(row => AiContracts.IsImage(row.Service)))
+        {
+            <h4>@Text["Ai.Input"]</h4>
+            <img src="@Url.Page("./Index", "SampleImage", new { job = job.Id })" alt="@Text["Ai.Input"]" width="240" loading="lazy" />
+        }
+        <div class="ws-grid">
+        @foreach (var row in job.Operations)
+        {
+            <article class="ws-panel">
+                <h3><bdi>@row.Playground?.Provider · @row.Playground?.Model</bdi></h3>
+                <p>@Text["Ai.Operation." + row.State]</p>
+                @if (row.Playground is { } data)
+                {
+                    @if (data.Sample is { } sample) { <h4>@Text["Ai.Input"]</h4><p class="project-original"><bdi>@sample</bdi></p> }
+                    <dl>
+                        <dt>@Text["Ai.Duration"]</dt><dd>@(data.DurationMs?.ToString() ?? "—")</dd>
+                        <dt>@Text["Ai.Tokens"]</dt><dd><bdi>@(data.InputTokens?.ToString() ?? "—") / @(data.OutputTokens?.ToString() ?? "—")</bdi></dd>
+                        <dt>@Text["Billing.ProviderCost"]</dt><dd>
+                            @if (data.EstimatedCost is { } cost) { <bdi>@cost @data.Currency</bdi> @Text["Ai.Cost.Estimated"] }
+                            else { @Text["Ai.Cost.Unknown"] }
+                        </dd>
+                    </dl>
+                }
+                @if (row.Text is { } text)
+                {
+                    <h4>@Text["Ai.Results"]</h4><p class="project-original"><bdi>@text.Text</bdi></p>
+                    @if (text.Keywords.Length > 0) { <p><bdi>@string.Join(" · ", text.Keywords)</bdi></p> }
+                    @foreach (var warning in text.Warnings) { <p>@Text[warning]</p> }
+                    @if (text.Missing.Length > 0) { <p>@Text["Ai.MissingFacts"] <bdi>@string.Join(", ", text.Missing)</bdi></p> }
+                }
+                @if (row.HasImage)
+                {
+                    <img src="@Url.Page("./Index", "Image", new { operation = row.Id })" width="240" height="240" loading="lazy" alt="@Text["Ai.ResultImage"]" />
+                    @if (row.ImageWarning is { } warning) { <p>@Text[warning]</p> }
+                }
+                @if (row.Error != AiFailure.None) { <p>@Text["Ai.Failure." + row.Error]</p> }
+            </article>
+        }
+        </div>
+    </section>
+}
+<form method="get" class="billing-filters">
+    <input type="hidden" name="culture" value="@culture" />
+    <div class="ui-field"><label for="playground-service">@Text["Billing.Service"]</label>
+        <select id="playground-service" name="service">
+            @foreach (var service in Enum.GetValues<BillingService>().Where(service => AiContracts.Supports(AiProviderKind.LocalImage, service) || !AiContracts.IsImage(service)))
+            { <option value="@service" selected="@(Model.Service == service)">@Text["Billing.Service." + service]</option> }
+        </select>
+    </div>
+    <button type="submit" class="ui-button ws-secondary">@Text["Project.Apply"]</button>
+</form>
+<form class="ws-panel" enctype="multipart/form-data" method="post" asp-page-handler="Playground" asp-route-culture="@culture" data-single-submit>
+    <input type="hidden" name="service" value="@Model.Service" />
+    <fieldset class="project-fields"><legend>@Text["Ai.ProviderAndModel"]</legend>
+        <div class="ws-grid">
+        @foreach (var row in Model.Providers.Where(row => row.Settings.Active && row.Settings.Services.Contains(Model.Service)))
+        {
+            <label><input type="checkbox" name="providers" value="@row.Id" checked="@(Model.Sample?.Providers.Contains(row.Id) == true)" />
+                <bdi>@row.Settings.Name · @row.Settings.Model</bdi></label>
+        }
+        </div>
+    </fieldset>
+    @if (!AiContracts.IsImage(Model.Service))
+    {
+        <div class="billing-form-grid">
+            <div class="ui-field"><label for="sample-prompt">@Text["Ai.PromptTemplate"]</label>
+                <select name="prompt" id="sample-prompt"><option value="">@Text["Ai.DefaultPrompt"]</option>
+                    @foreach (var row in Model.Prompts)
+                    { <option value="@row.Id" selected="@(Model.Sample?.Prompt == row.Id)">@Text["Billing.Version"] @row.Version</option> }
+                </select></div>
+            <div class="ui-field"><label for="sample-language">@Text["Store.Language"]</label>
+                <select name="language" id="sample-language">
+                    <option value="en" selected="@(Model.Sample?.Language != "ar")">@Text["Store.Language.English"]</option>
+                    <option value="ar" selected="@(Model.Sample?.Language == "ar")">@Text["Store.Language.Arabic"]</option></select></div>
+            <div class="billing-form-wide">
+                <label><input type="checkbox" name="approvedSample" value="true" checked="@(Model.Sample?.ApprovedSample ?? false)" /> @Text["Ai.ApprovedSample"]</label>
+            </div>
+            <partial name="@field" model='new FinanceField("Name", "Ai.SampleName", Model.Sample?.Name)' />
+            <partial name="@field" model='new FinanceField("Description", "Ai.SampleDescription", Model.Sample?.Description, "textarea")' />
+            <div class="billing-form-wide">
+                <partial name="@field" model='new FinanceField("Instructions", "Ai.TemporaryInstructions", Model.Sample?.Instructions, "textarea")' />
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="billing-form-grid">
+            <div class="ui-field billing-form-wide"><label for="sample-image">@Text["Project.SelectFile"]</label>
+               <input type="file" name="image" id="sample-image" accept=".jpg,.jpeg,.png,.webp" required /></div>
+            <partial name="@field" model='new FinanceField("Image.Size", "Ai.ImageSize", Model.Sample?.Image?.Size ?? 1200, "number")' />
+            <partial name="@field" model='new FinanceField("Image.Padding", "Ai.Padding", Model.Sample?.Image?.Padding ?? 80, "number")' />
+            <partial name="@field" model='new FinanceField("Image.Quality", "Ai.ImageQuality", Model.Sample?.Image?.Quality ?? 88, "number")' />
+            <partial name="@field" model='new FinanceField("Image.Background", "Ai.BackgroundColor", Model.Sample?.Image?.Background)' />
+            <partial name="@field" model='new FinanceField("Image.Dimensions", "Project.Field.Dimensions", Model.Sample?.Image?.Dimensions)' />
+            <partial name="@field" model='new FinanceField("Image.Brightness", "Ai.Brightness", Model.Sample?.Image?.Brightness ?? 0, "number")' />
+            <partial name="@field" model='new FinanceField("Image.Contrast", "Ai.Contrast", Model.Sample?.Image?.Contrast ?? 0, "number")' />
+            <div class="ui-field"><label for="image-format">@Text["Ai.Format"]</label>
+                @Html.DropDownList("Image.Format", Enum.GetValues<AiImageFormat>().Select(format =>
+                    new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(format.ToString(), format.ToString(),
+                        format == (Model.Sample?.Image?.Format ?? AiImageFormat.Webp))), new { id = "image-format" })
+            </div>
+        </div>
+    }
+    <div class="ws-row">
+        <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Ai.SampleConfirm"]">
+            <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
+            <span>@Text["Ai.RunTest"]</span>
+        </button>
+    </div>
+</form>

@@ -12,10 +12,12 @@ public interface IAccountAccess
     Task SignOutAsync(CancellationToken cancellationToken);
 }
 
+public enum SessionRevocation { Unavailable, Revoked, SignedOut }
+
 public interface IAccountSessions
 {
     Task<IReadOnlyList<AccountSessionInfo>> ListAsync(CancellationToken cancellationToken);
-    Task<bool> RevokeAsync(Guid? sessionId, CancellationToken cancellationToken);
+    Task<SessionRevocation> RevokeAsync(Guid? sessionId, CancellationToken cancellationToken);
 }
 
 public sealed record AccountSessionInfo(Guid Id, DateTime CreatedAtUtc, DateTime LastActiveAtUtc,

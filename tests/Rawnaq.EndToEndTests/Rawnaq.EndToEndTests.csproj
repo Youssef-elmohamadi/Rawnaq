@@ -5,6 +5,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Rawnaq.IntegrationTests/PublicPageFactory.cs" Link="PublicPageFactory.cs" />
+    <Using Include="Rawnaq.Tests" />
     <ProjectReference Include="../../src/Rawnaq.Web/Rawnaq.Web.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Playwright" />

@@ -1,0 +1,352 @@
+@page "/Account/Wallet/{tenantId:long}"
+@using Rawnaq.Domain.Billing
+@model Rawnaq.Web.Pages.Account.Billing.WalletModel
+@{
+    var wallet = Model.Wallet;
+    var workspace = wallet.Workspace;
+    var culture = Model.Culture;
+    var query = Model.Query;
+    var arabic = culture.StartsWith("ar", StringComparison.Ordinal);
+    var pages = Model.History?.Pages ?? Model.Purchases?.Pages ?? Model.Consumption?.Pages ?? 1;
+    var current = Model.History?.Page ?? Model.Purchases?.Page ?? Model.Consumption?.Page ?? 1;
+    var hasFilters = !string.IsNullOrWhiteSpace(query.Search) || query.From.HasValue || query.Through.HasValue
+        || query.Kind.HasValue || query.Status.HasValue || query.Oldest;
+    var wsName = string.IsNullOrWhiteSpace(wallet.Name) ? Text["Ws.Unnamed"] : wallet.Name;
+    ViewData["Title"] = Text["Billing.Wallet"];
+
+    string PurchaseTone(PurchaseStatus state) => state switch
+    {
+        PurchaseStatus.Approved => "success",
+        PurchaseStatus.Pending => "warning",
+        PurchaseStatus.Rejected => "danger",
+        _ => "quiet"
+    };
+}
+<section class="ws-page billing-page">
+    <header class="ws-heading">
+        <div>
+            <p><bdi>@wsName</bdi></p>
+            <h1>@Text["Billing.Wallet"]</h1>
+        </div>
+        @if (wallet.Access.Purchase && wallet.Totals is null)
+        {
+            <a class="ui-button ws-primary" asp-page="./Purchase" asp-route-tenantId="@workspace" asp-route-culture="@culture">
+                <partial name="Components/_Icon" model='new IconSpec("plus")' />
+                <span>@Text["Billing.Buy"]</span>
+            </a>
+        }
+    </header>
+
+    @if (Model.BillingNotice is { } notice)
+    {
+        <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], FeedbackKind.Success)' />
+    }
+    <partial name="Components/_ValidationSummary" />
+
+    <div class="billing-hero-grid">
+        @if (wallet.Totals is { } totals)
+        {
+            <article class="billing-balance-card" aria-label="@Text["Billing.Available"]">
+                <div class="billing-balance-top">
+                    <div>
+                        <span class="billing-balance-label">
+                            <partial name="Components/_Icon" model='new IconSpec("wallet")' />
+                            <span>@Text["Billing.Available"]</span>
+                        </span>
+                        <p class="billing-balance-value">
+                            <bdi>@totals.Available.ToString("N0")</bdi>
+                            <span class="billing-balance-unit">@Text["Billing.Credits"]</span>
+                        </p>
+                    </div>
+                    @if (wallet.Access.Purchase)
+                    {
+                        <a class="billing-balance-cta" asp-page="./Purchase" asp-route-tenantId="@workspace" asp-route-culture="@culture">
+                            <partial name="Components/_Icon" model='new IconSpec("plus")' />
+                            <span>@Text["Billing.Buy"]</span>
+                        </a>
+                    }
+                </div>
+                <dl class="billing-balance-meta">
+                    <div>
+                        <dt>@Text["Billing.Reserved"]</dt>
+                        <dd>@totals.Reserved.ToString("N0")</dd>
+                    </div>
+                    <div>
+                        <dt>@Text["Billing.Consumed"]</dt>
+                        <dd>@totals.Consumed.ToString("N0")</dd>
+                    </div>
+                </dl>
+            </article>
+        }
+
+        <section class="billing-trial-card" aria-label="@Text["Billing.Trial"]">
+            <div class="billing-trial-head">
+                <h2>
+                    <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
+                    <span>@Text["Billing.Trial"]</span>
+                </h2>
+                <span class="billing-badge" data-tone="@(wallet.Trial.Eligible ? "success" : "quiet")">
+                    @Text[wallet.Trial.Eligible ? "Billing.Active" : "Billing.Inactive"]
+                </span>
+            </div>
+            @if (wallet.Trial.Eligible)
+            {
+                var usedProdTotal = Math.Min(3, wallet.Trial.UsedProducts + wallet.Trial.ReservedProducts);
+                var usedImgTotal = Math.Min(9, wallet.Trial.UsedImages + wallet.Trial.ReservedImages);
+                <div class="billing-trial-meters">
+                    <div class="billing-meter">
+                        <div class="billing-meter-label">
+                            <span>@Text["Project.Products"]</span>
+                            <strong><bdi dir="ltr">@usedProdTotal / 3</bdi></strong>
+                        </div>
+                        <progress value="@usedProdTotal" max="3" aria-label="@Text["Billing.TrialProducts", wallet.Trial.UsedProducts, wallet.Trial.ReservedProducts]"></progress>
+                        <p class="billing-trial-note">@Text["Billing.TrialProducts", wallet.Trial.UsedProducts, wallet.Trial.ReservedProducts]</p>
+                    </div>
+                    <div class="billing-meter">
+                        <div class="billing-meter-label">
+                            <span>@Text["Project.Images"]</span>
+                            <strong><bdi dir="ltr">@usedImgTotal / 9</bdi></strong>
+                        </div>
+                        <progress value="@usedImgTotal" max="9" aria-label="@Text["Billing.TrialImages", wallet.Trial.UsedImages, wallet.Trial.ReservedImages]"></progress>
+                        <p class="billing-trial-note">@Text["Billing.TrialImages", wallet.Trial.UsedImages, wallet.Trial.ReservedImages]</p>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p class="billing-trial-note">@Text["Billing.TrialUnavailable"]</p>
+            }
+        </section>
+    </div>
+
+    @if (wallet.Totals is { } breakdown)
+    {
+        <dl class="billing-metrics" aria-label="@Text["Billing.Wallet"]">
+            @foreach (var (key, value, icon, tone) in new[]
+            {
+                ("Reserved", breakdown.Reserved, "lock", "warning"),
+                ("Purchased", breakdown.Purchased, "coins", "info"),
+                ("Consumed", breakdown.Consumed, "zap", "quiet"),
+                ("Promotional", breakdown.Promotional, "gift", "success"),
+                ("Refunded", breakdown.Refunded, "rotate-ccw", "info")
+            })
+            {
+                <div class="billing-metric" data-tone="@tone">
+                    <div class="billing-metric-head">
+                        <dt>@Text["Billing." + key]</dt>
+                        <span class="billing-metric-icon" aria-hidden="true">
+                            <partial name="Components/_Icon" model="new IconSpec(icon)" />
+                        </span>
+                    </div>
+                    <dd>@value.ToString("N0")</dd>
+                </div>
+            }
+        </dl>
+    }
+
+    <nav class="billing-tabs" aria-label="@Text["Billing.Wallet"]">
+        @if (wallet.Access.History)
+        {
+            <a asp-route-tab="ledger" asp-route-culture="@culture" aria-current="@(Model.Tab == "ledger" ? "page" : null)">
+                <partial name="Components/_Icon" model='new IconSpec("activity")' />
+                <span>@Text["Billing.Ledger"]</span>
+            </a>
+            <a asp-route-tab="usage" asp-route-culture="@culture" aria-current="@(Model.Tab == "usage" ? "page" : null)">
+                <partial name="Components/_Icon" model='new IconSpec("layers")' />
+                <span>@Text["Billing.Usage"]</span>
+            </a>
+        }
+        @if (wallet.Access.History || wallet.Access.Purchase)
+        {
+            <a asp-route-tab="purchases" asp-route-culture="@culture" aria-current="@(Model.Tab == "purchases" ? "page" : null)">
+                <partial name="Components/_Icon" model='new IconSpec("receipt")' />
+                <span>@Text["Billing.Purchases"]</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.History is not null || Model.Purchases is not null || Model.Consumption is not null)
+    {
+        <form class="billing-filters" method="get" aria-label="@Text["Billing.Search"]">
+            <input type="hidden" name="tab" value="@Model.Tab" />
+            <input type="hidden" name="culture" value="@culture" />
+            <div class="ui-field ui-field--wide">
+                <label for="search">@Text["Billing.Search"]</label>
+                <input id="search" type="search" name="search" maxlength="160" value="@query.Search" placeholder="@Text["Billing.Search"]" />
+            </div>
+            <div class="ui-field">
+                <label for="from">@Text["Billing.From"]</label>
+                <input type="date" id="from" name="from" value="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            </div>
+            <div class="ui-field">
+                <label for="through">@Text["Billing.Through"]</label>
+                <input type="date" id="through" name="through" value="@query.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            </div>
+            @if (Model.History is not null)
+            {
+                <div class="ui-field">
+                    <label for="kind">@Text["Billing.Type"]</label>
+                    <select id="kind" name="kind">
+                        <option value="">@Text["Billing.All"]</option>
+                        @foreach (var kind in Enum.GetValues<CreditKind>())
+                        {
+                            <option value="@kind" selected="@(query.Kind == kind)">@Text["Billing.Kind." + kind]</option>
+                        }
+                    </select>
+                </div>
+            }
+            @if (Model.Purchases is not null)
+            {
+                <div class="ui-field">
+                    <label for="status">@Text["Ws.Status"]</label>
+                    <select id="status" name="status">
+                        <option value="">@Text["Billing.All"]</option>
+                        @foreach (var state in Enum.GetValues<PurchaseStatus>())
+                        {
+                            <option value="@state" selected="@(query.Status == state)">@Text["Billing.State." + state]</option>
+                        }
+                    </select>
+                </div>
+            }
+            <label class="billing-filters-check">
+                <input name="oldest" value="true" type="checkbox" checked="@query.Oldest" />
+                <span>@Text[Model.Consumption is null ? "Billing.Oldest" : "Billing.Lowest"]</span>
+            </label>
+            <div class="billing-filters-actions">
+                <button class="ui-button ws-secondary" type="submit">
+                    <partial name="Components/_Icon" model='new IconSpec("sliders-horizontal")' />
+                    <span>@Text["Project.Apply"]</span>
+                </button>
+                @if (hasFilters)
+                {
+                    <a class="records-link" asp-route-tab="@Model.Tab" asp-route-culture="@culture">@Text["Crud.Clear"]</a>
+                }
+            </div>
+        </form>
+    }
+
+    @if (Model.History is { } history)
+    {
+        <partial name="Dashboard/_BillingLedger" model="history.Items" />
+    }
+
+    @if (Model.Consumption is { } usage)
+    {
+        @if (usage.Total == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("layers")' />
+                <p>@Text["Billing.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-table-wrap">
+                <ul class="billing-usage-list">
+                    @foreach (var row in usage.Items)
+                    {
+                        <li class="billing-usage-row">
+                            <div class="billing-usage-project">
+                                <span class="billing-metric-icon" aria-hidden="true">
+                                    <partial name="Components/_Icon" model='new IconSpec("folder-open")' />
+                                </span>
+                                <a asp-page="/Account/Projects/Details" asp-route-tenantId="@workspace" asp-route-projectId="@row.Project" asp-route-culture="@culture">
+                                    <bdi>@row.Name</bdi>
+                                </a>
+                            </div>
+                            <span class="billing-usage-credits">@row.Credits.ToString("N0") <small class="billing-subtext">@Text["Billing.Credits"]</small></span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    }
+
+    @if (Model.Purchases is { } purchases)
+    {
+        @if (purchases.Total == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("receipt")' />
+                <p>@Text["Billing.Empty"]</p>
+                @if (wallet.Access.Purchase)
+                {
+                    <a class="ui-button ws-primary" asp-page="./Purchase" asp-route-tenantId="@workspace" asp-route-culture="@culture">
+                        <partial name="Components/_Icon" model='new IconSpec("plus")' />
+                        <span>@Text["Billing.Buy"]</span>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var row in purchases.Items)
+                {
+                    var package = row.Package.Package;
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h2><bdi>@(arabic ? package.ArabicName : package.EnglishName)</bdi></h2>
+                            <span class="billing-badge" data-tone="@PurchaseTone(row.Status)">@Text["Billing.State." + row.Status]</span>
+                        </div>
+                        <p class="billing-package-price"><bdi>@package.Price.ToString("0.00##") @package.Currency</bdi></p>
+                        <dl class="billing-purchase-meta">
+                            <div>
+                                <dt>@Text["Billing.PaymentReference"]</dt>
+                                <dd><bdi class="billing-mono">@row.PaymentReference</bdi></dd>
+                            </div>
+                            <div>
+                                <dt>@Text["Billing.Date"]</dt>
+                                <dd><time datetime="@row.CreatedUtc.ToString("O")">@row.CreatedUtc.ToString("g") UTC</time></dd>
+                            </div>
+                        </dl>
+                        @if (row.Reason is { } reason && row.Status == PurchaseStatus.Rejected)
+                        {
+                            <p class="billing-purchase-reason"><bdi>@reason</bdi></p>
+                        }
+                        @if (row.HasReceipt || (wallet.Access.Purchase && row.Status == PurchaseStatus.Pending))
+                        {
+                            <div class="ws-row">
+                                @if (row.HasReceipt)
+                                {
+                                    <a class="ui-button ws-secondary" asp-page-handler="Receipt" asp-route-purchase="@row.Id" asp-route-culture="@culture">
+                                        <partial name="Components/_Icon" model='new IconSpec("download")' />
+                                        <span>@Text["Billing.Receipt"]</span>
+                                    </a>
+                                }
+                                @if (wallet.Access.Purchase && row.Status == PurchaseStatus.Pending)
+                                {
+                                    <form method="post" asp-page-handler="Cancel" asp-route-culture="@culture" data-single-submit>
+                                        <input name="purchase" type="hidden" value="@row.Id" />
+                                        <button class="ui-button ws-secondary ws-danger-text" type="submit" data-danger data-confirm="@Text["Billing.CancelConfirm"]">
+                                            @Text["Billing.CancelPurchase"]
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    }
+
+    @if (pages > 1)
+    {
+        <nav class="billing-pagination" aria-label="@Text["Billing.Pagination"]">
+            @if (current > 1)
+            {
+                <a class="ui-button ws-secondary" asp-route-p="@(current - 1)" asp-route-tab="@Model.Tab" asp-route-culture="@culture" asp-route-search="@query.Search"
+                   asp-route-from="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" asp-route-through="@query.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   asp-route-kind="@query.Kind" asp-route-status="@query.Status" asp-route-oldest="@query.Oldest">@Text["Billing.Previous"]</a>
+            }
+            <span>@current / @pages</span>
+            @if (current < pages)
+            {
+                <a class="ui-button ws-secondary" asp-route-p="@(current + 1)" asp-route-tab="@Model.Tab" asp-route-culture="@culture" asp-route-search="@query.Search"
+                   asp-route-from="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" asp-route-through="@query.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   asp-route-kind="@query.Kind" asp-route-status="@query.Status" asp-route-oldest="@query.Oldest">@Text["Billing.Next"]</a>
+            }
+        </nav>
+    }
+</section>

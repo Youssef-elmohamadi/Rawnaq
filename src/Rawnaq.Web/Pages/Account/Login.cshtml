@@ -1,4 +1,4 @@
 @page
 @model Account.LoginModel
-@{ Layout = "_AuthenticationLayout"; }
+@{ Layout = "_AuthenticationLayout"; ViewData["MerchantLogin"] = true; }
 <partial name="_LoginForm" model="Model" />

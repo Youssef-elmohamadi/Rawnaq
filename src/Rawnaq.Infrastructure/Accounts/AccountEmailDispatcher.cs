@@ -7,11 +7,12 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Infrastructure.Persistence;
+using Rawnaq.Infrastructure.Processing;
 
 namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class AccountEmailDispatcher(RawnaqDbContext database, IDataProtectionProvider protection,
-    IEmailService email, TimeProvider clock, ILogger<AccountEmailDispatcher> logger)
+    IEmailService email, TimeProvider clock, ILogger<AccountEmailDispatcher> logger, ProcessingRetentionNotices retention)
 {
     private const string Purpose = "Rawnaq.Account.EmailDelivery.v1";
     private const int MaximumAttempts = 8;
@@ -58,10 +59,36 @@ internal sealed class AccountEmailDispatcher(RawnaqDbContext database, IDataProt
         if (job is null)
             return;
         var delivered = false;
+        long? verificationId = null;
+        Guid? processingJob = null;
+        int? retentionDays = null;
         try
         {
             var payload = protection.CreateProtector(Purpose, id).Unprotect(job.ProtectedPayload);
             var message = JsonSerializer.Deserialize<VerificationEmail>(payload)!;
+            verificationId = message.VerificationRequestId;
+            processingJob = message.ProcessingJob;
+            retentionDays = message.RetentionDays;
+            if (processingJob is { } retentionJob && retentionDays is { } days &&
+                !await retention.CanDeliverAsync(retentionJob, days, message.Address, cancellationToken))
+            {
+                await owned.ExecuteDeleteAsync(cancellationToken);
+                return;
+            }
+            if (verificationId is { } requestId)
+            {
+                var cutoff = clock.GetUtcNow().UtcDateTime.AddHours(-24);
+                var eligible = await database.VerificationOutbox.AnyAsync(request => request.Id == requestId &&
+                    request.SentAtUtc == null && request.RequestedAtUtc > cutoff &&
+                    database.Users.Any(user => user.Id == request.UserId && user.IsActive && !user.EmailConfirmed &&
+                        user.Email == message.Address) &&
+                    !database.VerificationOutbox.Any(newer => newer.UserId == request.UserId && newer.Id > request.Id), cancellationToken);
+                if (!eligible)
+                {
+                    await owned.ExecuteDeleteAsync(cancellationToken);
+                    return;
+                }
+            }
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(20));
             delivered = await email.SendVerificationAsync(message, timeout.Token);
@@ -71,7 +98,19 @@ internal sealed class AccountEmailDispatcher(RawnaqDbContext database, IDataProt
             logger.LogWarning("Account email delivery failed.");
         }
         if (delivered)
-            await owned.ExecuteDeleteAsync(cancellationToken);
+        {
+            await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+            var sentAt = clock.GetUtcNow().UtcDateTime;
+            if (await owned.ExecuteDeleteAsync(cancellationToken) == 1)
+            {
+                if (verificationId is { } sentId)
+                    await database.VerificationOutbox.Where(row => row.Id == sentId)
+                        .ExecuteUpdateAsync(update => update.SetProperty(row => row.SentAtUtc, sentAt), cancellationToken);
+                if (processingJob is { } jobId && retentionDays is { } days)
+                    await retention.MarkDeliveredAsync(jobId, days, sentAt, cancellationToken);
+            }
+            await transaction.CommitAsync(cancellationToken);
+        }
         else
         {
             if (job.Attempts >= MaximumAttempts)
@@ -99,6 +138,8 @@ internal sealed class AccountEmailWorker(IServiceScopeFactory scopes, TimeProvid
                 if (!ready)
                 {
                     var database = scope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
+                    if (string.IsNullOrWhiteSpace(database.Database.GetConnectionString()))
+                        continue;
                     ready = (await database.Database.GetAppliedMigrationsAsync(stoppingToken))
                         .Any(name => name.EndsWith("_AccountSettingsAndDeletion", StringComparison.Ordinal));
                 }

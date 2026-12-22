@@ -6,27 +6,36 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Web.Accounts;
+using Rawnaq.Web.Localization;
 
 namespace Rawnaq.Web.Pages.Account;
 
 [EnableRateLimiting("MerchantTeamAttempts")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AcceptTeamInvitationModel(IMerchantTeam team, IDataProtectionProvider protection,
-    RegistrationSite registration) : PageModel
+    RegistrationSite registration, UiText text) : PageModel
 {
     private static readonly TimeSpan StagingLifetime = TimeSpan.FromMinutes(30);
     private static string Locale => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
     [BindProperty(SupportsGet = true)] public string? Flow { get; set; }
     [TempData] public string? Notice { get; set; }
     public LegalDocuments? Documents => registration.Documents;
-    public bool HasStagedInvitation => ValidFlow(Flow) && Request.Cookies.ContainsKey(CookieName(Flow!));
+    public bool HasStagedInvitation => ReadToken() is not null;
 
-    public void OnGet() { }
+    public string? EnteredName { get; private set; }
 
-    public IActionResult OnPostStage(string? token)
+    public void OnGet()
+    {
+        if (Flow != null && ReadToken() is null) Notice = "Validation.InvitationInvalid";
+    }
+
+    public IActionResult OnPostStage([FromForm] string? token)
     {
         if (token is null || token.Length != 64 || !token.All(Uri.IsHexDigit))
+        {
+            Notice = "Validation.InvitationInvalid";
             return RedirectToPage(new { culture = Locale });
+        }
 
         var flow = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var protectedToken = Protector(flow).Protect(token, StagingLifetime);
@@ -42,23 +51,32 @@ public sealed class AcceptTeamInvitationModel(IMerchantTeam team, IDataProtectio
     {
         var token = ReadToken();
         MerchantInviteRegistration? details = null;
-        if (User.Identity?.IsAuthenticated != true && Documents is { } documents && consent &&
-            termsVersion == documents.TermsVersion && privacyVersion == documents.PrivacyVersion &&
-            password == confirmation && password is { Length: >= 12 and <= 256 } && !string.IsNullOrWhiteSpace(name))
-            details = new MerchantInviteRegistration(name, password, Locale, documents.TermsVersion, documents.PrivacyVersion);
-
+        if (token != null && User.Identity?.IsAuthenticated != true)
+        {
+            EnteredName = name;
+            ModelState.Issue("name", FormValidation.Name(name), text);
+            if (string.IsNullOrWhiteSpace(password) || password.Length is < 12 or > 256 || password.Any(char.IsControl))
+                ModelState.Issue("password", "Validation.NewPassword", text);
+            if (string.IsNullOrEmpty(confirmation) || confirmation != password)
+                ModelState.Issue("confirmation", "Registration.ConfirmationMismatch", text);
+            var documents = Documents;
+            if (!consent || documents == null || termsVersion != documents.TermsVersion || privacyVersion != documents.PrivacyVersion)
+                ModelState.Issue("consent", "Team.ConsentRequired", text);
+            if (!ModelState.IsValid || documents is null) return Page();
+            details = new MerchantInviteRegistration(name!.Trim(), password!, Locale, documents.TermsVersion, documents.PrivacyVersion);
+        }
         var result = token is null ? MerchantTeamResult.Invalid : await team.AcceptAsync(token, details, cancellationToken);
         if (result == MerchantTeamResult.Success)
             Response.Cookies.Delete(CookieName(Flow!), new CookieOptions { Path = "/", Secure = true, HttpOnly = true });
         Notice = result == MerchantTeamResult.Success ? "Team.Accepted" : "Team.Result.Invalid";
-        return RedirectToPage(new { flow = result == MerchantTeamResult.Success ? null : Flow, culture = Locale });
+        return RedirectToPage(new { flow = result == MerchantTeamResult.Success || token is null ? null : Flow, culture = Locale });
     }
 
     private string? ReadToken()
     {
-        if (!HasStagedInvitation)
+        if (!ValidFlow(Flow) || !Request.Cookies.TryGetValue(CookieName(Flow!), out var cookie))
             return null;
-        try { return Protector(Flow!).Unprotect(Request.Cookies[CookieName(Flow!)]!); }
+        try { return Protector(Flow!).Unprotect(cookie); }
         catch (CryptographicException) { return null; }
     }
 

@@ -1,0 +1,38 @@
+@model DashboardShell
+<header class="dash-top">
+    <button type="button" class="dash-icon" data-side-toggle aria-controls="dashboard-sidebar" aria-label="@Text["Ui.Navigation"]" aria-expanded="true">
+        <partial name="Components/_Icon" model='new IconSpec("panel-left", true)' />
+    </button>
+    <button type="button" class="dash-search-trigger" data-search-trigger aria-haspopup="dialog" aria-label="@Text["Dash.Search"]">
+        <partial name="Components/_Icon" model='new IconSpec("search")' />
+        <span>@Text["Dash.Search"]</span>
+        <kbd>Ctrl K</kbd>
+    </button>
+    <div class="dash-tools">
+        <partial name="_LanguagePicker" />
+        @if (!Model.Held)
+        {
+            var theme = User.FindFirst(Rawnaq.Application.Accounts.IdentityAccess.ThemeClaim)?.Value ?? Context.Request.Cookies["Rawnaq.Theme"] ?? "system";
+            <details class="ui-dropdown dash-menu">
+                <summary class="dash-icon" aria-label="@Text["Ui.Theme"]">
+                    <partial name="Components/_Icon" model='new IconSpec(theme == "dark" ? "moon" : theme == "light" ? "sun" : "monitor")' />
+                </summary>
+                <form method="post" asp-page="/Preferences" class="dash-pop">
+                    <input type="hidden" name="returnUrl" value="@NavigationUrls.Current(Context.Request)" />
+                    @foreach (var (value, label, icon) in new[] { ("light", "Ui.Light", "sun"), ("dark", "Ui.Dark", "moon"), ("system", "Ui.System", "monitor") })
+                    {
+                        <button type="submit" name="theme" value="@value" data-theme-choice="@value" aria-pressed="@(theme == value ? "true" : "false")">
+                            <partial name="Components/_Icon" model="new IconSpec(icon)" />
+                            <span>@Text[label]</span>
+                            @if (theme == value)
+                            {
+                                <span class="dash-pop-check"><partial name="Components/_Icon" model='new IconSpec("check")' /></span>
+                            }
+                        </button>
+                    }
+                </form>
+            </details>
+        }
+        <partial name="Dashboard/_AccountMenu" model="Model" />
+    </div>
+</header>

@@ -1,0 +1,78 @@
+@model Rawnaq.Web.Pages.Admin.StaffModel
+@using Rawnaq.Application.Accounts
+@foreach (var staff in Model.Staff)
+{
+    var canEdit = Model.Verified && staff.Id.ToString(CultureInfo.InvariantCulture) != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var editing = Model.Input.TargetId == staff.Id && ViewContext.HttpContext.Response.StatusCode >= 400;
+    <tr>
+        <th scope="row"><bdi>@staff.Name</bdi></th>
+        <td><span class="record-badge" data-tone="@(staff.Active ? "positive" : "quiet")" data-facet>@Text[staff.Active ? "Platform.Active" : "Platform.Suspended"]</span></td>
+        <td>@foreach (var role in staff.Roles.Where(PlatformAccess.Roles.Contains))
+            { <span class="record-badge" data-role-facet>@Text[$"Platform.Role.{role}"]</span> }</td>
+        <td><details class="record-details" open="@editing">
+            <summary>@Text["Crud.Access"]</summary>
+            <div class="records-editor ui-stack">
+            @if (canEdit && staff.Active && !staff.TwoFactorEnabled)
+            {
+                <form method="post" novalidate asp-page-handler="Authenticator" asp-route-after="@Model.After" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                    <input type="hidden" name="targetId" value="@staff.Id" />
+                    <partial name="Components/_Button" model='new ButtonSpec(Text["Mfa.StaffEnrollment"], Submit: true)' />
+                </form>
+            }
+            <h3>@Text["Platform.Permissions"]</h3>
+            @if (staff.Overrides.Count == 0) { <p>@Text["Crud.NoOverrides"]</p> }
+            <ul>
+                @foreach (var rule in staff.Overrides.OrderBy(rule => rule.Key))
+                {
+                    <li>@Text[rule.Key] · @Text[rule.Value ? "Platform.Action.allow" : "Platform.Action.deny"]</li>
+                }
+            </ul>
+            @if (canEdit)
+            {
+                <form method="post" novalidate asp-page-handler="Change" data-record="@staff.Name" data-confirm="@Text["Platform.SessionNotice"]" asp-route-after="@Model.After"
+                      asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+                    <input type="hidden" name="Input.TargetId" value="@staff.Id" />
+                    <label for="action-@staff.Id">@Text["Platform.Action"]</label>
+                    <select class="ui-control" id="action-@staff.Id" name="Input.Action" data-staff-action required>
+                        @foreach (var action in new[] { "assign", "remove", "allow", "deny", "clear", staff.Active ? "suspend" : "reactivate" })
+                        {
+                            <option value="@action" selected="@(editing && Model.Input.Action == action)">@Text[$"Platform.Action.{action}"]</option>
+                        }
+                    </select>
+                    @if (editing) { @Html.ValidationMessage("Input.Action") }
+                    <label for="value-@staff.Id">@Text["Platform.Value"]</label>
+                    <select class="ui-control" id="value-@staff.Id" name="Input.Value" data-staff-value>
+                        <option value="">@Text["Platform.Select"]</option>
+                        <optgroup data-kind="role" label="@Text["Platform.Roles"]">
+                            @foreach (var role in PlatformAccess.Roles)
+                            {
+                                <option value="@role" selected="@(editing && Model.Input.Value == role)">@Text[$"Platform.Role.{role}"]</option>
+                            }
+                        </optgroup>
+                        <optgroup data-kind="permission" label="@Text["Platform.Permissions"]">
+                            @foreach (var permission in PlatformAccess.Permissions)
+                            {
+                                <option value="@permission.Code" selected="@(editing && Model.Input.Value == permission.Code)">@Text[permission.Code]</option>
+                            }
+                        </optgroup>
+                    </select>
+                    @if (editing) { @Html.ValidationMessage("Input.Value") }
+                    <label for="reason-@staff.Id">@Text["Platform.Reason"]</label>
+                    <select class="ui-control" id="reason-@staff.Id" name="Input.Reason" required
+                            data-required-message="@Text["Validation.SelectReason"]">
+                        <option value="">@Text["Platform.Select"]</option>
+                        @foreach (var reason in new[] { "RoleChange", "AccessReview", "Security" })
+                        {
+                            <option value="@reason" selected="@(editing && Model.Input.Reason == reason)">@Text[$"Platform.Reason.{reason}"]</option>
+                        }
+                    </select>
+                    @if (editing) { @Html.ValidationMessage("Input.Reason") }
+                    <p>@Text["Platform.SessionNotice"]</p>
+                    <partial name="Dashboard/_FormActions" model='Text["Platform.Save"]' />
+                    <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+                </form>
+            }
+            </div>
+        </details></td>
+    </tr>
+}

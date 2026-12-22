@@ -1,1 +1,13 @@
-@{ Layout = "_AuthenticationLayout"; }
+@using Rawnaq.Application.Accounts
+@{
+    var page = ViewContext.RouteData.Values["page"] as string;
+    var mode = ViewContext.RouteData.Values["mode"] as string;
+    var isAuthOnly = page is "/Account/Login" or "/Account/Register" or "/Account/CheckEmail"
+        or "/Account/Confirm" or "/Account/Resend" or "/Account/Challenge"
+        || (page == "/Account/Password" && mode != "change");
+    var isConditional = page is "/Account/AcceptTeamInvitation" or "/Account/ConfirmEmailChange";
+    var useAuthLayout = isAuthOnly || (isConditional && User.Identity?.IsAuthenticated != true);
+    Layout = useAuthLayout
+        ? "_AuthenticationLayout"
+        : User.HasClaim(IdentityAccess.StaffMfaClaim, "true") ? "_AdministrationLayout" : "_CustomerLayout";
+}

@@ -1,6 +1,7 @@
 @page
 @model TestLegalModel
-<section class="ui-stack">
+@{ Layout = "_PublicLayout"; ViewData["Title"] = Text[Model.TitleKey]; }
+<section class="ui-card ui-stack journey-document">
     <h1>@Text[Model.TitleKey]</h1>
     <p>@Text["Registration.TestLegal"]</p>
 </section>

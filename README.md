@@ -114,4 +114,4 @@ At the HTTPS edge, configure `ReverseProxy:KnownProxies` or `ReverseProxy:KnownN
 
 ## Staging
 
-Use the [MonsterASP.NET Staging runbook](docs/STAGING.md) for the database compatibility gate, environment settings, explicit first-run initialization, and secure Super Admin bootstrap. The Development setup above remains the local workflow.
+Staging runs implemented features with Production security controls, isolated data and real services. Hosted functional verification is required for applicable phase acceptance. The [MonsterASP.NET Staging runbook](docs/STAGING.md) covers environment settings, Visual Studio Web Deploy, operator-run migrations and seeding, secure Super Admin bootstrap, and the hosted acceptance checklist.

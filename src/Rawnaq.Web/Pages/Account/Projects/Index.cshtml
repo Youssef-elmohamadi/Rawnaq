@@ -1,0 +1,129 @@
+@page "/Account/Projects/{tenantId:long}"
+@model IndexModel
+@{
+    ViewData["Title"] = Text["Project.List"];
+    var culture = Model.Culture;
+    var workspace = Model.Workspace;
+    var listing = Model.Listing;
+    var moreFilters = Model.StoreId.HasValue || !string.IsNullOrWhiteSpace(Model.StoreSearch) ||
+        Model.CreatedFrom.HasValue || Model.CreatedThrough.HasValue ||
+        ViewData.ModelState["CreatedFrom"]?.Errors.Count > 0 || ViewData.ModelState["CreatedThrough"]?.Errors.Count > 0;
+    var filtered = moreFilters || !string.IsNullOrWhiteSpace(Model.Search) || Model.Status.HasValue;
+    var hasProjects = listing.Items.Count > 0;
+    var createProject = Url.Page("./Setup", new { tenantId = workspace, storeId = Model.ActiveStore?.Id, culture });
+    var createStore = Url.Page("/Account/Stores/Edit", new { tenantId = workspace, culture });
+    IDictionary<string, string> ListRoute(bool table, int page)
+    {
+        var values = new Dictionary<string, string>
+        {
+            ["tenantId"] = workspace.ToString(CultureInfo.InvariantCulture),
+            ["culture"] = culture
+        };
+        if (table) values["view"] = "table";
+        if (page > 1) values["p"] = page.ToString(CultureInfo.InvariantCulture);
+        foreach (var (key, value) in new[]
+        {
+            ("search", Model.Search), ("status", Model.Status?.ToString()), ("sort", Model.Sort.ToString()),
+            ("storeId", Model.StoreId?.ToString(CultureInfo.InvariantCulture)), ("storeSearch", Model.StoreSearch),
+            ("createdFrom", Model.CreatedFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("createdThrough", Model.CreatedThrough?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+        })
+        {
+            if (!string.IsNullOrEmpty(value)) values[key] = value;
+        }
+        return values;
+    }
+}
+<section class="ws-page project-page">
+    <header class="ws-heading">
+        <h1>@Text["Project.List"]</h1>
+        @if (hasProjects || filtered)
+        {
+            @if (listing.Access.Edit && listing.HasActiveStore)
+            { <a class="ui-button ws-primary" href="@createProject">@Text["Project.Add"]</a> }
+            else if (!listing.HasActiveStore && listing.Access.ManageStores)
+            { <a class="ui-button ws-primary" href="@createStore">@Text["Store.Add"]</a> }
+        }
+    </header>
+    <partial name="Components/_ValidationSummary" />
+    <form class="ws-panel project-controls" method="get">
+        <input type="hidden" name="culture" value="@culture" />
+        @if (Model.TableView) { <input type="hidden" name="view" value="table" /> }
+        <div class="ui-field"><label asp-for="Search">@Text["Project.Search"]</label><input asp-for="Search" type="search" maxlength="160" /></div>
+        <div class="ui-field"><label asp-for="Status">@Text["Ws.Status"]</label><select asp-for="Status"><option value="">@Text["Project.All"]</option>
+            @foreach (var status in Enum.GetValues<ProjectStatus>())
+            { <option value="@status">@Text["Project.Status." + status]</option> }
+        </select></div>
+        <div class="ui-field"><label asp-for="Sort">@Text["Project.Sort"]</label><select asp-for="Sort">
+            @foreach (var sort in Enum.GetValues<ProjectSort>())
+            { <option value="@sort">@Text["Project.Sort." + sort]</option> }
+        </select></div>
+        <details class="records-advanced" open="@moreFilters">
+            <summary>@Text["Crud.Filters"] <partial name="Components/_Icon" model='new IconSpec("chevron-down")' /></summary>
+            <div class="records-grid">
+                <div class="ui-field"><label asp-for="StoreId">@Text["Project.Store"]</label><select asp-for="StoreId">
+                    <option value="">@Text["Project.All"]</option>
+                    @foreach (var store in Model.Stores)
+                    { <option value="@store.Id">@store.Name</option> }
+                </select></div>
+                <div class="ui-field"><label asp-for="StoreSearch">@Text["Project.FilterStores"]</label>
+                    <input asp-for="StoreSearch" type="search" maxlength="160" aria-describedby="store-limit" />
+                    <p id="store-limit">@Text["Project.StoreFilterLimit"]</p></div>
+                <div class="ui-field"><label asp-for="CreatedFrom">@Text["Project.CreatedFrom"]</label>
+                    <input asp-for="CreatedFrom" type="date" min="1000-01-01" aria-describedby="from-error" />
+                    <span asp-validation-for="CreatedFrom" id="from-error"></span></div>
+                <div class="ui-field"><label asp-for="CreatedThrough">@Text["Project.CreatedThrough"]</label>
+                    <input asp-for="CreatedThrough" type="date" min="1000-01-01" aria-describedby="through-error" />
+                    <span asp-validation-for="CreatedThrough" id="through-error"></span></div>
+            </div>
+        </details>
+        <div class="ws-row">
+            <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+            @if (filtered && hasProjects)
+            { <a class="records-link" asp-page="./Index" asp-route-tenantId="@workspace" asp-route-culture="@culture"
+                 asp-route-view="@(Model.TableView ? "table" : null)">@Text["Crud.Clear"]</a> }
+        </div>
+    </form>
+    <div class="ws-heading">
+        <p class="project-result-count">@Text["Project.ResultCount", listing.Total]</p>
+        <nav class="project-view" aria-label="@Text["Project.View"]">
+            <a class="ui-button ws-secondary" asp-page="./Index" asp-all-route-data="@ListRoute(false, listing.Page)"
+               aria-current="@(Model.TableView ? null : "true")"><partial name="Components/_Icon" model='new IconSpec("layout-grid")' /><span>@Text["Project.Cards"]</span></a>
+            <a class="ui-button ws-secondary" asp-page="./Index" asp-all-route-data="@ListRoute(true, listing.Page)"
+               aria-current="@(Model.TableView ? "true" : null)"><partial name="Components/_Icon" model='new IconSpec("list")' /><span>@Text["Project.Table"]</span></a>
+        </nav>
+    </div>
+    @if (!hasProjects)
+    {
+        var clearUrl = Url.Page("./Index", new { tenantId = workspace, culture, view = Model.TableView ? "table" : null });
+        ProjectEmptyState empty = filtered
+            ? new("Project.Empty.ProjectResults", "Project.Empty.ProjectResultsHelp", ("Store.ClearFilters", clearUrl), Icon: "search")
+            : listing.Access.Edit && !listing.HasActiveStore
+                ? new("Project.Empty.Store", listing.Access.ManageStores ? "Project.NoStores" : "Project.AskStore",
+                    listing.Access.ManageStores ? ("Store.Add", createStore) : null, Icon: "store")
+                : new("Project.Empty", listing.Access.Edit ? "Project.Empty.ProjectHelp" : null,
+                    listing.Access.Edit ? ("Project.Add", createProject) : null);
+        <partial name="_EmptyState" model="empty" />
+    }
+    else if (Model.TableView)
+    {
+        <partial name="Dashboard/_RecordList" model='new DashboardList("workspace-projects", "Project.List",
+            ["Project.Name", "Project.Store", "Ws.Status", "Project.Products", "Project.Images", "Store.UpdatedAt", "Project.Actions"],
+            "/Pages/Account/Projects/_ProjectRows.cshtml", Model, listing.Items.Count, filtered ? "Crud.NoMatches" : "Project.Empty", ServerPaged: true)' />
+    }
+    else
+    {
+        <partial name="_ProjectCards" model="Model" />
+    }
+    @if (listing.Pages > 1)
+    {
+        <nav class="ws-row project-paging" aria-label="@Text["Project.Pagination"]">
+            @foreach (var (p, label) in new[] { (listing.Page - 1, "Project.Previous"), (listing.Page + 1, "Project.Next") })
+            {
+                if (p > 0 && p <= listing.Pages)
+                { <a class="ui-button ws-secondary" asp-page="./Index" asp-all-route-data="@ListRoute(Model.TableView, p)">@Text[label]</a> }
+            }
+            <span>@Text["Project.PageNumber", listing.Page, listing.Pages]</span>
+        </nav>
+    }
+</section>

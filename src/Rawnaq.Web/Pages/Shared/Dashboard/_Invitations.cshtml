@@ -1,0 +1,28 @@
+@model Rawnaq.Web.Pages.Account.TeamModel
+@using Rawnaq.Application.Accounts
+@foreach (var invitation in Model.Team!.Invitations.Where(i => MerchantPermissions.CanManage(Model.Team.Role, i.Role)))
+{
+    <tr><th scope="row"><bdi>@invitation.Address</bdi></th><td><span class="ws-badge">@Text["Team.Role." + invitation.Role]</span></td>
+        <td><span title="@invitation.ExpiresAtUtc.ToString("u")">@Text["Ws.Pending"]</span></td>
+        <td><details class="ui-dropdown ws-menu">
+            <summary aria-label="@Text["Crud.Actions"] · @invitation.Address">•••</summary>
+            <div class="ws-menu-items">
+                @if (ViewData["TeamWritable"] is true)
+                {
+                <form method="post" asp-page-handler="Invitation" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                <input type="hidden" name="invitationId" value="@invitation.Id" />
+                <button type="submit">@Text["Team.Resend"]</button>
+                </form>
+                }
+                <button type="button" class="ws-danger-text" data-ws-open="cancel-@invitation.Id" commandfor="cancel-@invitation.Id" command="show-modal">@Text["Team.Cancel"]</button>
+            </div>
+        </details>
+        <dialog class="ws-dialog" id="cancel-@invitation.Id" data-ws-modal aria-label="@Text["Team.Cancel"]">
+            <h2>@Text["Team.Cancel"]</h2><p><bdi>@invitation.Address</bdi> · @Text["Journey.CancelInvite"]</p>
+            <form method="post" asp-page-handler="Invitation" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                <input type="hidden" name="invitationId" value="@invitation.Id" /><input type="hidden" name="cancel" value="true" />
+                <div class="ws-row"><button type="submit" class="ui-button ws-danger">@Text["Team.Cancel"]</button><partial name="Dashboard/_WorkspaceCancel" model='@("cancel-" + invitation.Id)' /></div>
+            </form>
+        </dialog></td>
+    </tr>
+}

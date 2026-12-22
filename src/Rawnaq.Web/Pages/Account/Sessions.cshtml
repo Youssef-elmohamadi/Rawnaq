@@ -1,18 +1,12 @@
 @page
 @model Account.SessionsModel
 <section class="ui-stack">
-    <h1>@Text["Session.Title"]</h1>
-    <a asp-page="./Settings">@Text["Settings.Title"]</a>
-    <a asp-page="./TwoFactor" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Mfa.Title"]</a>
-    @if (User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.ActiveMerchantClaim, "true"))
-    {
-        <a asp-page="./Scopes" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Team.Scopes"]</a>
-    }
-    <a asp-page="./Password" asp-route-mode="change" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Recovery.Title.change"]</a>
-    <a asp-page="./Sessions" asp-route-culture="@Model.OtherLocale" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>
+    <partial name="Dashboard/_PageHeader" model='new DashboardHeading(Text["Session.Title"], Text["Journey.SessionSummary"])' />
+    @if (Model.Notice is { } notice)
+    { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], notice == "Validation.SessionEnded" ? FeedbackKind.Success : FeedbackKind.Warning)' /> }
     <p>@Text["Session.TimeZone"]</p>
     <div class="ui-row">
-        <form method="post" asp-page-handler="RevokeAll" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+        <form method="post" asp-page-handler="RevokeAll" asp-route-workspace="@Request.Query["workspace"].ToString()" data-danger data-confirm="@Text["Journey.SignOutAll"]" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
             <partial name="Components/_Button" model='new ButtonSpec(Text["Session.RevokeAll"], ButtonVariant.Secondary, Submit: true)' />
             <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
         </form>
@@ -21,28 +15,5 @@
             <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
         </form>
     </div>
-    @foreach (var session in Model.Sessions)
-    {
-        <article class="ui-card ui-stack">
-            <h2>@Text[$"Session.Device.{session.Device}"] · @Text[$"Session.Browser.{session.Browser}"]</h2>
-            @if (session.IsCurrent) { <p>@Text["Session.Current"]</p> }
-            <dl class="ui-stack">
-                <div><dt>@Text["Session.Created"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(session.CreatedAtUtc)">@session.CreatedAtUtc.ToString("g")</time></dd></div>
-                <div><dt>@Text["Session.Activity"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(session.LastActiveAtUtc)">@session.LastActiveAtUtc.ToString("g")</time></dd></div>
-                <div><dt>@Text["Session.Expires"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(session.ExpiresAtUtc)">@session.ExpiresAtUtc.ToString("g")</time></dd></div>
-                @if (session.RevokedAtUtc is { } revoked)
-                {
-                    <div><dt>@Text["Session.Revoked"]</dt><dd><time datetime="@Account.SessionsModel.IsoUtc(revoked)">@revoked.ToString("g")</time></dd></div>
-                }
-            </dl>
-            @if (session.RevokedAtUtc is null && session.ExpiresAtUtc > Model.Now)
-            {
-                <form method="post" asp-page-handler="Revoke" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
-                    <input type="hidden" name="id" value="@session.Id" />
-                    <partial name="Components/_Button" model='new ButtonSpec(Text["Session.Revoke"], ButtonVariant.Secondary, Submit: true)' />
-                    <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
-                </form>
-            }
-        </article>
-    }
+    <partial name="Dashboard/_RecordList" model='new DashboardList("sessions", "Crud.SessionsList", ["Crud.Device", "Crud.Status", "Session.Activity", "Crud.Actions"], "Dashboard/_SessionRows", Model, Model.Sessions.Count, "Crud.NoSessions", Facet: "Crud.Status", DateLabel: "Session.Activity", Sortable: [0, 1, 2])' />
 </section>

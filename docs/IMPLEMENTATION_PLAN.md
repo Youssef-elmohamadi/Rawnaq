@@ -109,47 +109,66 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 - Approved Development rollout stopped the host, checked the existing schema-scoped migration account, and validated a fresh backup outside Git by restoring it to an isolated MySQL instance. On `rawnaq_dev`, `SecurityAuditHardening` became the eleventh migration. Existing data matched before and after, including projections of the three tables with added columns. The separate runtime account returned HTTP 200 from readiness and the local smoke verified CSP, antiforgery, validation and the persisted HTTP 429 threshold.
 
 ## Phase 3 — Shared UI and public shell
-- Phase 3.1 (Shared UI & Design Foundation) precedes Phase 2.2 registration interfaces. The shared tokens, component patterns and layout previews are the prerequisite for those interfaces. Registration, login and the full marketing site remain separate work.
+- Phase 3.1 (Shared UI & Design Foundation) preceded Phase 2.2 registration interfaces in the original sequence. Existing components support current pages. Antigravity may redesign them and extract shared patterns from individually reviewed pages as the design evolves.
 - Phase 3.1 verification: the locked npm asset build and .NET build also passed in a fresh Git snapshot overlaid with the phase files. The full suite passed 17 tests with zero failures and zero skips, including the existing isolated MySQL checks. Playwright captured 12 showcase screenshots across both languages, both explicit themes and three viewport sizes.
 - Phase 3.1 is owner-approved on the current test evidence. The owner's personal visual review and manual screen-reader verification are deferred and remain outstanding.
+
+The UI-R2 through UI-R6 entries below record historical implementation and review evidence. Their visual specifications and references are optional for future work. Follow the current [frontend design direction](DESIGN_SYSTEM.md) and review designs page by page.
 
 ### UI-R2 — Design System Integration
 
 - Integrated the approved [UI-R1.2 visual references](design-references/ui-r1.2/README.md) into the shared Razor layouts, components and stylesheet. Scope-specific routes and authorization use the existing page contracts.
 - Recorded 108 before/after pairs of the live public and authentication routes and the shared component page, plus 36 merchant and administration shell previews from the in-app Design System page. The captures cover two languages, three theme settings and three viewport sizes. The shell previews represent layout and navigation, while protected business pages continue using their existing routes and data.
-- UI-R3 and page-specific dashboard redesigns await owner approval. The landing journey specifications are recorded in [ANIMATIONS.md](ANIMATIONS.md#8-ui-r3-landing-page).
 
 ### UI-R2.1 — Visual corrections
 
 - Applied the edge-to-edge authentication split, page-specific photography, inline password visibility, segmented theme and language controls, and a continuous workspace header and sidebar. On phones the authentication form takes the full width and the decorative panel is hidden.
-- Compared UI-R1.2 directly with Development using 90 matched Playwright captures covering login, registration, password recovery and the two workspace shells, in Arabic and English, Light/Dark/System and three viewport sizes. The workspace comparisons use the application's Design System shell previews. UI-R3 awaits visual approval.
+- Compared UI-R1.2 directly with Development using 90 matched Playwright captures covering login, registration, password recovery and the two workspace shells, in Arabic and English, Light/Dark/System and three viewport sizes. The workspace comparisons used the application's Design System shell previews.
 
 ### UI-R3 through UI-R6 — Design integration batch
 
 - UI-R3 covers the public landing page, with an interactive photo comparison, five illustrated steps, a progressively revealed curved path, and a static version in reduced motion. Examples and first-release export plans are labelled as such.
 - UI-R4 covers the existing merchant and staff sign-in, registration and password-recovery views. UI-R5 covers merchant scope and team views. UI-R6 covers the administration overview, staff list and access audit. The batch uses existing Razor Page models, permissions and actions.
-- Representative captures include public pages on the Development host and protected pages from authenticated browsers against disposable MySQL with synthetic fixtures. The design batch awaits visual approval before publication.
+- Representative captures include public pages on the Development host and protected pages from authenticated browsers against disposable MySQL with synthetic fixtures.
 - Set up Node.js and Tailwind CSS for frontend asset builds.
-- Implement central design tokens, shared components, responsive navigation, Arabic RTL/Cairo and English LTR/Inter, light/dark/system, accessible focus and reduced motion.
+- Preserve responsive navigation, Arabic RTL and English LTR, Light/Dark/System, accessible focus and reduced motion. Evolve tokens and components from successful pages reviewed individually.
 - Public home, pricing, FAQ, contact, legal placeholders; merchant dashboard shell and optional onboarding. Do not publish unapproved legal terms or prices.
 - Gate: both languages/themes, keyboard, mobile/tablet/desktop, loading/error/empty states.
 
 ## Phase 4 — Stores, branding and catalog intake
+
+### Store Management
+- Workspace-scoped listing, filtering, pagination, creation, editing, logo management, details, archive and restore. Owner and Manager manage all store fields. Editor can change brand and content fields, including the logo. Reviewer and Viewer read only.
+- `StoreManagement` adds the `Stores` table and indexes on both engines. Each store starts independently of workspace credits and trial eligibility. Platform metadata and a manually entered URL are saved without remote requests.
+- Logos are validated and re-encoded before storing privately through `IFileStorage`. The hosted rollout requires an environment-specific directory outside the web root. An R2 adapter, automated orphan reconciliation, project relationships and brand-analysis jobs remain future work. For a failed cleanup or ambiguous commit, reconcile the private files against live `LogoKey` values with writes stopped before removing any unreferenced file.
+- Release build completed with zero warnings and errors. Five focused tests passed on each isolated engine, covering validation, PNG/JPEG/WebP decoding, workspace isolation, role enforcement, stale writes, duplicate creation, archive/restore, schema preservation, and repeatable initialization. The MariaDB SQL fallback initialized an empty fixture and repeated successfully with twelve migration records. Inspection covered the SQL generated by both providers.
+- Owner visual review and hosted verification are pending. Follow [the Staging runbook](STAGING.md).
 - Stores and reusable brand profiles, manual settings and permitted public URL analysis with SSRF protection.
 - Projects, CSV/Excel mapping, image uploads/URLs, ambiguity resolution, original preservation and product/image version models.
 - Obtain official specifications and current templates for Salla, Zid and Shopify before implementing their adapters. Review required fields, images, languages, variants, identifiers, creation and updates. Defer image-only intake.
 - Gate: fixture imports, mapping confirmation, unsafe file/URL rejection, tenant isolation and original data preservation.
 
+### Project Management, Product Import and Data Mapping
+
+- The source adds a workspace-scoped project list and a resumable setup, preferences, upload, mapping and product review flow. It supports spreadsheet-free intake through manual products and private images. Project creation captures the store brand settings and stores project overrides separately.
+- XLSX and CSV input is read with bounded buffers and configurable limits. Each XLSX upload maps one selected worksheet. JPEG, PNG and WebP originals can be uploaded individually or in an image-only ZIP. Uploaded originals and source row values are stored separately from product edits. Mapping replaces the active rows for that file transactionally. Duplicate SKUs, invalid rows, pending mappings and conflicting image candidates block confirmation. Images with one matching candidate can be assigned automatically. Merchants can resolve conflicts and choose primary images and ordering.
+- Catalog confirmation is idempotent and advances the project to Ready for processing. Workspace permissions and project ownership apply to reads, uploads, assignments and confirmation. The phase saves processing preferences for future use. Credits, pricing, trial redemption, AI execution, downstream review and platform export remain in their respective phases.
+- `ProjectCatalogIntake` is the thirteenth migration and is included in the explicit Staging initializer and MariaDB fallback. The Release build and 18 focused cases passed on each isolated database engine. Follow [the Staging runbook](STAGING.md) after rollout approval. Owner visual review and hosted acceptance are pending. [Verification record](TESTING.md#project-catalog-intake-verification)
+
 ## Phase 5 — Credits and manual commerce
+
+- Wallet, pricing and manual commerce now cover workspace balances and transaction history, bilingual versioned service rates, estimates and accepted project quotations, package snapshots, optional private receipts and supervised approval. Catalog edits invalidate an outstanding quotation before acceptance and prevent a changed project from starting against an older accepted snapshot.
+- Workspace locks serialize credit changes. Identity locks protect trial capacity across workspaces. Trial use remains separate from wallet credits. A confirmed merchant must own an active workspace to qualify, so invitation-only membership creates no entitlement. Processing has a backend reservation, start, settlement, credit refund and unstarted-hold recovery contract. The merchant journey stops at quote acceptance until processing is integrated.
+- The authorization boundary follows merchant balance, history, purchase and consumption grants. Finance approval automatically credits once. Super Admin controls independent credit changes and rate and trial configuration. Actual prices, active packages, operational payment methods, cash refund terms and provider costs await approval. Coupon and regeneration billing integration remain open.
+- Rollout uses the approved explicit `WalletAndPricing` migration and the MariaDB incremental script. Frontend and hosted acceptance remain with the owner. [Staging runbook](STAGING.md#wallet-and-pricing-rollout)
 - Wallet, immutable ledger, reservation/settlement/release, idempotency, versioned service rates, eligible-account trial of three products, three original images per product and nine total, with atomic reservation and deduplication. The first successful regeneration per asset is free. Technical failures do not consume successful entitlement. Snapshot merchant-accepted prices for execution and retries.
 - Packages, automatic single credit grant on authorized Finance approval, audited Super Admin-only independent adjustments, scoped payment-reference uniqueness, coupons with atomic limits and no stacking, customer transaction history; no online gateway.
 - Gate: concurrent reservations cannot overspend; repeated approval/retry cannot duplicate charges or grants; failures release credits. Actual prices, approved payment channels and provider remain owner decisions.
 
 ## Phase 6 — Processing and AI
-- Hangfire workers and scheduling, persisted leased business state, bounded concurrency, retries, reconciliation and pause/resume; transactional outbox.
-- Provider ports and fakes first; approved provider routing by capability, priority, quota and budget. No silent paid fallback.
-- Image enhancement and bilingual descriptions, automatic/custom settings, per-product overrides, verified measurement overlays and explainable quality score. Preserve factual attributes and originals.
-- Gate: restart recovery, real persisted progress, technical failures uncharged, quota exhaustion safe, provider outputs validated. Live provider tests require approved terms and budget.
+- The first processing batch uses the approved MySQL/MariaDB queue fallback on shared IIS, with an outbound Windows worker, leased operations, bounded retries and persisted progress. Provider routing applies capabilities, approved fallback, concurrency and quota.
+- Implemented paths include CPU image transforms and verified dimension overlays, local structured text through Ollama, versioned prompts, review previews and the administration Playground. Gemini is disabled by default and supports explicitly approved synthetic samples only. Original content is preserved, and translation previews require review.
+- Authorize the explicit `AiProcessing` rollout and complete Windows worker and provider acceptance before hosted use. Advanced image generation and full approval/export have separate gates. [AI engine](AI_ENGINE.md) [AI worker](AI_WORKER.md) [Staging rollout](STAGING.md#ai-processing-rollout)
 
 ## Phase 7 — Review and platform export
 - Before/after review, edits, selective regeneration, immutable approval snapshots, selected partial exports and history; free re-export.
@@ -169,4 +188,4 @@ Read REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, AG
 - Gate: no unresolved critical security/data-integrity defects; documented test evidence, recovery exercise and explicit owner release approval. No production deployment implied.
 
 ## Tracking and change control
-For each task record ID, phase, dependencies, approved scope, acceptance criteria, status (Not started/In progress/Blocked/Verified), changed files, verification evidence and outstanding decisions. Track each phase against repository and verification evidence. Update docs after verified work; do not mark a phase complete on documentation alone. Phase order is a delegated default; independent tasks may overlap after prerequisites and approval. No calendar estimates until repository inspection and capacity are known.
+For each task record ID, phase, dependencies, approved scope, acceptance criteria, status (Not started/In progress/Blocked/Verified), changed files, verification evidence and outstanding decisions. Track each phase against repository and verification evidence. For every applicable phase, record successful functional verification on [hosted Staging](STAGING.md) before acceptance, including real dependencies and affected authorization or failure paths. Record local verification and hosted verification separately. Phase order is a delegated default; independent tasks may overlap after prerequisites and approval. No calendar estimates until repository inspection and capacity are known.

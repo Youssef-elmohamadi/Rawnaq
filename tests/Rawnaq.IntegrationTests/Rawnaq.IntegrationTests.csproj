@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Rawnaq.Web/Rawnaq.Web.csproj" />
     <ProjectReference Include="../../src/Rawnaq.Infrastructure/Rawnaq.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Rawnaq.Worker/Rawnaq.Worker.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

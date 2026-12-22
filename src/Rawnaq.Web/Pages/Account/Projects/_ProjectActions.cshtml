@@ -1,0 +1,47 @@
+@model ProjectListActions
+@{
+    var row = Model.Row;
+    var page = Model.Page;
+    var edit = page.Listing.Access.Edit;
+    var canEditInformation = edit && row.Status == ProjectStatus.Draft;
+    var canChangeStatus = edit && (Project.IsEditable(row.Status) || row.Status == ProjectStatus.Archived);
+    var canReview = row.Step >= ProjectStep.Upload;
+    var workspace = page.Workspace;
+    var culture = page.Culture;
+    var resumeStep = ProjectJourney.ResumeStep(row, page.Listing.Access);
+}
+<div class="records-actions project-record-actions">
+    @if (resumeStep is { } step)
+    { <partial name="_ResumeAction" model="new ProjectResumeAction(row, step, workspace, culture)" /> }
+    else
+    {
+        <a class="ui-button ws-secondary" asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@row.Id"
+           asp-route-culture="@culture" aria-label="@Text["Project.Details"] · @row.Name">@Text["Project.Details"]</a>
+    }
+    @if (canEditInformation || canChangeStatus || canReview)
+    {
+        <details class="ui-dropdown ws-menu project-action-menu">
+            <summary aria-label="@Text["Project.ActionsFor", row.Name]"><span aria-hidden="true">•••</span></summary>
+            <div class="ws-menu-items">
+                @if (canEditInformation)
+                {
+                    <a asp-page="./Setup" asp-route-tenantId="@workspace" asp-route-projectId="@row.Id"
+                       asp-route-culture="@culture">@Text["Project.Edit"]</a>
+                }
+                @if (canReview)
+                {
+                    <a asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@row.Id"
+                       asp-route-culture="@culture">@Text["Project.Review"]</a>
+                    <a asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@row.Id"
+                       asp-route-culture="@culture">@Text["Project.ImageManager"]</a>
+                }
+                @if (canChangeStatus)
+                {
+                    <a class="@(row.Status == ProjectStatus.Archived ? null : "ws-danger-text")" asp-page="./Details"
+                       asp-route-tenantId="@workspace" asp-route-projectId="@row.Id" asp-route-culture="@culture"
+                       asp-fragment="project-status-action">@Text[row.Status == ProjectStatus.Archived ? "Project.Restore" : "Project.Archive"]</a>
+                }
+            </div>
+        </details>
+    }
+</div>

@@ -1,6 +1,8 @@
 @{
     Layout = "_Layout";
     ViewData["AuthShell"] = true;
+    var culture = CultureInfo.CurrentUICulture;
+    var language = culture.TextInfo.IsRightToLeft ? "ar" : "en";
     var page = ViewContext.RouteData.Values["page"] as string;
     var (photo, caption, crop) = page switch
     {
@@ -14,10 +16,41 @@
         @RenderBody()
     </div>
     <aside class="ui-auth-story">
-        <picture>
-            <source media="(min-width: 44rem)" srcset="@Url.Content($"~/brand/{photo}")" />
-            <img class="ui-auth-photo--@crop" src="~/brand/favicon.svg" alt="" width="640" height="525" />
-        </picture>
-        <p>@Text[caption]</p>
+        <div class="ui-auth-story-panel">
+            <div class="ui-auth-story-logo" aria-hidden="true">
+                <img src="@Url.Content($"~/brand/logo-{language}-light.svg")" alt="" />
+            </div>
+            <div class="ui-auth-arch-wrap">
+                <span class="ui-auth-orbit" aria-hidden="true"></span>
+                <span class="ui-auth-orbit ui-auth-orbit--outer" aria-hidden="true"></span>
+                <svg class="ui-auth-sparkle" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="auth-sparkle-gold" x1="0" y1="0" x2=".8" y2="1">
+                            <stop stop-color="#FFD249" />
+                            <stop offset="1" stop-color="#FF9F16" />
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#auth-sparkle-gold)" d="M16 2 Q19 13 30 16 Q19 19 16 30 Q13 19 2 16 Q13 13 16 2 Z" />
+                </svg>
+                <div class="ui-auth-float ui-auth-float--top" aria-hidden="true">
+                    <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
+                    <span>@Text["Landing.Feature.Images"]</span>
+                </div>
+                <div class="ui-auth-arch">
+                    <picture>
+                        <source media="(min-width: 44rem)" srcset="@Url.Content($"~/brand/{photo}")" />
+                        <img class="ui-auth-photo--@crop" src="~/brand/favicon.svg" alt="" width="640" height="525" />
+                    </picture>
+                </div>
+                <div class="ui-auth-float ui-auth-float--bottom" aria-hidden="true">
+                    <partial name="Components/_Icon" model='new IconSpec("store")' />
+                    <span>@Text["Landing.Platform.Salla"] · @Text["Landing.Platform.Zid"] · @Text["Landing.Platform.Shopify"]</span>
+                </div>
+            </div>
+            <div class="ui-auth-story-copy">
+                <p>@Text[caption]</p>
+                <span>@Text["Ui.Tagline"]</span>
+            </div>
+        </div>
     </aside>
 </div>

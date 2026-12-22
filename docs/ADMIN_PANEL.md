@@ -2,7 +2,7 @@
 Version 1.0 | MVP | Design specification under delegated authority
 
 ## 1. Interface
-Separate /Admin area using Razor Pages, Tailwind, Alpine.js and Lucide; follow DESIGN_SYSTEM.md, UI.md, UX.md, ANIMATIONS.md and RESPONSIVE.md. Arabic/English, RTL/LTR, light/dark/system. Sidebar and dashboard reflect permissions. Search, pagination, filters, loading, empty, error and permission-denied states.
+Separate /Admin area using Razor Pages, Tailwind, Alpine.js and Lucide. Antigravity chooses layouts, dashboards and navigation. Keep Arabic/English, RTL/LTR, light/dark/system, accessibility and responsive behavior. Navigation and actions reflect server-enforced permissions. Provide search, pagination, filters, loading, empty, error and permission-denied states where applicable.
 
 ## 2. Authorization
 Default deny; enforce policies server-side on every page, handler, API, download and SignalR subscription. Mandatory staff MFA, verified email, secure recovery, rate limits and session revocation. No self-escalation. Super Admin alone manages staff permissions; prevent removal of the last active super admin. Staff accounts are distinct from merchant privileges.
@@ -31,11 +31,15 @@ Read operational metadata, queue state, item progress, failures and correlation 
 ## 6. Finance and manual payments
 Customer submits package purchase request; states Pending, Under Review, Approved, Rejected, Cancelled. Authorized finance staff verify external payment evidence and unique reference before approval. Approval by authorized Finance staff automatically grants credits exactly once using an idempotency key and ledger transaction. Independent manual adjustments require Super Admin exclusively. Enforce normalized payment reference uniqueness within the appropriate method/provider scope. Record actor, amount, currency, reason and timestamps. Corrections use compensating entries, not edits or deletions. Restrict evidence access. No online gateway in MVP. Credits do not expire; eligible-account trial of three products and up to three original images per product and nine overall; technical failures do not count as successful trial usage. First successful regeneration per asset is free, subsequent successful regeneration charged. Version prices and settle each confirmed operation at the price the merchant accepted, even if rates change during execution or retry. Actual prices, payment channels and refund terms remain launch decisions.
 
+The current workflow exposes Pending, Approved, Rejected and Cancelled. Finance can inspect requests, download evidence with the evidence permission, approve or reject purchases, manage packages and read pricing. Super Admin controls independent top-ups, promotional grants, adjustments, payment channels, rate versions and service inclusion in the trial. Each sensitive action requires the existing password and MFA reauthentication in the active staff session within five minutes. Receipt downloads and financial mutations write audit events.
+
 ## 7. Packages and coupons
 Manage package credits, price, currency, visibility and effective dates. Coupons: percentage, fixed monetary discount or free credits; validity, total/per-account redemption limits, eligibility and activation status. Validate atomically, prevent negative payable amounts and duplicate redemption. Default no stacking. Audit changes; preserve historical purchase snapshots.
 
 ## 8. AI providers and quotas
 Provider abstraction, enabled status, priority, supported services, commercial-use verification, health, quota and cost estimates. Secrets stored outside database display and logs; show masked identifiers only. Configure per-provider usage caps, alerts and circuit breaker. On free quota exhaustion pause or use an explicitly approved eligible fallback; never activate paid usage without owner approval. Track model, operation, usage, estimated/actual cost and failure category. Test provider quality and privacy before activation.
+
+The first AI release provides `/Admin/AI/{panel?}` with providers, models, routing, prompts, jobs, workers, usage, errors and Playground. Operations and Super Admin can read authorized processing metadata. Configuration changes and Playground tests require Super Admin with recent MFA. The worker registration accepts a digest, and external credentials are configured outside the dashboard. [AI engine runbook](AI_ENGINE.md)
 
 ## 9. Support
 Queue with assignment, status, search and filters. Open, Waiting for Support, Waiting for Customer, Resolved, Closed. Persist messages and attachments, SignalR live updates, in-app/email notifications. Validate attachments, authorize downloads and separate internal notes from customer messages. Record status changes; no deletion of conversation history through ordinary staff UI.

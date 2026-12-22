@@ -22,11 +22,11 @@ internal sealed class AccountSessions(RawnaqDbContext database, IHttpContextAcce
                 value.RevokedAtUtc, value.Device, value.Browser, value.SecretHash == hash)).ToListAsync(cancellationToken);
     }
 
-    public async Task<bool> RevokeAsync(Guid? sessionId, CancellationToken cancellationToken)
+    public async Task<SessionRevocation> RevokeAsync(Guid? sessionId, CancellationToken cancellationToken)
     {
         var (id, hash) = await CurrentAsync(cancellationToken);
         if (id is null)
-            return false;
+            return SessionRevocation.Unavailable;
 
         var now = clock.GetUtcNow().UtcDateTime;
         var records = database.AccountSessions.Where(value => value.UserId == id && value.RevokedAtUtc == null);
@@ -34,8 +34,8 @@ internal sealed class AccountSessions(RawnaqDbContext database, IHttpContextAcce
             records = records.Where(value => value.Id == target);
 
         var current = await records.AnyAsync(value => value.SecretHash == hash, cancellationToken);
-        await records.ExecuteUpdateAsync(update => update.SetProperty(value => value.RevokedAtUtc, now), cancellationToken);
-        return current;
+        var count = await records.ExecuteUpdateAsync(update => update.SetProperty(value => value.RevokedAtUtc, now), cancellationToken);
+        return count == 0 ? SessionRevocation.Unavailable : current ? SessionRevocation.SignedOut : SessionRevocation.Revoked;
     }
 
     private async Task<(long? UserId, string? Hash)> CurrentAsync(CancellationToken cancellationToken)

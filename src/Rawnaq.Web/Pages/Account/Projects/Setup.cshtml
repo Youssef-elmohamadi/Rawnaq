@@ -1,0 +1,90 @@
+@page "/Account/Projects/{tenantId:long}/setup/{projectId:long?}"
+@model SetupModel
+@{
+    var isEdit = Model.ProjectId > 0;
+    var culture = Model.Culture;
+    var workspace = Model.Workspace;
+    var title = Text[isEdit ? "Project.Edit" : "Project.Add"];
+    ViewData["Title"] = title;
+}
+<section class="ws-page project-page">
+    @if (isEdit)
+    {
+        <header class="ws-heading">
+            <h1>@title</h1>
+            <partial name="_Status" model="Model.View.Row.Status" />
+        </header>
+    }
+    else
+    {
+        <partial name="Dashboard/_PageHeader" model="new DashboardHeading(title)" />
+    }
+    <partial name="_Journey" model="Model" />
+    @if (!isEdit && Model.HasStore)
+    {
+        <details class="ws-panel ws-history" open="@(!string.IsNullOrWhiteSpace(Model.StoreSearch))">
+            <summary>@Text["Project.FindStore"]</summary>
+            <form class="project-controls" method="get">
+                <input type="hidden" name="culture" value="@culture" />
+                <input type="hidden" name="storeId" value="@Model.Input.StoreId" />
+                <div class="ui-field"><label for="store-search">@Text["Project.FindStore"]</label>
+                    <input type="search" id="store-search" name="storeSearch" maxlength="160" value="@Model.StoreSearch" aria-describedby="setup-store-limit" />
+                    <p id="setup-store-limit">@Text["Project.StoreLimit"]</p></div>
+                <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+            </form>
+        </details>
+    }
+    @if (!isEdit && !Model.HasStore)
+    {
+        <partial name="Components/_ValidationSummary" />
+        var empty = new ProjectEmptyState("Project.Empty.Store",
+            Model.Access.ManageStores ? "Project.NoStores" : "Project.AskStore",
+            Model.Access.ManageStores ? ("Store.Add", Url.Page("/Account/Stores/Edit", new { tenantId = workspace, culture })) : null,
+            ("Project.List", Url.Page("./Index", new { tenantId = workspace, culture })), "store");
+        <partial name="_EmptyState" model="empty" />
+    }
+    else if (!isEdit && Model.Stores.Count == 0)
+    {
+        <partial name="Components/_ValidationSummary" />
+        var empty = new ProjectEmptyState("Project.Empty.StoreResults", "Project.Empty.StoreResultsHelp",
+            ("Store.ClearFilters", Url.Page("./Setup", new { tenantId = workspace, culture })), Icon: "search");
+        <partial name="_EmptyState" model="empty" />
+    }
+    else
+    {
+        <form class="ws-panel" method="post" asp-page="./Setup" asp-route-tenantId="@workspace"
+              asp-route-projectId="@(isEdit ? Model.ProjectId : (long?)null)" asp-route-culture="@culture" data-single-submit data-watch-edits>
+            <h2>@Text["Project.Information"]</h2>
+            <partial name="Components/_ValidationSummary" />
+            <input asp-for="Input.Version" type="hidden" />
+            <input name="storeSearch" type="hidden" value="@Model.StoreSearch" />
+            <div class="records-grid">
+                <div class="ui-field"><label asp-for="Input.Name">@Text["Project.Name"]</label>
+                    <input asp-for="Input.Name" maxlength="160" required aria-describedby="name-error" />
+                    <span asp-validation-for="Input.Name" id="name-error"></span>
+                </div>
+                @if (!isEdit)
+                {
+                    <div class="ui-field"><label asp-for="Input.StoreId">@Text["Project.Store"]</label>
+                        <select asp-for="Input.StoreId" required aria-describedby="store-error"><option value="">@Text["Project.ChooseStore"]</option>
+                        @foreach (var store in Model.Stores)
+                        { <option value="@store.Id">@store.Name</option> }
+                        </select><span asp-validation-for="Input.StoreId" id="store-error"></span>
+                    </div>
+                }
+                else
+                { <div><span>@Text["Project.Store"]</span> <bdi>@Model.View.Row.Store</bdi></div> }
+            </div>
+            <div class="ui-field"><label asp-for="Input.Description">@Text["Store.Description"]</label>
+                <textarea asp-for="Input.Description" maxlength="1000" rows="4" aria-describedby="description-error"></textarea>
+                <span asp-validation-for="Input.Description" id="description-error"></span>
+            </div>
+            <div class="ws-row">
+                <button class="ui-button ws-primary" type="submit">@Text[isEdit ? "Project.Save" : "Project.SaveContinue"]</button>
+                <a class="ui-button ws-secondary" asp-page="@(isEdit ? "./Details" : "./Index")" asp-route-tenantId="@workspace"
+                   asp-route-projectId="@(isEdit ? Model.ProjectId : (long?)null)" asp-route-storeId="@(isEdit ? null : Model.ActiveStore?.Id)"
+                   asp-route-culture="@culture">@Text["Project.Cancel"]</a>
+            </div>
+        </form>
+    }
+</section>

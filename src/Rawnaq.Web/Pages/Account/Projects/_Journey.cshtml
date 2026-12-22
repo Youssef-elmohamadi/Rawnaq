@@ -1,0 +1,31 @@
+@model ProjectPageModel
+@{
+    var current = Model.CurrentStep;
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var ready = project > 0 && Model.View.Row.Step >= ProjectStep.Upload;
+    var culture = Model.Culture;
+    ProjectStep[] steps =
+    [
+        ProjectStep.Information, ProjectStep.Preferences, ProjectStep.Upload, ProjectStep.Mapping, ProjectStep.Review
+    ];
+}
+<nav class="ws-panel project-journey" aria-label="@Text["Project.Steps"]">
+    <p class="project-step-count">@Text["Project.StepOf", (int)current, steps.Length]</p>
+    <ol class="project-steps">
+    @foreach (var step in steps)
+    {
+        var (destinationPage, destinationSection, label) = ProjectJourney.Destination(step);
+        var enabled = project > 0 && (step < ProjectStep.Upload || ready);
+        <li data-project-step="@step">
+        @if (enabled && current != step)
+        {
+            <a asp-page="@destinationPage" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+               asp-route-section="@destinationSection" asp-route-culture="@culture">@Text[label]</a>
+        }
+        else
+        { <span aria-current="@(step == current ? "step" : null)">@Text[label]</span> }
+        </li>
+    }
+    </ol>
+</nav>

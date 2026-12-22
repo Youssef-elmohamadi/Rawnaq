@@ -3,7 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Rawnaq.Web.Deployment;
 
-internal static class StagingDataProtectionCertificate
+internal static class HostedDataProtectionCertificate
 {
     internal const X509KeyStorageFlags ImportFlags =
         X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet;

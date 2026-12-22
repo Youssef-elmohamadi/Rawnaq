@@ -1,0 +1,28 @@
+@model ProjectBreadcrumbTrail
+<nav class="dash-crumbs project-context" aria-label="@Text["Ui.Breadcrumbs"]" data-project-breadcrumbs>
+    <ol class="project-context-list" role="list">
+        <li><a href="@Model.Home.Href">@Model.Home.Label</a></li>
+        <li>
+            <span aria-hidden="true">/</span>
+            <a href="@Model.Workspace.Href" data-project-workspace><bdi>@Model.Workspace.Label</bdi></a>
+        </li>
+        @if (Model.Store is { Href: not null } store)
+        {
+            <li>
+                <span aria-hidden="true">/</span>
+                <a href="@store.Href" data-project-store><bdi>@store.Label</bdi></a>
+            </li>
+        }
+        @for (var index = 0; index < Model.Pages.Count; index++)
+        {
+            var crumb = Model.Pages[index];
+            <li>
+                <span aria-hidden="true">/</span>
+                @if (index == Model.Pages.Count - 1)
+                { <span aria-current="page"><bdi>@crumb.Label</bdi></span> }
+                else if (crumb.Href is { } href)
+                { <a href="@href"><bdi>@crumb.Label</bdi></a> }
+            </li>
+        }
+    </ol>
+</nav>

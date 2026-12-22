@@ -1,0 +1,82 @@
+@model DetailsModel
+@{
+    var brand = Model.View.Brand;
+    var canChange = Model.CanEdit && Model.View.Row.Status != ProjectStatus.ReadyForProcessing;
+    var culture = Model.Culture;
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    string[] moreFields = ["PrimaryColor", "SecondaryColor", "Audience", "Instructions"];
+    var showMore = moreFields.Any(field => ViewData.ModelState[$"Preferences.{field}"]?.Errors.Count > 0);
+}
+<section class="ws-panel">
+    <h2>@Text["Project.Preferences"]</h2>
+    <p>@Text["Project.PreferenceHelp"]</p>
+    <form method="post" asp-page-handler="Preferences" asp-route-culture="@culture" data-single-submit data-watch-edits>
+        <input asp-for="Preferences.Version" type="hidden" />
+        <fieldset class="project-fields" disabled="@(!canChange)">
+            <legend class="sr-only">@Text["Project.Preferences"]</legend>
+            <div class="records-grid">
+            @foreach (var (title, values) in new[]
+            {
+                ("Project.ImageEnhancements", new[] { Enhancement.RemoveBackground, Enhancement.ImproveLighting, Enhancement.ResizeImages, Enhancement.GenerateBackground, Enhancement.OverlayDimensions }),
+                ("Project.ContentEnhancements", new[] { Enhancement.ImproveTitle, Enhancement.ShortDescription, Enhancement.DetailedDescription, Enhancement.Seo, Enhancement.GenerateContent })
+            })
+            {
+                <fieldset class="ws-permissions project-checks"><legend>@Text[title]</legend>
+                    @foreach (var option in values)
+                    {
+                        <label><input type="checkbox" name="Preferences.Enhancements" value="@option"
+                            checked="@(Model.Preferences.Enhancements?.Contains(option) == true)" aria-describedby="enhancements-error" />
+                            @Text["Project.Enhancement." + option]</label>
+                    }
+                </fieldset>
+            }
+            </div>
+            <span asp-validation-for="Preferences.Enhancements" id="enhancements-error"></span>
+            <h3>@Text["Project.BrandOverrides"]</h3>
+            <div class="records-grid">
+                <div class="ui-field"><label asp-for="Preferences.Language">@Text["Store.Language"]</label>
+                    <select asp-for="Preferences.Language" aria-describedby="language-error">
+                        <option value="">@Text["Project.Inherit", brand.Language is { } language ? Text["Store.Language." + language] : Text["Store.None"]]</option>
+                        @foreach (var option in Enum.GetValues<ContentLanguage>())
+                        { <option value="@option">@Text["Store.Language." + option]</option> }
+                    </select><span asp-validation-for="Preferences.Language" id="language-error"></span>
+                </div>
+                <div class="ui-field"><label asp-for="Preferences.Tone">@Text["Store.Tone"]</label>
+                    <select asp-for="Preferences.Tone" aria-describedby="tone-error">
+                        <option value="">@Text["Project.Inherit", brand.Tone is { } tone ? Text["Store.Tone." + tone] : Text["Store.None"]]</option>
+                        @foreach (var option in Enum.GetValues<WritingTone>())
+                        { <option value="@option">@Text["Store.Tone." + option]</option> }
+                    </select><span asp-validation-for="Preferences.Tone" id="tone-error"></span>
+                </div>
+            </div>
+            <details class="ws-history project-optional" open="@showMore" data-project-more-brand>
+                <summary>@Text["Project.MoreBrandSettings"]</summary>
+                <div class="records-grid">
+                    <div class="ui-field"><label asp-for="Preferences.PrimaryColor">@Text["Store.PrimaryColor"]</label>
+                        <input asp-for="Preferences.PrimaryColor" placeholder="@brand.PrimaryColor" maxlength="7" dir="ltr" aria-describedby="primary-error" />
+                        <span asp-validation-for="Preferences.PrimaryColor" id="primary-error"></span>
+                    </div>
+                    <div class="ui-field"><label asp-for="Preferences.SecondaryColor">@Text["Store.SecondaryColor"]</label>
+                        <input asp-for="Preferences.SecondaryColor" placeholder="@brand.SecondaryColor" maxlength="7" dir="ltr" aria-describedby="secondary-error" />
+                        <span asp-validation-for="Preferences.SecondaryColor" id="secondary-error"></span>
+                    </div>
+                    <div class="ui-field project-field-wide"><label asp-for="Preferences.Audience">@Text["Store.Audience"]</label>
+                        <textarea asp-for="Preferences.Audience" placeholder="@brand.Audience" maxlength="400" rows="2" aria-describedby="audience-error"></textarea>
+                        <span asp-validation-for="Preferences.Audience" id="audience-error"></span>
+                    </div>
+                    <div class="ui-field project-field-wide"><label asp-for="Preferences.Instructions">@Text["Store.Instructions"]</label>
+                        <textarea asp-for="Preferences.Instructions" placeholder="@brand.Instructions" maxlength="2000" rows="3" aria-describedby="instructions-error"></textarea>
+                        <span asp-validation-for="Preferences.Instructions" id="instructions-error"></span>
+                    </div>
+                </div>
+            </details>
+        </fieldset>
+        <div class="ws-row">
+            <a class="ui-button ws-secondary" asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+               asp-route-culture="@culture">@Text["Project.Information"]</a>
+            @if (canChange)
+            { <button class="ui-button ws-primary" type="submit">@Text["Project.SaveContinue"]</button> }
+        </div>
+    </form>
+</section>

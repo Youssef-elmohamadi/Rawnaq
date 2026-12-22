@@ -1,0 +1,6 @@
+@model string
+@{
+    var error = ViewData.ModelState[Model]?.Errors.FirstOrDefault();
+    var field = Model.Split('.').Last();
+}
+<span id="issue-@Model" data-valmsg-for="@field" data-issue-key="@Model" class="@(error is null ? "field-validation-valid" : "field-validation-error")">@(error is null ? "" : string.IsNullOrEmpty(error.ErrorMessage) ? Text["Validation.InvalidValue"] : error.ErrorMessage)</span>

@@ -1,0 +1,4 @@
+@{
+    var page = ViewContext.RouteData.Values["page"] as string;
+    Layout = page is "/Admin/Login" or "/Admin/Challenge" ? "_AuthenticationLayout" : "_AdministrationLayout";
+}

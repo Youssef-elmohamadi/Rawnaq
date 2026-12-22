@@ -1,8 +1,14 @@
 @page
 @{
     Response.StatusCode = StatusCodes.Status403Forbidden;
+    ViewData["Title"] = Text["Platform.Denied"];
 }
-<section class="ui-card ui-stack">
+<section class="journey-notice ui-card ui-stack">
+    <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("shield-alert")' /></span>
     <h1>@Text["Platform.Denied"]</h1>
     <p>@Text["Platform.Denied.Detail"]</p>
+    <div class="ui-row">
+        <a class="ui-button ui-button--primary" asp-page="@(User.Identity?.IsAuthenticated == true ? "/Account/Home" : "/Index")"
+           asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text[User.Identity?.IsAuthenticated == true ? "Journey.OpenAccount" : "Error.Home"]</a>
+    </div>
 </section>

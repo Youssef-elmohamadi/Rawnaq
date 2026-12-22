@@ -1,0 +1,11 @@
+@model Rawnaq.Web.Pages.Account.TeamModel
+@{ var team = Model.Team!; }
+@foreach (var item in team.Events)
+{
+    var actor = team.Members.FirstOrDefault(m => m.UserId == item.ActorId)?.Name;
+    <tr data-date="@item.AtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+        <th scope="row" data-facet>@Text[$"Team.Event.{item.Action}"]</th>
+        <td><bdi>@(actor ?? Text["Team.FormerMember"])</bdi></td>
+        <td><time datetime="@item.AtUtc.ToString("O")">@item.AtUtc.ToString("g")</time></td>
+    </tr>
+}

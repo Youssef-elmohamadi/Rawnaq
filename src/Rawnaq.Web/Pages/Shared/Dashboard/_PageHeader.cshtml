@@ -1,0 +1,8 @@
+@model DashboardHeading
+<header class="ui-workspace-page-heading">
+    <div><h1>@Model.Title</h1>
+        @if (Model.Description is { } description) { <p>@description</p> }
+    </div>
+    @if (Model.Action is { Href: not null } action)
+    { <a class="ui-button ui-button--secondary" href="@action.Href">@action.Label</a> }
+</header>

@@ -22,7 +22,12 @@ const journey = document.querySelector('[data-journey]');
 if (journey) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const reveal = journey.querySelector('[data-route-reveal]');
+    const revealMobile = journey.querySelector('[data-route-reveal-mobile]');
     const shine = journey.querySelector('linearGradient');
+    const activePath = journey.querySelector('.route-active');
+    const sparkle = journey.querySelector('[data-route-sparkle]');
+    const mobileQuery = matchMedia('(max-width: 48rem)');
+    const totalLength = activePath ? activePath.getTotalLength() : 0;
     let visible = false;
     let pending = false;
 
@@ -30,14 +35,27 @@ if (journey) {
         pending = false;
         if (reduce.matches) {
             reveal.setAttribute('height', '1000');
+            revealMobile?.setAttribute('height', '1000');
             delete journey.dataset.motion;
             return;
         }
         const bounds = journey.getBoundingClientRect();
         const progress = Math.min(1000, Math.max(0, (innerHeight * .76 - bounds.top) / bounds.height * 1000));
         reveal.setAttribute('height', String(progress));
+        revealMobile?.setAttribute('height', String(progress));
         shine.setAttribute('y1', String(progress - 115));
         shine.setAttribute('y2', String(progress + 10));
+        if (sparkle) {
+            if (mobileQuery.matches) {
+                journey.style.setProperty('--sparkle-x', '50%');
+                journey.style.setProperty('--sparkle-y', `${(progress / 10).toFixed(2)}%`);
+            } else if (activePath && totalLength > 0) {
+                const pt = activePath.getPointAtLength(totalLength * (progress / 1000));
+                journey.style.setProperty('--sparkle-x', `${pt.x.toFixed(2)}%`);
+                journey.style.setProperty('--sparkle-y', `${(pt.y / 10).toFixed(2)}%`);
+            }
+            journey.style.setProperty('--sparkle-rot', `${(progress * 0.36).toFixed(1)}deg`);
+        }
         journey.dataset.motion = '';
     }
 

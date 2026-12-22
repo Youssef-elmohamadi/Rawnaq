@@ -1,0 +1,13 @@
+@model DashboardShell
+@if (Model.ProjectTrail is { } projectTrail)
+{
+    <partial name="Dashboard/_ProjectBreadcrumbs" model="projectTrail" />
+}
+else if (Model.Links.FirstOrDefault(link => link.Active) is { } current && current.Url != Model.Home)
+{
+    <nav class="dash-crumbs" aria-label="@Text["Ui.Breadcrumbs"]">
+        <a href="@Model.Home">@Model.Links[0].Label</a>
+        <partial name="Components/_Icon" model='new IconSpec("chevron-right", true)' />
+        <span aria-current="page">@current.Label</span>
+    </nav>
+}

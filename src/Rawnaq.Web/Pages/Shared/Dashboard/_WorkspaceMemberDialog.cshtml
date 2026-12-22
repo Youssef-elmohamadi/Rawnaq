@@ -1,0 +1,59 @@
+@model WorkspaceMemberEditor
+@using Rawnaq.Application.Accounts
+@using Rawnaq.Domain.Accounts
+@{
+    var teamPage = Model.Page;
+    var member = Model.Member;
+    var team = teamPage.Team!;
+    var roles = Enum.GetValues<MerchantRole>().Where(r => MerchantPermissions.CanManage(team.Role, r)).ToArray();
+    var invite = member is null;
+    var submitted = invite ? teamPage.EditingInvite : !teamPage.RemovingMember && teamPage.EditingMember == member!.UserId;
+    var selected = (submitted ? teamPage.EnteredRole : member?.Role) ?? MerchantRole.Viewer;
+    var purchase = submitted ? teamPage.Purchase : member?.Purchase == true;
+    var consume = submitted ? teamPage.Consume : member?.Consume == true;
+    var id = invite ? "team-invite" : "member-" + member!.UserId;
+    var title = Text[invite ? "Ws.InviteTitle" : "Ws.EditAccess"];
+    var managingRoles = roles.Where(r => Enum.GetValues<MerchantRole>().Any(target => MerchantPermissions.CanManage(r, target))).ToArray();
+    var canGrant = !invite && team.Role == MerchantRole.Owner;
+}
+<dialog class="ws-dialog" id="@id" data-ws-modal open="@submitted" aria-labelledby="@(id)-title">
+    <h2 id="@(id)-title">@title</h2>
+    @if (member is not null) { <p><bdi>@member.Name</bdi></p> }
+    <form method="post" novalidate asp-page-handler="@(invite ? "Invite" : "Member")" asp-route-tenantId="@teamPage.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-ws-permissions>
+        @if (submitted && !ViewData.ModelState.IsValid) { <partial name="Components/_ValidationSummary" /> }
+        @if (invite)
+        {
+            <label class="ui-field">@Text["Team.Email"]
+                <input name="address" value="@teamPage.EnteredAddress" type="email" autocomplete="email" dir="ltr" maxlength="256" required data-required-message="@Text["Registration.EmailRequired"]" data-type-message="@Text["Registration.EmailInvalid"]" />
+            </label>
+            <partial name="Components/_FieldIssue" model='@("invite.address")' />
+        }
+        else { <input type="hidden" name="memberId" value="@(member!.UserId)" /> }
+        <label class="ui-field">@Text["Team.Role"]
+            <select name="role" required>
+                @foreach (var role in roles)
+                { <option value="@role" selected="@(role == selected)">@Text["Team.Role." + role]</option> }
+            </select>
+        </label>
+        @if (invite || submitted) { <partial name="Components/_FieldIssue" model='@(invite ? "invite.role" : "member.role")' /> }
+        <fieldset class="ws-permissions">
+            <legend class="sr-only">@Text["Platform.Permissions"]</legend>
+            <label><input type="checkbox" disabled checked="@managingRoles.Contains(selected)"
+                data-ws-defaults="@(string.Join(" ", managingRoles))" />
+                @Text["Ws.ManageTeam"]</label>
+            @foreach (var permission in Enum.GetValues<MerchantPermission>())
+            {
+                var grantRole = permission == MerchantPermission.Purchase ? MerchantRole.Manager : permission == MerchantPermission.Consume ? MerchantRole.Editor : (MerchantRole?)null;
+                var editable = canGrant && selected == grantRole;
+                var granted = MerchantPermissions.Allows(selected, permission, purchase, consume);
+                var defaults = string.Join(" ", roles.Where(r => MerchantPermissions.Allows(r, permission, false, false)));
+                <label><input type="checkbox" checked="@granted" disabled="@(!editable)"
+                    name="@(canGrant && grantRole.HasValue ? permission == MerchantPermission.Purchase ? "purchase" : "consume" : null)" value="true"
+                    data-ws-defaults="@defaults" data-ws-override="@(canGrant ? grantRole?.ToString() : null)"
+                    data-ws-saved-role="@selected" data-ws-saved="@(granted ? "yes" : "no")" />
+                    @Text["Ws.Permission." + permission]</label>
+            }
+        </fieldset>
+        <div class="ws-row"><button type="submit" class="ui-button ws-primary">@Text[invite ? "Team.Invite" : "Team.Save"]</button><partial name="Dashboard/_WorkspaceCancel" model='id' /></div>
+    </form>
+</dialog>

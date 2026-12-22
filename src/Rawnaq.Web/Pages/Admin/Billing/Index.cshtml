@@ -1,0 +1,287 @@
+@page "/Admin/Billing/{section?}"
+@using Rawnaq.Domain.Billing
+@model Rawnaq.Web.Pages.Admin.Billing.IndexModel
+@{
+    Layout = "_AdministrationLayout";
+    var culture = Model.Culture;
+    var query = Model.Query;
+    var section = Model.Section;
+    var pages = Model.Wallets?.Pages ?? Model.Ledger?.Pages ?? Model.Purchases?.Pages ?? Model.RatePage?.Pages ?? 1;
+    var current = Model.Wallets?.Page ?? Model.Ledger?.Page ?? Model.Purchases?.Page ?? Model.RatePage?.Page ?? 1;
+    ViewData["Title"] = Text["Billing.Administration"];
+
+    string SectionIcon(string name) => name switch
+    {
+        "wallets" => "wallet",
+        "ledger" => "activity",
+        "purchases" => "receipt",
+        "adjustments" => "sliders-horizontal",
+        "packages" => "coins",
+        "channels" => "credit-card",
+        "pricing" => "zap",
+        "trial" => "sparkles",
+        "history" => "clock",
+        _ => "layers"
+    };
+    string PurchaseTone(PurchaseStatus state) => state switch
+    {
+        PurchaseStatus.Approved => "success",
+        PurchaseStatus.Pending => "warning",
+        PurchaseStatus.Rejected => "danger",
+        _ => "quiet"
+    };
+}
+<section class="ws-page project-page billing-page">
+    <header class="ws-heading">
+        <div>
+            <p>@Text["Ui.Administration"]</p>
+            <h1>@Text["Billing.Administration"]</h1>
+        </div>
+    </header>
+
+    <nav class="billing-tabs" aria-label="@Text["Billing.Administration"]">
+        @foreach (var item in Model.Navigation)
+        {
+            <a asp-route-section="@item" asp-route-culture="@culture" aria-current="@(section == item ? "page" : null)">
+                <partial name="Components/_Icon" model="new IconSpec(SectionIcon(item))" />
+                <span>@Text["Billing.Admin." + item]</span>
+            </a>
+        }
+    </nav>
+
+    <h2 class="sr-only">@Text["Billing.Admin." + section]</h2>
+    <partial name="Components/_ValidationSummary" />
+    @if (Model.FinanceNotice is { } notice)
+    {
+        <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], FeedbackKind.Success)' />
+    }
+
+    @if (!Model.Verified && (Model.MayWrite || section == "purchases" && Model.MayReadEvidence) && section != "history")
+    {
+        <form method="post" asp-page-handler="Verify" asp-route-section="@(section)" asp-route-id="@Model.Edit"
+              asp-route-service="@Model.Service" asp-route-culture="@culture" class="dash-verify-card" data-single-submit>
+            <h3>
+                <partial name="Components/_Icon" model='new IconSpec("shield-alert")' />
+                <span>@Text["Platform.Verify"]</span>
+            </h3>
+            <p>@Text["Billing.Reverify"]</p>
+            <partial name="Components/_Password" model='new FieldSpec("finance-password", Text["Platform.Password"], Name: "password",
+                Required: true, Autocomplete: "current-password", MaximumLength: 1024)' />
+            <partial name="Components/_FieldIssue" model='@("verify.password")' />
+            <div class="ui-field">
+                <label for="finance-code">@Text["Platform.Code"]</label>
+                <input id="finance-code" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code"
+                       required minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="000000" />
+            </div>
+            <partial name="Components/_FieldIssue" model='@("verify.code")' />
+            <div><button class="ui-button ws-primary" type="submit">@Text["Platform.Verify"]</button></div>
+        </form>
+    }
+
+    @if (section is "wallets" or "ledger" or "purchases")
+    {
+        <form class="billing-filters" asp-route-section="@(section)" method="get">
+            <input type="hidden" name="culture" value="@culture" />
+            <div class="ui-field ui-field--wide">
+                <label for="search">@Text["Billing.Search"]</label>
+                <input id="search" type="search" name="search" maxlength="160" value="@query.Search" placeholder="@Text["Billing.Search"]" />
+            </div>
+            <div class="ui-field">
+                <label for="workspace-filter">@Text["Billing.WorkspaceId"]</label>
+                <input id="workspace-filter" type="number" min="1" name="workspace" value="@query.Workspace" />
+            </div>
+            @if (section != "wallets")
+            {
+                <div class="ui-field">
+                    <label for="from">@Text["Billing.From"]</label>
+                    <input type="date" id="from" name="from" value="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                </div>
+                <div class="ui-field">
+                    <label for="through">@Text["Billing.Through"]</label>
+                    <input type="date" id="through" name="through" value="@query.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                </div>
+                <label class="billing-filters-check">
+                    <input name="oldest" value="true" type="checkbox" checked="@query.Oldest" />
+                    <span>@Text["Billing.Oldest"]</span>
+                </label>
+            }
+            @if (section == "ledger")
+            {
+                <div class="ui-field">
+                    <label for="kind">@Text["Billing.Type"]</label>
+                    <select id="kind" name="kind">
+                        <option value="">@Text["Billing.All"]</option>
+                        @foreach (var kind in Enum.GetValues<CreditKind>())
+                        {
+                            <option value="@kind" selected="@(query.Kind == kind)">@Text["Billing.Kind." + kind]</option>
+                        }
+                    </select>
+                </div>
+            }
+            @if (section == "purchases")
+            {
+                <div class="ui-field">
+                    <label for="status">@Text["Ws.Status"]</label>
+                    <select id="status" name="status">
+                        <option value="">@Text["Billing.All"]</option>
+                        @foreach (var status in Enum.GetValues<PurchaseStatus>())
+                        {
+                            <option value="@status" selected="@(query.Status == status)">@Text["Billing.State." + status]</option>
+                        }
+                    </select>
+                </div>
+            }
+            <div class="billing-filters-actions">
+                <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+            </div>
+        </form>
+    }
+
+    @if (Model.Wallets is { } wallets)
+    {
+        @if (wallets.Total == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("wallet")' />
+                <p>@Text["Billing.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var wallet in wallets.Items)
+                {
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h3><bdi>@wallet.Name</bdi></h3>
+                            <span class="billing-badge billing-mono">#@wallet.Workspace</span>
+                        </div>
+                        <p class="billing-package-price">
+                            <bdi>@wallet.Totals.Available.ToString("N0")</bdi>
+                            <small class="billing-subtext">@Text["Billing.Available"]</small>
+                        </p>
+                        <dl class="billing-purchase-meta">
+                            @foreach (var item in new[] { ("Reserved", wallet.Totals.Reserved), ("Purchased", wallet.Totals.Purchased),
+                                ("Consumed", wallet.Totals.Consumed), ("Promotional", wallet.Totals.Promotional), ("Refunded", wallet.Totals.Refunded) })
+                            {
+                                <div><dt>@Text["Billing." + item.Item1]</dt><dd class="billing-num">@item.Item2.ToString("N0")</dd></div>
+                            }
+                        </dl>
+                        <div class="ws-row">
+                            <a class="ui-button ws-secondary" asp-route-section="ledger" asp-route-workspace="@wallet.Workspace" asp-route-culture="@culture">@Text["Billing.Ledger"]</a>
+                            @if (Model.Navigation.Contains("adjustments"))
+                            {
+                                <a class="ui-button ws-secondary" asp-route-section="adjustments" asp-route-workspace="@wallet.Workspace" asp-route-culture="@culture">@Text["Billing.Admin.adjustments"]</a>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+
+    @if (Model.Ledger is { } ledger)
+    {
+        <partial name="Dashboard/_BillingLedger" model="ledger.Items" />
+    }
+
+    @if (Model.Purchases is { } purchases)
+    {
+        @if (Model.Purchase is { } record)
+        {
+            var package = record.Package.Package;
+            <section class="ws-panel">
+                <div class="ws-heading">
+                    <h3><bdi class="billing-mono">@record.Reference</bdi></h3>
+                    <span class="billing-badge" data-tone="@PurchaseTone(record.Status)">@Text["Billing.State." + record.Status]</span>
+                </div>
+                <dl class="billing-quote-kpis">
+                    <div><dt>@Text["Billing.By"]</dt><dd><bdi>@record.MerchantName</bdi></dd></div>
+                    <div><dt>@Text["Billing.Price"]</dt><dd><bdi>@package.Price.ToString("0.00##") @package.Currency</bdi></dd></div>
+                    <div><dt>@Text["Billing.PaymentReference"]</dt><dd class="billing-mono"><bdi>@record.PaymentReference</bdi></dd></div>
+                    <div><dt>@Text["Billing.Channel"]</dt><dd><bdi>@(culture.StartsWith("ar") ? record.Channel.Settings.ArabicName : record.Channel.Settings.EnglishName)</bdi></dd></div>
+                    <div><dt>@Text["Billing.Credits"]</dt><dd>@Text["Billing.PackageCredits", package.Credits, package.Bonus]</dd></div>
+                </dl>
+                @if (record.Reason is { } reason)
+                {
+                    <p class="billing-purchase-reason"><bdi>@reason</bdi></p>
+                }
+                @if (record.HasReceipt && Model.MayReadEvidence)
+                {
+                    <div class="ws-row">
+                        <a class="ui-button ws-secondary" asp-page-handler="Receipt" asp-route-id="@record.Id" asp-route-culture="@culture">
+                            <partial name="Components/_Icon" model='new IconSpec("download")' />
+                            <span>@Text["Billing.Receipt"]</span>
+                        </a>
+                    </div>
+                }
+                @if (Model.MayWrite && record.Status == PurchaseStatus.Pending)
+                {
+                    <form method="post" asp-page-handler="Decide" asp-route-culture="@culture" class="project-fields" data-single-submit>
+                        <input type="hidden" name="id" value="@record.Id" />
+                        <partial name="_Field" model='new FinanceField("Reason", "Billing.Reason", Type: "textarea")' />
+                        <div class="ws-row">
+                            <button class="ui-button ws-primary" type="submit" name="approve" value="true" data-confirm="@Text["Billing.ApproveConfirm"]">@Text["Billing.Approve"]</button>
+                            <button class="ui-button ws-danger" type="submit" name="approve" value="false" data-danger data-confirm="@Text["Billing.RejectConfirm"]">@Text["Billing.Reject"]</button>
+                        </div>
+                    </form>
+                }
+            </section>
+        }
+
+        @if (purchases.Total == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("receipt")' />
+                <p>@Text["Billing.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var row in purchases.Items)
+                {
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h3><bdi>@row.WorkspaceName</bdi></h3>
+                            <span class="billing-badge" data-tone="@PurchaseTone(row.Status)">@Text["Billing.State." + row.Status]</span>
+                        </div>
+                        <dl class="billing-purchase-meta">
+                            <div><dt>@Text["Billing.By"]</dt><dd><bdi>@row.MerchantName</bdi></dd></div>
+                            <div><dt>@Text["Billing.Reference"]</dt><dd class="billing-mono"><bdi>@row.Reference</bdi></dd></div>
+                        </dl>
+                        <div class="ws-row">
+                            <a class="ui-button ws-secondary" asp-route-section="purchases" asp-route-id="@row.Id" asp-route-culture="@culture">@Text["Project.Details"]</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+
+    @if (section is "adjustments" or "packages" or "channels" or "pricing" or "trial" or "history")
+    {
+        <partial name="_Configuration" model="Model" />
+    }
+
+    @if (pages > 1)
+    {
+        <nav class="billing-pagination" aria-label="@Text["Billing.Pagination"]">
+            @if (current > 1)
+            {
+                <a class="ui-button ws-secondary" asp-route-section="@(section)" asp-route-p="@(current - 1)" asp-route-search="@query.Search" asp-route-workspace="@query.Workspace"
+                   asp-route-from="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" asp-route-through="@query.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   asp-route-oldest="@query.Oldest" asp-route-kind="@query.Kind" asp-route-status="@query.Status" asp-route-service="@Model.Service"
+                   asp-route-culture="@culture">@Text["Billing.Previous"]</a>
+            }
+            <span>@current / @pages</span>
+            @if (current < pages)
+            {
+                <a class="ui-button ws-secondary" asp-route-section="@(section)" asp-route-p="@(current + 1)" asp-route-search="@query.Search" asp-route-workspace="@query.Workspace"
+                   asp-route-from="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" asp-route-through="@query.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   asp-route-oldest="@query.Oldest" asp-route-kind="@query.Kind" asp-route-status="@query.Status" asp-route-service="@Model.Service"
+                   asp-route-culture="@culture">@Text["Billing.Next"]</a>
+            }
+        </nav>
+    }
+</section>

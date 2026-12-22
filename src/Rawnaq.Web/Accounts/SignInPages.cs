@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Rawnaq.Application.Accounts;
 using Rawnaq.Web.Localization;
+using Rawnaq.Web.Presentation;
 
 namespace Rawnaq.Web.Accounts;
 
@@ -17,15 +18,15 @@ public abstract class SignInPage(LoginPortal portal) : PageModel
     protected string LoginPage => IsStaff ? "/Admin/Login" : "/Account/Login";
     [BindProperty(SupportsGet = true)] public string? ReturnUrl { get; set; }
 
-    protected IActionResult Destination() => Url.IsLocalUrl(ReturnUrl) && ReturnUrl!.Length <= 2048
-        ? LocalRedirect(ReturnUrl)
-        : RedirectToPage(IsStaff ? "/Admin/Index" : "/Account/Sessions", new { culture = Locale });
+    protected IActionResult Destination() =>
+        RedirectToPage("/Account/Home", new { culture = Locale, returnUrl = ReturnUrl });
 
     protected void KeepLocalReturnUrl()
     {
-        if (!Url.IsLocalUrl(ReturnUrl) || ReturnUrl!.Length > 2048)
+        var destination = Url.IsLocalUrl(ReturnUrl) ? NavigationUrls.Local(Request, ReturnUrl, false) : null;
+        if (destination != ReturnUrl)
         {
-            ReturnUrl = null;
+            ReturnUrl = destination;
             ModelState.Remove(nameof(ReturnUrl));
         }
     }
@@ -85,12 +86,20 @@ public abstract class ChallengePageModel(LoginPortal portal, IAccountAccess acce
      RegularExpression("[0-9]{6}", ErrorMessage = "Login.CodeFormat")]
     public string Code { get; set; } = "";
 
+    public bool Recovering { get; private set; }
+
+    private IActionResult Expired()
+    {
+        TempData["ChallengeExpired"] = true;
+        return RedirectToPage(LoginPage, new { culture = Locale, returnUrl = ReturnUrl });
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
         KeepLocalReturnUrl();
         return await access.HasChallengeAsync(Portal, cancellationToken)
-            ? Page() : RedirectToPage(LoginPage, new { culture = Locale });
+            ? Page() : Expired();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
@@ -102,8 +111,8 @@ public abstract class ChallengePageModel(LoginPortal portal, IAccountAccess acce
             if (await access.CompleteChallengeAsync(Portal, Code, cancellationToken))
                 return Destination();
             if (!await access.HasChallengeAsync(Portal, cancellationToken))
-                return RedirectToPage(LoginPage, new { culture = Locale });
-            ModelState.AddModelError(string.Empty, text["Login.ChallengeRejected"]);
+                return Expired();
+            ModelState.AddModelError(nameof(Code), text["Login.ChallengeRejected"]);
         }
         Code = "";
         return Page();
@@ -113,12 +122,18 @@ public abstract class ChallengePageModel(LoginPortal portal, IAccountAccess acce
     {
         Response.Headers.CacheControl = "no-store";
         KeepLocalReturnUrl();
-        ModelState.Clear();
-        if (recoveryCode is { Length: <= 64 } && await access.StartRecoveryAsync(Portal, recoveryCode, cancellationToken))
+        Recovering = true;
+        ModelState.Remove(nameof(Code));
+        if (string.IsNullOrWhiteSpace(recoveryCode) || recoveryCode.Length > 64)
+        {
+            ModelState.AddModelError("recoveryCode", text["Mfa.Required"]);
+            return Page();
+        }
+        if (ModelState.IsValid && await access.StartRecoveryAsync(Portal, recoveryCode, cancellationToken))
             return RedirectToPage("/Account/TwoFactor", new { culture = Locale, staff = IsStaff });
         if (!await access.HasChallengeAsync(Portal, cancellationToken))
-            return RedirectToPage(LoginPage, new { culture = Locale });
-        ModelState.AddModelError(string.Empty, text["Mfa.Rejected"]);
+            return Expired();
+        ModelState.AddModelError("recoveryCode", text["Validation.RecoveryCode"]);
         return Page();
     }
 }

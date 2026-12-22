@@ -1,0 +1,15 @@
+@model Rawnaq.Web.Pages.Account.ScopesModel
+@foreach (var scope in Model.Scopes)
+{
+    <tr><th scope="row"><span class="record-name"><partial name="Components/_Icon" model='new IconSpec("store")' /><bdi>@scope.Name</bdi></span></th>
+        <td><span class="record-badge" data-facet>@Text[$"Team.Role.{scope.Role}"]</span></td>
+        <td><div class="records-actions">
+                @if (scope.CanOpenTeam)
+                {
+                    <a class="ui-button ui-button--primary" asp-page="./Team" asp-route-tenantId="@scope.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
+                       aria-label="@Text["Team.Title"] · @scope.Name">@Text["Team.Title"]</a>
+                }
+                <a class="ui-button ui-button--secondary" asp-page="./TenantSettings" asp-route-culture="@CultureInfo.CurrentUICulture.Name" asp-route-tenantId="@scope.AccountId">@Text["Settings.TenantTitle"]</a>
+        </div></td>
+    </tr>
+}

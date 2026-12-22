@@ -11,7 +11,8 @@ public sealed class RawnaqDesignTimeContextFactory : IDesignTimeDbContextFactory
         var connection = Environment.GetEnvironmentVariable("RAWNAQ_IDENTITY_MIGRATION_MYSQL");
         var builder = new DbContextOptionsBuilder<RawnaqDbContext>();
         if (string.IsNullOrWhiteSpace(connection))
-            builder.UseMySQL();
+            DatabaseProvider.Configure(builder, null, DatabaseProvider.Parse(
+                Environment.GetEnvironmentVariable("Database__Engine"), Environment.GetEnvironmentVariable("Database__Provider")));
         else
         {
             var target = new MySqlConnectionStringBuilder(connection);

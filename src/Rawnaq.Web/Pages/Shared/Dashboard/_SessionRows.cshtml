@@ -1,0 +1,35 @@
+@model Rawnaq.Web.Pages.Account.SessionsModel
+@using Rawnaq.Web.Pages.Account
+@foreach (var session in Model.Sessions)
+{
+    var device = Text[$"Session.Device.{session.Device}"] + " · " + Text[$"Session.Browser.{session.Browser}"];
+    var active = session.RevokedAtUtc is null && session.ExpiresAtUtc > Model.Now;
+    var status = session.RevokedAtUtc.HasValue ? "Crud.Revoked" : active ? "Platform.Active" : "Crud.Expired";
+    <tr data-date="@session.LastActiveAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+        <th scope="row"><span class="record-name"><partial name="Components/_Icon" model='new IconSpec("monitor")' />@device</span>
+            @if (session.IsCurrent) { <small>@Text["Session.Current"]</small> }
+        </th>
+        <td><span class="record-badge" data-tone="@(active ? "positive" : "quiet")" data-facet>@Text[status]</span></td>
+        <td><time datetime="@SessionsModel.IsoUtc(session.LastActiveAtUtc)">@session.LastActiveAtUtc.ToString("g")</time></td>
+        <td><div class="records-actions"><details class="record-details"><summary>@Text["Crud.Details"]</summary>
+            <dl class="journey-session-times">
+                <div><dt>@Text["Session.Created"]</dt><dd><time datetime="@SessionsModel.IsoUtc(session.CreatedAtUtc)">@session.CreatedAtUtc.ToString("g")</time></dd></div>
+                <div><dt>@Text["Session.Activity"]</dt><dd><time datetime="@SessionsModel.IsoUtc(session.LastActiveAtUtc)">@session.LastActiveAtUtc.ToString("g")</time></dd></div>
+                <div><dt>@Text["Session.Expires"]</dt><dd><time datetime="@SessionsModel.IsoUtc(session.ExpiresAtUtc)">@session.ExpiresAtUtc.ToString("g")</time></dd></div>
+                @if (session.RevokedAtUtc is { } revoked)
+                {
+                    <div><dt>@Text["Session.Revoked"]</dt><dd><time datetime="@SessionsModel.IsoUtc(revoked)">@revoked.ToString("g")</time></dd></div>
+                }
+            </dl>
+            </details>
+            @if (session.RevokedAtUtc is null && session.ExpiresAtUtc > Model.Now)
+            {
+                <form method="post" asp-page-handler="Revoke" asp-route-workspace="@Context.Request.Query["workspace"].ToString()" data-danger data-record="@device" data-confirm="@Text["Journey.SignOutDevice"]" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
+                    <input type="hidden" name="id" value="@session.Id" />
+                    <partial name="Components/_Button" model='new ButtonSpec(Text["Session.Revoke"], ButtonVariant.Secondary, Submit: true)' />
+                    <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
+                </form>
+            }
+        </div></td>
+    </tr>
+}

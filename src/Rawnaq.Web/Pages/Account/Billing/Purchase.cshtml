@@ -1,0 +1,117 @@
+@page "/Account/Wallet/{tenantId:long}/purchase"
+@model Rawnaq.Web.Pages.Account.Billing.PurchaseModel
+@{
+    var culture = Model.Culture;
+    var arabic = culture.StartsWith("ar", StringComparison.Ordinal);
+    ViewData["Title"] = Text["Billing.Buy"];
+}
+<section class="ws-page billing-page">
+    <header class="ws-heading">
+        <div>
+            <a asp-page="./Wallet" asp-route-tenantId="@Model.Wallet.Workspace" asp-route-culture="@culture">
+                <partial name="Components/_Icon" model='new IconSpec("arrow-left", true)' />
+                <span>@Text["Billing.Wallet"]</span>
+            </a>
+            <h1>@Text["Billing.Buy"]</h1>
+        </div>
+    </header>
+    <partial name="Components/_ValidationSummary" />
+
+    @if (Model.Packages.Count == 0 || Model.Channels.Count == 0)
+    {
+        <div class="billing-empty">
+            <partial name="Components/_Icon" model='new IconSpec("credit-card")' />
+            <p>@Text["Billing.PurchasesUnavailable"]</p>
+            <a class="ui-button ws-secondary" asp-page="./Wallet" asp-route-tenantId="@Model.Wallet.Workspace" asp-route-culture="@culture">@Text["Billing.Wallet"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="billing-card-grid">
+            @foreach (var item in Model.Packages)
+            {
+                var package = item.Package;
+                <article class="billing-package-card" data-featured="@(package.Featured ? "true" : "false")">
+                    <div class="billing-package-head">
+                        <h2><bdi>@(arabic ? package.ArabicName : package.EnglishName)</bdi></h2>
+                        @if (package.Featured)
+                        {
+                            <span class="billing-badge" data-tone="info">@Text["Billing.Featured"]</span>
+                        }
+                    </div>
+                    <p class="billing-package-price"><bdi>@package.Price.ToString("0.00##") @package.Currency</bdi></p>
+                    <p class="billing-package-credits">
+                        <partial name="Components/_Icon" model='new IconSpec("coins")' />
+                        <span>@Text["Billing.PackageCredits", package.Credits, package.Bonus]</span>
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(arabic ? package.ArabicDescription : package.EnglishDescription))
+                    {
+                        <p><bdi>@(arabic ? package.ArabicDescription : package.EnglishDescription)</bdi></p>
+                    }
+                </article>
+            }
+        </div>
+
+        <section class="ws-panel">
+            <h2>@Text["Billing.Instructions"]</h2>
+            <div class="billing-channels">
+                @foreach (var channel in Model.Channels)
+                {
+                    <details class="ws-history">
+                        <summary>@(arabic ? channel.Settings.ArabicName : channel.Settings.EnglishName)</summary>
+                        <p class="project-original"><bdi>@(arabic ? channel.Settings.ArabicInstructions : channel.Settings.EnglishInstructions)</bdi></p>
+                    </details>
+                }
+            </div>
+        </section>
+
+        <form class="ws-panel" method="post" enctype="multipart/form-data" asp-route-culture="@culture" data-single-submit>
+            <h2>@Text["Billing.RequestPurchase"]</h2>
+            <input name="operation" type="hidden" value="@Model.Operation" />
+            <div class="billing-form-grid">
+                <div class="ui-field">
+                    <label for="package">@Text["Billing.Package"]</label>
+                    <select name="package" id="package" required aria-describedby="package-error">
+                        <option value="">@Text["Billing.Select"]</option>
+                        @foreach (var item in Model.Packages)
+                        {
+                            var choice = Rawnaq.Web.Pages.Account.Billing.PurchaseModel.Choice(item.Id, item.Package.Version);
+                            <option value="@choice" selected="@(Model.PackageSelection == choice)">@(arabic ? item.Package.ArabicName : item.Package.EnglishName)</option>
+                        }
+                    </select>
+                    <span class="field-validation-error" id="package-error">@ViewData.ModelState["Package"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                </div>
+                <div class="ui-field">
+                    <label for="channel">@Text["Billing.Channel"]</label>
+                    <select name="channel" id="channel" required aria-describedby="channel-error">
+                        <option value="">@Text["Billing.Select"]</option>
+                        @foreach (var item in Model.Channels)
+                        {
+                            var choice = Rawnaq.Web.Pages.Account.Billing.PurchaseModel.Choice(item.Id, item.Settings.Version);
+                            <option value="@choice" selected="@(Model.ChannelSelection == choice)">@(arabic ? item.Settings.ArabicName : item.Settings.EnglishName)</option>
+                        }
+                    </select>
+                    <span class="field-validation-error" id="channel-error">@ViewData.ModelState["Channel"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                </div>
+                <div class="ui-field">
+                    <label for="paymentReference">@Text["Billing.PaymentReference"]</label>
+                    <input name="paymentReference" id="paymentReference" dir="ltr" maxlength="100" required value="@Model.PaymentReference" aria-describedby="payment-error" />
+                    <span class="field-validation-error" id="payment-error">@ViewData.ModelState["PaymentReference"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                </div>
+                <div class="ui-field">
+                    <label for="receipt">@Text["Billing.OptionalReceipt"]</label>
+                    <input type="file" id="receipt" name="receipt" accept=".jpg,.jpeg,.png,.webp" aria-describedby="receipt-error receipt-help" />
+                    <small id="receipt-help" class="billing-subtext">@Text["Billing.ReceiptHelp"]</small>
+                    <span class="field-validation-error" id="receipt-error">@ViewData.ModelState["Receipt"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                </div>
+            </div>
+            <div class="ws-row">
+                <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Billing.PurchaseConfirm"]">
+                    <partial name="Components/_Icon" model='new IconSpec("check")' />
+                    <span>@Text["Billing.RequestPurchase"]</span>
+                </button>
+                <a class="ui-button ws-secondary" asp-page="./Wallet" asp-route-tenantId="@Model.Wallet.Workspace" asp-route-culture="@culture">@Text["Ws.Cancel"]</a>
+            </div>
+        </form>
+    }
+</section>

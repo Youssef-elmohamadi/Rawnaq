@@ -1,0 +1,34 @@
+@model IndexModel
+<div class="ws-grid project-cards">
+    @foreach (var row in Model.Listing.Items)
+    {
+        var updated = DateTime.SpecifyKind(row.UpdatedAtUtc, DateTimeKind.Utc);
+        <article class="ws-panel ws-card project-card" aria-labelledby="project-title-@row.Id">
+            <header class="project-card-heading">
+                <div>
+                    <h2 id="project-title-@row.Id">
+                        <a asp-page="./Details" asp-route-tenantId="@Model.Workspace" asp-route-projectId="@row.Id"
+                           asp-route-culture="@Model.Culture"><bdi>@row.Name</bdi></a>
+                    </h2>
+                    <a class="project-card-store" asp-page="/Account/Stores/Details" asp-route-tenantId="@Model.Workspace"
+                       asp-route-storeId="@row.StoreId" asp-route-culture="@Model.Culture">
+                        <partial name="Components/_Icon" model='new IconSpec("store")' />
+                        <span class="sr-only">@Text["Project.Store"]</span><bdi>@row.Store</bdi>
+                    </a>
+                </div>
+                <partial name="_Status" model="row.Status" />
+            </header>
+            <dl class="project-card-counts">
+                <div><dt>@Text["Project.Products"]</dt><dd>@row.Products.ToString("N0")</dd></div>
+                <div><dt>@Text["Project.Images"]</dt><dd>@row.Images.ToString("N0")</dd></div>
+            </dl>
+            <footer class="ws-row project-card-footer">
+                <div class="project-card-updated">
+                    <span>@Text["Store.UpdatedAt"]</span>
+                    <time datetime="@updated.ToString("O", CultureInfo.InvariantCulture)">@updated.ToString("g") UTC</time>
+                </div>
+                <partial name="_ProjectActions" model="new ProjectListActions(Model, row)" />
+            </footer>
+        </article>
+    }
+</div>

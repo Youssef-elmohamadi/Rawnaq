@@ -1,6 +1,6 @@
 @model string
 <form method="post" asp-page="/Preferences" class="ui-segmented ui-theme-form" aria-label="@Text["Ui.Theme"]">
-    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <input type="hidden" name="returnUrl" value="@NavigationUrls.Current(Context.Request)" />
     @foreach (var (value, label, icon) in new[] { ("light", "Ui.Light", "sun"), ("dark", "Ui.Dark", "moon"), ("system", "Ui.System", "monitor") })
     {
         <button type="submit" name="theme" value="@value" data-theme-choice="@value"

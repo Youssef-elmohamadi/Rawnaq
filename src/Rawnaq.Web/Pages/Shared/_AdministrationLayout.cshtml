@@ -1,36 +1,3 @@
-@using Rawnaq.Application.Accounts
-@using Microsoft.AspNetCore.Authorization
-@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
-@{ Layout = "_Layout"; ViewData["WorkspaceTitle"] = Text["Ui.Administration"]; }
-<div class="ui-shell" data-layout="administration">
-    <details class="ui-sidebar" data-shell-sidebar open>
-        <summary><partial name="Components/_Icon" model='new IconSpec("panel-left", true)' /><span>@Text["Ui.Administration"]</span></summary>
-        <nav class="ui-sidebar-links" aria-label="@Text["Ui.Navigation"]">
-            <partial name="_ShellNavigation" model='Text["Ui.Administration"]' />
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a asp-page="/Admin/Index" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
-                   aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Admin/Index" ? "page" : null)">
-                    <partial name="Components/_Icon" model='new IconSpec("panel-left")' /> @Text["Login.AdminTitle"]
-                </a>
-            }
-            @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ManageStaff)).Succeeded)
-            {
-                <a asp-page="/Admin/Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
-                   aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Admin/Staff" ? "page" : null)">
-                    <partial name="Components/_Icon" model='new IconSpec("shield-check")' /> @Text["Platform.Staff"]
-                </a>
-            }
-            @if ((await Authorization.AuthorizeAsync(User, PlatformAccess.ReadAudit)).Succeeded)
-            {
-                <a asp-page="/Admin/Audit" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
-                   aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Admin/Audit" ? "page" : null)">
-                    <partial name="Components/_Icon" model='new IconSpec("clipboard-list")' /> @Text["Platform.Audit"]
-                </a>
-            }
-        </nav>
-    </details>
-    <div class="ui-workspace-content">
-        <div class="ui-workspace-body ui-stack">@RenderBody()</div>
-    </div>
-</div>
+@{ Layout = "_DashboardLayout"; ViewData["StaffShell"] = true; }
+@RenderBody()
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

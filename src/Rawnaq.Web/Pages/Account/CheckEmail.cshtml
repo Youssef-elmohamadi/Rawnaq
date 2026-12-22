@@ -1,6 +1,13 @@
 @page
-<div class="ui-stack">
-    <h1>@Text["Registration.CheckTitle"]</h1>
+<div class="ui-stack journey-mail-step">
+    <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("shield-check")' /></span>
+    <header class="ui-auth-heading">
+        <h1>@Text["Registration.CheckTitle"]</h1>
+    </header>
     <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Registration.CheckDetail"])' />
-    <a asp-page="./Resend" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Registration.ResendTitle"]</a>
+    <div class="ui-row ui-auth-links">
+        <a asp-page="./Resend" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Registration.ResendTitle"]</a>
+        <a asp-page="./Login" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Login.Submit"]</a>
+        <a asp-page="./Password" asp-route-mode="forgot" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Recovery.Title.forgot"]</a>
+    </div>
 </div>

@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Rawnaq.Application.Accounts;
 
 namespace Rawnaq.Web.Accounts;
@@ -21,6 +22,13 @@ internal static class PlatformBootstrapCommand
         Console.Write("Confirm the configured database name: ");
         if (!string.Equals(Console.ReadLine(), database.ToString(), StringComparison.Ordinal))
             return 1;
+        var health = await services.GetRequiredService<HealthCheckService>().CheckHealthAsync(check => check.Name == "mysql");
+        if (!health.Entries.TryGetValue("mysql", out var databaseHealth) || databaseHealth.Status != HealthStatus.Healthy)
+        {
+            Console.Error.WriteLine("Database preflight failed. Check the connection, TLS, credentials and migration history.");
+            return 1;
+        }
+        Console.WriteLine("Database connection verified.");
         await using var scope = services.CreateAsyncScope();
         var bootstrap = scope.ServiceProvider.GetRequiredService<IPlatformBootstrap>();
         if (sealAuthenticators)
@@ -36,9 +44,20 @@ internal static class PlatformBootstrapCommand
         Console.Write("Staff password: ");
         var password = ReadSecret(1024);
         var result = provision
-            ? await bootstrap.ProvisionAsync(new PlatformBootstrapRequest(address, ReadName(), password, ReadAuthenticator, ReadEmailCode), default)
+            ? await bootstrap.ProvisionAsync(new PlatformBootstrapRequest(address, ReadName(), password, ReadAuthenticator, ReadEmailCode, Console.WriteLine), default)
             : await bootstrap.PromoteAsync(address, password, ReadCode(), default);
-        Console.WriteLine(result == PlatformAccessResult.Success ? "Super Admin initialized." : "Super Admin initialization rejected.");
+        Console.WriteLine(result switch
+        {
+            PlatformAccessResult.Success => "Super Admin initialized.",
+            PlatformAccessResult.AlreadyInitialized => "Super Admin already initialized. Use the existing staff login.",
+            PlatformAccessResult.EmailDeliveryFailed => "Email could not be sent. Check the sender, SMTP credentials and STARTTLS.",
+            PlatformAccessResult.EmailVerificationFailed => "Email verification canceled, expired or attempt limit reached.",
+            PlatformAccessResult.AuthenticatorFailed => "Authenticator verification canceled or attempt limit reached. Verify automatic device time before retrying.",
+            PlatformAccessResult.AuthenticatorSetupExpired => "The five-minute authenticator setup window expired after email verification.",
+            PlatformAccessResult.AuthenticatorKeyUnavailable => "The authenticator key could not be saved and read back. Check the Data Protection certificate and key ring.",
+            PlatformAccessResult.IdentityRejected => "Identity creation failed. Check the password policy and use a new staff email.",
+            _ => "Initialization rejected. Check the staff details and eligibility."
+        });
         return result == PlatformAccessResult.Success ? 0 : 1;
 
         static string ReadName()
@@ -65,8 +84,8 @@ internal static class PlatformBootstrapCommand
 
     private static string ReadEmailCode()
     {
-        Console.Write("Code received at the staff email address: ");
-        return ReadSecret(16);
+        Console.Write("Enter the 16-character email code (visible), R to resend, or Enter to cancel: ");
+        return Console.ReadLine() ?? "";
     }
 
     private static string ReadSecret(int maximum)

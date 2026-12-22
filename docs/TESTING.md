@@ -5,6 +5,7 @@ Version 1.0 | MVP | Release acceptance specification
 Follow REQUIREMENTS-v0.3.md, DATABASE-v1.0.md, ARCHITECTURE.md, ADMIN_PANEL.md, UI.md, UX.md, DESIGN_SYSTEM.md, RESPONSIVE.md, ANIMATIONS.md and IMPLEMENTATION_PLAN.md. AGENTS.md governs coding approval. This is a test plan, not evidence of executed tests.
 
 ## 2. Test strategy
+- For interactive account, workspace and billing review use the [BUG-03 QA runbook](../QA-RUNBOOK.md). Public-page tests use a database-free host with a per-host recovery queue. The navigation HTTP suite verifies protected flows, redaction and zero EF connection opens through Kestrel shutdown.
 - Unit tests: domain invariants, application validation, pricing, quality scoring, state transitions and adapter mappings.
 - Integration tests: disposable real MySQL, EF migrations, constraints, transactions, concurrency, Identity, authorization, Local Storage and authorized R2 integration, Hangfire jobs and outbox. Do not substitute an in-memory database for relational integrity tests.
 - Architecture tests: inward dependencies, module boundaries, no direct persistence in Razor handlers.
@@ -36,6 +37,13 @@ For each form test valid input, empty input, boundary values, invalid formats, c
 - Payments: manual evidence access, reference uniqueness per method/provider, authorized Finance approval triggering exactly one automatic grant under races, Super Admin-only independent adjustments, compensating entries, audit and versioned prices; coupon validity, limits, non-stacking and nonnegative payable amount.
 - Providers: capabilities, approved routing, quotas, circuit breaker, ambiguous outcomes, usage/cost reporting, no unauthorized paid fallback; no secrets in logs.
 - Review/export: merchant approval, immutable snapshots, partial eligible subset, free re-export, identifiers preserved, formula injection protection. Verify manual upload, independent image downloads, correct platform/template version tracking and results. Per Salla, Zid and Shopify, test official template required fields, languages, variants, image URL lifetime, creation and updates in authorized test stores before launch.
+- Catalog intake: run `ProjectCatalogTests` against disposable MySQL and MariaDB. Exercise bilingual headers, shared strings and formulas, ZIP paths, decoded image bounds, active-store ownership, reviewer/viewer restrictions, simultaneous tabs, upload retries, mapping rollback, ambiguous SKU matches, manual reassignment and repeat confirmation. Verify the prepared migration and snapshot on both providers. Owner browser acceptance covers the five steps in Arabic and English on desktop and mobile, replacement and cancellation, refresh after interruption, keyboard controls, and preserved inputs on validation errors.
+- Product image preview acceptance covers bounded WebP thumbnails, original image preservation, thumbnail fallback for existing images, and denial before storage access for a foreign workspace or project. Verify in the browser that product review, product details and image management load the original on demand and return focus to the thumbnail when the preview closes.
+- Project empty-state acceptance covers first-use and filtered lists, workspaces without active stores, empty uploads and worksheets, products awaiting mapping, and images awaiting assignment. Verify that clearing filters keeps the intended workspace, project and list view, and that each role sees only actions it can take.
+- For project contextual actions, check that cards and table rows offer the same status-appropriate actions, that image assignment and primary selection stay scoped to the current project, and that cancelling removal leaves the record and returns keyboard focus to the action menu.
+- Project confirmation acceptance covers archive and restore, file replacement and removal, catalog remapping, single and bulk removal, and final import. Verify the named record and consequences in both languages, Escape and focus restoration, retained file selection after cancellation, and rejection of replacement requests that omit confirmation.
+- Resume acceptance covers saved preferences, uploads, the next unmapped catalog and product review. Open an earlier link after the project advances or is archived, and verify the current destination. Check that a foreign workspace and project combination returns no project information.
+- For the simplified intake flow, verify that upload continuation appears after a file is saved, optional fields still submit from collapsed panels, duplicate spreadsheet choices are identified in place, and review offers the next action needed to confirm the import.
 - Support: private attachments, authorized real-time messages, internal notes hidden from merchant views, exports and events, assignment/status history with actor and timestamp, reconnect and notifications.
 - Retention: default 30 days after processing ends, configurable only by Super Admin and audited. Exercise Hangfire notices seven days and 24 hours before deletion, duplicate/retry handling, active-project protection including concurrent processing, tenant-authorized downloads and preservation of project/financial records subject to privacy and deletion policy.
 - Content: bilingual articles, localized slugs, draft privacy, scheduled publication, sanitized rich text, SEO and sitemap.
@@ -127,6 +135,8 @@ The initial run explicitly filtered out `ForwardedHeadersAndOpenRedirectsEnforce
 
 ## 10. UI-R2 verification
 
+Sections 10–12 record historical results. Prior screenshots, colors, component placements and motion treatments are optional references. Verify the functional, accessibility and security requirements against the reviewed page design.
+
 - The locked npm installation and asset build passed. Restore and Release build passed with zero warnings or errors. The unfiltered suite passed all 38 cases on disposable MySQL with no failures or skips. It covers 4 architecture, 7 unit, 5 browser, and 22 integration cases.
 - Browser regressions exercise theme selection without an Apply button, a keyboard-operated sidebar, language switching with the current route intact, local Lucide decoding, validation, focus restoration and system appearance. A focused smoke after the final CSS-only motion adjustment passed CSP, dialog transitions, Escape, restored focus and disabled transitions with reduced motion.
 - The local Development application returned HTTP 200 for the reviewed public routes, both shell previews, and `/health/ready`. The review archive contains 108 comparison pairs and 36 additional shell previews at original quality. Manual screen-reader verification remains open.
@@ -143,9 +153,39 @@ The initial run explicitly filtered out `ForwardedHeadersAndOpenRedirectsEnforce
 - The merchant and administration browser tests verify scope access, tab isolation and visibility of permission-controlled shortcuts. Captures show existing protected pages using synthetic test records.
 - The Development server served the landing and authentication pages and reported HTTP 200 for readiness. The review archive contains 14 original screenshots and an 8-second Playwright video, verified in Edge.
 
-## 13. Staging rollout preparation
+## 13. Hosted Staging acceptance
+
+For every applicable phase, verify the affected flows on the hosted Staging build with Production security policies, isolated services and representative test data. Record the build, date, flows, expected and actual outcomes, and outstanding failures. Cover real provider delivery and persistence, affected security controls, and changes to schema or deployment as applicable. Follow the [Staging runbook](STAGING.md) for the baseline smoke and operator steps. Local automated results are a separate verification gate.
+
+On 2026-12-10, the local Visual Studio publishing workspace passed its frontend build and Release build with zero warnings and all 63 tests on disposable MariaDB 10.11.19. Hosted functional verification remains open because the public Staging probe returned IIS `500.30`.
 
 - Restore and Release build succeeded with zero warnings or errors. The regression run and the targeted reruns verified all 44 cases without skips. The reruns corrected test-only issues in the browser scroll assertion and initial host configuration.
 - The first-run database initializer applied all 11 migrations to an empty disposable MySQL 8.4 schema. The repeat run applied zero migrations and retained 5 roles, 23 permissions and 45 baseline grants, with no users provisioned. CLI smoke checks rejected Development, a mismatched database name and a connection lacking full TLS verification.
-- Staging HTTP verification covered HTTPS redirects, anti-indexing headers and robots policy, encrypted persisted Data Protection keys, and closure of the test-only pages. The hosted engine, certificate path and live SMTP delivery remain operator checks. See [the Staging runbook](STAGING.md).
+- Earlier local Staging HTTP verification covered HTTPS redirects, anti-indexing headers and robots policy, encrypted persisted Data Protection keys, and closure of preview routes. Test-only legal routes now have explicit opt-in coverage. The hosted engine, private storage, certificate and actual mail delivery remain operator checks.
 - The public landing page has no validation demo or navigation to developer tools in either language. The localized validation example runs in the Development-only showcase. HTTP regression checks cover 404 responses for the showcase and developer navigation in Staging and Production.
+
+## Form validation and feedback acceptance
+
+For each implemented form, check server validation independently of client validation in Arabic and English. Cover empty, malformed, out-of-range and conflicting values, stale requests, permission denial, concurrent changes and provider failures where applicable. Verify that only the submitted form reports errors, focus reaches the first invalid control, non-sensitive input survives and secrets are never echoed. Correct the values and resubmit, including after Back navigation.
+
+For identity journeys, compare public registration and recovery responses for unknown, unconfirmed, confirmed and staff addresses. Confirm that a new registration commits the merchant, consent and encrypted email job together, that a retry does not create another account, and that only the delivery worker marks an email sent after provider acceptance. Exercise incorrect or expired proof, session revocation, invitation conflicts and deletion requests. Receipt and final confirmation require independent evidence.
+
+This audit was reviewed in source. Execution of the regression suite and bilingual browser, accessibility and hosted delivery checks is pending owner verification.
+
+## Project Catalog Intake verification
+
+- The Release build passed with zero warnings and errors. The 18 focused catalog, model-snapshot and Staging-initialization cases passed on both disposable MySQL 8.4.13 and MariaDB 10.11.19. The MySQL fixture used a loopback connection with TLS disabled after a Windows TLS handshake failure. Staging still requires `VerifyFull`.
+- Coverage includes resumable stages, bilingual headers and values, inert spreadsheet formulas, empty and malformed files, unsafe ZIP paths, image pixel limits, thumbnails and original preservation, row validation and duplicate SKUs, grouped and conflicting matches, upload replacement and removal, concurrent confirmation, roles and cross-workspace ownership.
+- Reviewed generated migration SQL for both providers and checked snapshot consistency. The MariaDB fallback was verified on an empty schema, on rerun, and on a Store Management schema with existing store data. Owner frontend review and hosted acceptance remain pending. Browser tests and the full test suite were outside this batch's verification scope.
+
+## Wallet and pricing verification
+
+- The Release build passed with zero warnings and errors. All four focused tests passed on each disposable database, MySQL 8.4.13 and MariaDB 10.11.19. The MySQL fixture used a loopback connection with TLS disabled. Hosted Staging requires `VerifyFull`.
+- The financial lifecycle scenario exercised wallet backfill and new-workspace provisioning, missing and explicitly free pricing, quote expiry and revision checks, price and package snapshots, private receipts, permissions and recent MFA, purchase request deduplication and concurrent approval, injected ledger-write failure and rollback, concurrent reservations, partial settlement, hold release, refund idempotency, trial quotas across workspaces and ledger immutability.
+- Reviewed SQL generated by both EF providers and verified snapshot consistency. MariaDB ran the full initializer twice and the incremental upgrade twice. Checks verified both ledger triggers, the Arabic service seed, preserved account data and a zero-credit wallet after upgrade. Browser automation, visual checks and the full test suite stayed outside this batch. Owner frontend and hosted Staging acceptance remain pending.
+
+## AI processing verification
+
+- The Release build passed with zero warnings and errors. Five focused tests passed on each of disposable MySQL 8.4.13 and MariaDB 10.11.19. They exercised structured output validation, provider routing and zero-cost restrictions, prompt versioning, workspace isolation, worker authentication and replay, concurrent starts, lease recovery, reservation and partial settlement, trial consumption, cancellation, quotas and retention gates. The CPU image test processed a synthetic original. In-process HTTP tests verified the admin and merchant entry points, HTTPS-only worker claims and authenticated asset downloads.
+- EF model and migration snapshot checks passed for both providers. The MariaDB full initializer and wallet-to-AI upgrade each passed on a first run and rerun. The incremental fixture retained its prior account, credit balance and ledger triggers.
+- Hosted worker HTTPS, transactional mail-provider acceptance, local Ollama model behavior, Gemini synthetic requests and bilingual UI acceptance require separate manual integration evidence. The focused automated checks used deterministic providers. [Staging rollout](STAGING.md#ai-processing-rollout) [Worker setup](AI_WORKER.md)

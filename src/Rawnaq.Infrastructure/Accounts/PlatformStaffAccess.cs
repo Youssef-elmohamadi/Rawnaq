@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Diagnostics;
@@ -32,12 +33,23 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         return actor is not null && await RecentlyVerifiedAsync(actor.Value, cancellationToken);
     }
 
-    public async Task<PlatformAccessResult> ReauthenticateAsync(string password, string code, CancellationToken cancellationToken)
+    public Task<PlatformAccessResult> ReauthenticateAsync(string password, string code, CancellationToken cancellationToken) =>
+        ReauthenticateAsync(password, code, [PlatformAccess.ManageStaff], cancellationToken);
+
+    public Task<PlatformAccessResult> ReauthenticateFinanceAsync(string password, string code, CancellationToken cancellationToken) =>
+        ReauthenticateAsync(password, code, [PlatformAccess.ApprovePayments, PlatformAccess.ReadEvidence,
+            PlatformAccess.WritePackages, PlatformAccess.WriteRates, PlatformAccess.WriteChannels, PlatformAccess.AdjustCredits], cancellationToken);
+
+    public Task<PlatformAccessResult> ReauthenticateAiAsync(string password, string code, CancellationToken cancellationToken) =>
+        ReauthenticateAsync(password, code, [PlatformAccess.ManageAi], cancellationToken);
+
+    private async Task<PlatformAccessResult> ReauthenticateAsync(string password, string code, string[] permissions,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await LockGuardAsync(cancellationToken);
         var actor = await ReadActorAsync(cancellationToken);
-        if (actor is null || !await AllowsAsync(actor.Value.UserId, PlatformAccess.ManageStaff, cancellationToken))
+        if (actor is null || await AuthorizedActorAsync(permissions, cancellationToken) != actor.Value.UserId)
             return PlatformAccessResult.Forbidden;
         await proofs.LockUserAsync(actor.Value.UserId, cancellationToken);
         var user = await database.Users.SingleOrDefaultAsync(row => row.Id == actor.Value.UserId, cancellationToken);
@@ -68,6 +80,15 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return PlatformAccessResult.Success;
+    }
+
+    internal async Task<long?> AuthorizedActorAsync(string[] permissions, CancellationToken token, bool recent = false)
+    {
+        if (await ReadActorAsync(token) is not { } actor || recent && !await RecentlyVerifiedAsync(actor, token))
+            return null;
+        foreach (var permission in permissions)
+            if (await AllowsAsync(actor.UserId, permission, token)) return actor.UserId;
+        return null;
     }
 
     public async Task<IReadOnlyList<PlatformStaff>> ListStaffAsync(long after, CancellationToken cancellationToken)
@@ -144,7 +165,8 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
 
         return await database.AuditLog.AsNoTracking().OrderByDescending(entry => entry.AtUtc)
             .ThenByDescending(entry => entry.Id).Take(100).Select(entry => new PlatformAudit(entry.AtUtc,
-                entry.ActorId, entry.EntityType, entry.TargetId, entry.Action, entry.Before, entry.After, entry.Reason, entry.CorrelationId))
+                entry.ActorId, entry.EntityType, entry.TargetId, entry.Action, entry.Before, entry.After, entry.Reason, entry.CorrelationId)
+                { Id = entry.Id })
             .ToListAsync(cancellationToken);
     }
 
@@ -246,28 +268,79 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         var initialized = await database.PlatformAccessGuards.AsNoTracking().SingleAsync(row => row.Id == 1, cancellationToken);
         if (await IsInitializedAsync(initialized, cancellationToken))
             return PlatformAccessResult.AlreadyInitialized;
-        if (!email.IsAvailable || request.Name.Length is < 1 or > 160 ||
+        if (request.Name.Length is < 1 or > 160 ||
             !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(request.Email) ||
             request.Email.Length > 256)
             return PlatformAccessResult.Invalid;
 
-        var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
         var deadline = Now.Add(VerificationWindow);
-        if (!await email.SendVerificationAsync(new VerificationEmail(request.Email, "en", null,
-            AccountEmailKind.PlatformBootstrap, code), cancellationToken))
-            return PlatformAccessResult.Invalid;
+        var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
+        if (!await SendCodeAsync(code))
+            return PlatformAccessResult.EmailDeliveryFailed;
 
-        var reply = request.ReadEmailCode()?.Trim();
-        if (reply is null || Now >= deadline || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code),
-            Encoding.UTF8.GetBytes(reply)))
-            return PlatformAccessResult.Invalid;
+        var lastSent = Now;
+        var resent = false;
+        var verified = false;
+        for (var attempt = 0; attempt < 5 && Now < deadline; attempt++)
+        {
+            var reply = request.ReadEmailCode()?.Trim();
+            if (Now >= deadline || string.IsNullOrEmpty(reply))
+                break;
+            if (reply.Equals("R", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!resent && Now - lastSent >= TimeSpan.FromSeconds(30))
+                {
+                    resent = true;
+                    var replacement = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
+                    if (!await SendCodeAsync(replacement))
+                        return PlatformAccessResult.EmailDeliveryFailed;
+                    code = replacement;
+                    request.Notify?.Invoke("New email code sent. The earlier code is invalid.");
+                }
+                else
+                    request.Notify?.Invoke("Resend is available once, at least 30 seconds after the first email.");
+                continue;
+            }
+            if (CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code), Encoding.UTF8.GetBytes(reply)))
+            {
+                verified = true;
+                break;
+            }
+            request.Notify?.Invoke("Email code did not match. Try again or type R to resend.");
+        }
+        if (!verified)
+            return PlatformAccessResult.EmailVerificationFailed;
 
-        // Prepare and verify the authenticator without holding a database lock during operator input.
+        Task<bool> SendCodeAsync(string value) => email.SendVerificationAsync(
+            new VerificationEmail(request.Email, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, null, AccountEmailKind.PlatformBootstrap, value), cancellationToken);
+
         var key = users.GenerateNewAuthenticatorKey();
-        var authenticator = request.ReadAuthenticatorCode(key);
-        if (authenticator is null || Now >= deadline)
-            return PlatformAccessResult.Invalid;
+        var setupDeadline = Now.Add(VerificationWindow);
+        request.Notify?.Invoke("Email verified. You have five minutes to link your authenticator. Use a time-based code and enable automatic device time.");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            if (Now >= setupDeadline)
+                return PlatformAccessResult.AuthenticatorSetupExpired;
+            var authenticator = request.ReadAuthenticatorCode(key);
+            if (Now >= setupDeadline)
+                return PlatformAccessResult.AuthenticatorSetupExpired;
+            if (string.IsNullOrWhiteSpace(authenticator))
+                return PlatformAccessResult.AuthenticatorFailed;
 
+            var result = await TryCompleteProvisioningAsync(request, key, authenticator.Trim(), cancellationToken);
+            if (result != PlatformAccessResult.AuthenticatorFailed)
+                return result;
+
+            database.ChangeTracker.Clear();
+            if (attempt < 4)
+                request.Notify?.Invoke("The code did not match. Keep the same authenticator entry and try a fresh six-digit code.");
+        }
+        return PlatformAccessResult.AuthenticatorFailed;
+    }
+
+    private async Task<PlatformAccessResult> TryCompleteProvisioningAsync(PlatformBootstrapRequest request,
+        string key, string authenticator, CancellationToken cancellationToken)
+    {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var guard = await LockGuardAsync(cancellationToken);
         if (await IsInitializedAsync(guard, cancellationToken))
@@ -275,12 +348,15 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         var user = new RawnaqUser { Kind = UserKind.Staff, DisplayName = request.Name, Email = request.Email,
             UserName = request.Email, EmailConfirmed = true, LockoutEnabled = true };
         if (!(await users.CreateAsync(user, request.Password)).Succeeded)
-            return PlatformAccessResult.Invalid;
+            return PlatformAccessResult.IdentityRejected;
         await userStore.SetAuthenticatorKeyAsync(user, key, cancellationToken);
         if (!(await users.UpdateAsync(user)).Succeeded ||
-            !await proofs.ConsumeAuthenticatorAsync(user, authenticator, cancellationToken) ||
-            !(await users.SetTwoFactorEnabledAsync(user, true)).Succeeded)
-            return PlatformAccessResult.Invalid;
+            !string.Equals(await users.GetAuthenticatorKeyAsync(user), key, StringComparison.Ordinal))
+            return PlatformAccessResult.AuthenticatorKeyUnavailable;
+        if (!await proofs.ConsumeAuthenticatorAsync(user, authenticator, cancellationToken))
+            return PlatformAccessResult.AuthenticatorFailed;
+        if (!(await users.SetTwoFactorEnabledAsync(user, true)).Succeeded)
+            return PlatformAccessResult.IdentityRejected;
 
         var result = await CompleteBootstrapAsync(guard, user, cancellationToken);
         if (result == PlatformAccessResult.Success)

@@ -1,30 +1,102 @@
 @page
 @model Account.ScopesModel
-@{ Layout = "_CustomerLayout"; }
-<section class="ui-stack">
-    <header class="ui-workspace-page-heading">
-        <div><h1>@Text["Team.Scopes"]</h1><p>@Text["Redesign.Merchant.Intro"]</p></div>
-        <a class="ui-button ui-button--secondary" asp-page="./Settings">@Text["Settings.Title"]</a>
+@{
+    Layout = "_CustomerLayout";
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var context = Request.Query["workspace"].ToString();
+    var active = long.TryParse(context, out var selected) ? selected : Model.Scopes.Count == 1 ? Model.Scopes[0].AccountId : 0;
+}
+<section class="ws-page">
+    <header class="ws-heading"><h1>@Text["Team.Scopes"]</h1>
+        @if (Model.CanCreate)
+        {
+            <button type="button" class="ui-button ws-primary" data-ws-open="create-workspace" commandfor="create-workspace" command="show-modal">@Text["Ws.New"]</button>
+        }
     </header>
+    @if (Model.Notice is { } notice)
+    { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], notice == "Validation.InvitationInvalid" ? FeedbackKind.Error : FeedbackKind.Success)' /> }
+    @if (!ViewData.ModelState.IsValid && !Model.Creating && !Model.Invitations.Any(i => i.Id == Model.Accepting))
+    { <partial name="Components/_ValidationSummary" /> }
     @if (Model.Scopes.Count == 0)
     {
-        <p class="ui-card" role="status">@Text["Team.EmptyScopes"]</p>
+        <div class="billing-empty">
+            <partial name="Components/_Icon" model='new IconSpec("building-2")' />
+            <p>@Text["Team.EmptyScopes"]</p>
+        </div>
     }
-    <div class="ui-workspace-grid">
-    @foreach (var scope in Model.Scopes)
+    <div class="ws-grid">
+    @foreach (var item in Model.Scopes)
     {
-        <article class="ui-card ui-stack">
-            <div class="ui-workspace-record">
-                <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("store")' /></span>
-                <h2>@Text["Team.Account"] <bdi>#@scope.AccountId</bdi></h2>
-                <span class="ui-badge">@Text[$"Team.Role.{scope.Role}"]</span>
-            </div>
-            <div class="ui-row">
-                <a class="ui-button ui-button--primary" asp-page="./Team" asp-route-tenantId="@scope.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name"
-                   aria-label="@Text["Team.Account"] #@scope.AccountId · @Text[$"Team.Role.{scope.Role}"]">@Text["Team.Title"]</a>
-                <a class="ui-button ui-button--secondary" asp-page="./TenantSettings" asp-route-tenantId="@scope.AccountId">@Text["Settings.TenantTitle"] <bdi>#@scope.AccountId</bdi></a>
+        var name = string.IsNullOrWhiteSpace(item.Name) ? Text["Ws.Unnamed"] : item.Name;
+        var target = item.CanOpenTeam ? "./Team" : "./TenantSettings";
+        <article class="ws-panel ws-card">
+            <header class="ws-row"><h2><bdi>@name</bdi></h2><span class="ws-badge">@Text["Team.Role." + item.Role]</span></header>
+            @if (item.MemberCount is { } count) { <p>@Text["Ws.MembersCount", count]</p> }
+            @if (item.AvailableCredits is { } credits)
+            {
+                <p><a class="ws-card-metric" asp-page="/Account/Billing/Wallet" asp-route-tenantId="@item.AccountId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                    <partial name="Components/_Icon" model='new IconSpec("wallet")' />
+                    <span>@Text["Billing.CardBalance", credits.ToString("N0")]</span></a></p>
+            }
+            <div class="ws-row">
+                <a class="ui-button @(item.AccountId == active ? "ws-secondary" : "ws-primary")" asp-page="@target" asp-route-tenantId="@item.AccountId" asp-route-culture="@culture">
+                    @Text[item.AccountId == active ? "Ws.Current" : "Ws.Enter"]
+                </a>
+                <details class="ui-dropdown ws-menu">
+                    <summary aria-label="@Text["Crud.Actions"] · @name">•••</summary>
+                    <div class="ws-menu-items">
+                        <a asp-page="./TenantSettings" asp-route-tenantId="@item.AccountId" asp-route-culture="@culture">@Text["Settings.TenantTitle"]</a>
+                        @if (item.CanOpenTeam) { <a asp-page="./Team" asp-route-tenantId="@item.AccountId" asp-route-culture="@culture">@Text["Team.Title"]</a> }
+                    </div>
+                </details>
             </div>
         </article>
     }
     </div>
+    @if (Model.CanCreate)
+    {
+        <dialog id="create-workspace" class="ws-dialog" aria-labelledby="create-title" open="@Model.Creating" data-ws-modal>
+            <h2 id="create-title">@Text["Ws.CreateTitle"]</h2>
+            <form method="post" novalidate asp-page-handler="Create" asp-route-workspace="@context" asp-route-culture="@culture">
+                @if (Model.Creating && !ViewData.ModelState.IsValid) { <partial name="Components/_ValidationSummary" /> }
+                <input type="hidden" name="submissionId" value="@Model.SubmissionId" />
+                <label class="ui-field">@Text["Ws.BusinessName"]
+                    <input name="name" required data-required-message="@Text["Ws.NameRequired"]" maxlength="160" value="@Model.Name" aria-describedby="issue-create.name" />
+                </label>
+                <partial name="Components/_FieldIssue" model='@("create.name")' />
+                <p>@Text["Ws.CreateDetail"]</p>
+                <div class="ws-row"><button type="submit" class="ui-button ws-primary">@Text["Ws.Create"]</button><partial name="Dashboard/_WorkspaceCancel" model='@("create-workspace")' /></div>
+            </form>
+        </dialog>
+    }
+    @if (Model.Invitations.Count > 0)
+    {
+        <section class="ws-panel ws-incoming"><h2>@Text["Ws.Incoming"]</h2>
+        @foreach (var invite in Model.Invitations)
+        {
+            var name = string.IsNullOrWhiteSpace(invite.Workspace) ? Text["Ws.Unnamed"] : invite.Workspace;
+            var dialog = "accept-" + invite.Id;
+            <div class="ws-row"><p>@Text["Ws.InvitedAs", name, Text["Team.Role." + invite.Role]]</p>
+                <button type="button" class="ui-button ws-primary" data-ws-open="@dialog" commandfor="@dialog" command="show-modal">@Text["Team.Accept"]</button>
+                <button type="button" class="ui-button ws-secondary" data-ws-open="decline-@invite.Id" commandfor="decline-@invite.Id" command="show-modal">@Text["Ws.Decline"]</button>
+                <dialog class="ws-dialog" id="decline-@invite.Id" data-ws-modal aria-label="@Text["Ws.Decline"]">
+                    <h2>@name</h2><p>@Text["Ws.DeclineConfirm"]</p>
+                    <form method="post" asp-page-handler="Decline" asp-route-culture="@culture" asp-route-workspace="@context">
+                        <input type="hidden" name="invitationId" value="@invite.Id" />
+                        <div class="ws-row"><button type="submit" class="ui-button ws-danger">@Text["Ws.Decline"]</button><partial name="Dashboard/_WorkspaceCancel" model='@("decline-" + invite.Id)' /></div>
+                    </form>
+                </dialog>
+            </div>
+            <dialog class="ws-dialog" id="@dialog" data-ws-modal open="@(Model.Accepting == invite.Id)" aria-label="@Text["Team.Accept"]">
+                <h2>@Text["Team.Accept"]</h2><p>@Text["Ws.InviteLinkHelp", name]</p>
+                <form method="post" novalidate asp-page-handler="Accept" asp-route-workspace="@context" asp-route-culture="@culture">
+                    <input type="hidden" name="invitationId" value="@invite.Id" />
+                    <label class="ui-field">@Text["Ws.InviteLink"]<input type="password" name="invitationLink" aria-describedby="@(Model.Accepting == invite.Id ? "issue-accept.invitationLink" : null)" autocomplete="off" dir="ltr" required maxlength="2048" /></label>
+                    @if (Model.Accepting == invite.Id) { <partial name="Components/_FieldIssue" model='@("accept.invitationLink")' /> }
+                    <div class="ws-row"><button type="submit" class="ui-button ws-primary">@Text["Team.Accept"]</button><partial name="Dashboard/_WorkspaceCancel" model='dialog' /></div>
+                </form>
+            </dialog>
+        }
+        </section>
+    }
 </section>

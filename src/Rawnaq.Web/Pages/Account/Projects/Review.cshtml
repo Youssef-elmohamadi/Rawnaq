@@ -1,0 +1,196 @@
+@page "/Account/Projects/{tenantId:long}/{projectId:long}/products"
+@using Rawnaq.Application.Accounts
+@inject IMerchantTeam BillingTeam
+@model ReviewModel
+@{
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var culture = Model.Culture;
+    var listing = Model.Listing;
+    var summary = listing.Summary;
+    var progress = Model.ImportProgress;
+    var needsMapping = progress.MappedCatalogs < progress.Catalogs;
+    var canChange = Model.CanEdit && Model.View.Row.Step >= ProjectStep.Upload;
+    var notice = Model.ReadNotice();
+    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Filter != CatalogFilter.All;
+    var route = new { tenantId = workspace, projectId = project, culture };
+    ViewData["Title"] = Text["Project.Review"];
+}
+<section class="ws-page project-page">
+    <header class="ws-heading">
+        <div class="project-heading">
+            <a class="project-link" asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+               asp-route-culture="@culture"><bdi>@Model.View.Row.Name</bdi></a>
+            <h1>@Text["Project.Review"]</h1>
+        </div>
+        <div class="ws-row">
+            <partial name="_Status" model="Model.View.Row.Status" />
+            @if (Model.View.Row.Status == ProjectStatus.ReadyForProcessing &&
+                 await BillingTeam.AllowsAsync(workspace, MerchantPermission.Consume, Model.HttpContext.RequestAborted))
+            { <a class="ui-button ws-secondary" asp-page="/Account/Billing/Quote" asp-route-tenantId="@workspace"
+                 asp-route-projectId="@project" asp-route-culture="@culture">@Text["Billing.Quote"]</a> }
+            @if (canChange && summary.Products > 0)
+            {
+                <a class="ui-button ws-secondary" asp-page="./Product" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                   asp-route-culture="@culture">@Text["Project.AddProduct"]</a>
+            }
+        </div>
+    </header>
+    <partial name="_Journey" model="Model" />
+    <partial name="_ImportProgress" model="progress" />
+    @if (notice is not null)
+    { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], FeedbackKind.Success)' /> }
+    <partial name="Components/_ValidationSummary" />
+    @if (canChange && summary.Products > 0 && Model.View.Row.Status != ProjectStatus.ReadyForProcessing)
+    {
+        if (needsMapping)
+        {
+            <div class="ws-panel">
+                <p>@Text["Project.ConfirmMapping"]</p>
+                <a class="ui-button ws-primary" asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                   asp-route-culture="@culture" asp-route-section="mapping">@Text["Project.MatchNextSpreadsheet"]</a>
+            </div>
+        }
+        else if (summary.InvalidProducts > 0)
+        {
+            <div class="ws-panel">
+                <p>@Text["Project.ConfirmInvalid"]</p>
+                <a class="ui-button ws-primary" asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                   asp-route-culture="@culture" asp-route-filter="@CatalogFilter.Invalid" asp-fragment="project-product-results">@Text["Project.ShowProductsToFix"]</a>
+            </div>
+        }
+        else if (summary.Conflicts > 0)
+        {
+            <div class="ws-panel">
+                <p>@Text["Project.ConfirmConflicts"]</p>
+                <a class="ui-button ws-primary" asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                   asp-route-culture="@culture" asp-route-filter="@MatchState.Conflict">@Text["Project.ResolveConflicts"]</a>
+            </div>
+        }
+    }
+    <dl class="project-statistics">
+        @foreach (var (name, count) in new[] { ("Project.Products", summary.Products), ("Project.Images", summary.Images),
+            ("Project.Attention", summary.AttentionProducts), ("Project.Invalid", summary.InvalidProducts) })
+        {
+            <div class="ws-panel"><dt>@Text[name]</dt><dd>@count</dd></div>
+        }
+    </dl>
+    <section class="ws-panel">
+        <div class="ws-heading">
+            <h2>@Text["Project.ImageManager"]</h2>
+            <div class="ws-row">
+                @if (canChange && summary.Products > 0 && summary.Images > 0 && !needsMapping && Model.View.Row.Status != ProjectStatus.ReadyForProcessing)
+                {
+                    <form method="post" asp-page-handler="Match" asp-route-culture="@culture" data-single-submit>
+                        <input type="hidden" name="version" value="@Model.View.Version" />
+                        <button class="ui-button ws-secondary" type="submit">@Text["Project.MatchImages"]</button>
+                        <partial name="_ImportPending" model='@("Project.MatchingInProgress")' />
+                    </form>
+                }
+                <a class="ui-button ws-secondary" asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.AllImages"]</a>
+            </div>
+        </div>
+        <dl class="project-image-summary">
+            @foreach (var (name, count) in new[] { ("Project.MatchedProducts", summary.MatchedProducts),
+                ("Project.Unmatched", summary.UnmatchedImages), ("Project.Conflicts", summary.Conflicts) })
+            {
+                <div><dt>@Text[name]</dt><dd>@count</dd></div>
+            }
+        </dl>
+        @if (summary.Images > 0)
+        {
+            <details class="ws-history project-optional">
+                <summary>@Text["Project.ImageMatchingDetails"]</summary>
+                <dl class="project-image-summary">
+                    <div><dt>@Text["Project.AutomaticCount"]</dt><dd>@summary.AutomaticImages</dd></div>
+                    <div><dt>@Text["Project.ManualCount"]</dt><dd>@summary.ManualImages</dd></div>
+                </dl>
+            </details>
+        }
+    </section>
+    <form class="ws-panel project-controls" method="get">
+        <input type="hidden" name="culture" value="@culture" />
+        <div class="ui-field"><label for="product-search">@Text["Project.SearchProducts"]</label>
+            <input type="search" id="product-search" name="search" maxlength="160" value="@Model.Search" /></div>
+        <div class="ui-field"><label for="product-filter">@Text["Project.Filter"]</label>
+            <select id="product-filter" name="filter">
+                @foreach (var filter in Enum.GetValues<CatalogFilter>())
+                { <option value="@filter" selected="@(filter == Model.Filter)">@Text["Project.Filter." + filter]</option> }
+            </select>
+        </div>
+        <div class="ws-row">
+            <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+            @if (filtered && listing.Items.Count > 0)
+            { <a class="records-link" asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">@Text["Crud.Clear"]</a> }
+        </div>
+    </form>
+    <div class="ws-heading" id="project-product-results" tabindex="-1">
+        <p class="project-result-count">@Text["Project.ResultCount", listing.Total]</p>
+        @if (canChange && listing.Items.Count > 0)
+        {
+            <form id="bulk-products" method="post" asp-page-handler="Remove" asp-route-culture="@culture">
+                <input type="hidden" name="version" value="@Model.View.Version" /><input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="filter" value="@Model.Filter" /><input type="hidden" name="p" value="@listing.Page" />
+                <button class="ui-button ws-secondary ws-danger-text" type="submit" data-confirm="@Text["Project.RemoveProductsConfirm"]" data-danger>@Text["Project.RemoveSelected"]</button>
+            </form>
+        }
+    </div>
+    @if (listing.Items.Count == 0)
+    {
+        ProjectEmptyState empty;
+        if (summary.Products > 0 && filtered)
+        {
+            empty = new("Project.Empty.ProductResults", "Project.Empty.ProductResultsHelp",
+                ("Store.ClearFilters", Url.Page("./Review", route)), Icon: "search");
+        }
+        else if (canChange)
+        {
+            empty = new("Project.Empty.Products", needsMapping ? "Project.Empty.ProductsMapping" : "Project.Empty.ProductsHelp",
+                (needsMapping ? "Project.Mapping" : "Project.Upload",
+                    Url.Page("./Details", new { route.tenantId, route.projectId, route.culture, section = needsMapping ? "mapping" : "upload" })),
+                ("Project.AddManually", Url.Page("./Product", route)), "layers");
+        }
+        else
+        {
+            var preferencesRequired = Model.CanEdit && Model.View.Row.Step < ProjectStep.Upload;
+            empty = new("Project.Empty.Products", preferencesRequired ? "Project.PreferencesRequired" : null,
+                preferencesRequired
+                    ? ("Project.Preferences", Url.Page("./Details", new { route.tenantId, route.projectId, route.culture, section = "preferences" }))
+                    : null, Icon: "layers");
+        }
+        <partial name="_EmptyState" model="empty" />
+    }
+    else
+    {
+        <partial name="Dashboard/_RecordList" model='new DashboardList("catalog-products", "Project.Products",
+            canChange ? ["Project.Field.Name", "Project.Select", "Project.Field.Sku", "Project.Field.Category", "Project.Images", "Project.Validation", "Project.Mapping", "Project.Actions"]
+                : ["Project.Field.Name", "Project.Field.Sku", "Project.Field.Category", "Project.Images", "Project.Validation", "Project.Mapping", "Project.Actions"],
+            "/Pages/Account/Projects/_ProductRows.cshtml", Model, listing.Items.Count, "Project.NoProducts", ServerPaged: true)' />
+    }
+    @if (listing.Pages > 1)
+    {
+        <nav class="ws-row project-paging" aria-label="@Text["Project.Pagination"]">
+            @foreach (var (p, label) in new[] { (listing.Page - 1, "Project.Previous"), (listing.Page + 1, "Project.Next") })
+            {
+                if (p > 0 && p <= listing.Pages)
+                { <a class="ui-button ws-secondary" asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                     asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-p="@p" asp-route-culture="@culture">@Text[label]</a> }
+            }
+            <span>@Text["Project.PageNumber", listing.Page, listing.Pages]</span>
+        </nav>
+    }
+    @if (canChange && summary.Products > 0 && !needsMapping && summary.InvalidProducts == 0 && summary.Conflicts == 0 &&
+        Model.View.Row.Status != ProjectStatus.ReadyForProcessing)
+    {
+        <form class="ws-row" method="post" asp-page-handler="Confirm" asp-route-culture="@culture" data-single-submit>
+            <input type="hidden" name="version" value="@Model.View.Version" />
+            <a class="ui-button ws-secondary" asp-page="./Details" asp-route-section="mapping" asp-route-tenantId="@workspace"
+               asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.Mapping"]</a>
+            <button class="ui-button ws-primary" type="submit" data-record="@Model.View.Row.Name"
+                    data-confirm="@Text["Project.ConfirmImportPrompt", summary.Products, summary.Images]">@Text["Project.Confirm"]</button>
+            <partial name="_ImportPending" model='@("Project.ConfirmationInProgress")' />
+        </form>
+    }
+    @if (listing.Items.Any(row => row.Primary.HasValue))
+    { <partial name="_ImagePreview" /> }
+</section>

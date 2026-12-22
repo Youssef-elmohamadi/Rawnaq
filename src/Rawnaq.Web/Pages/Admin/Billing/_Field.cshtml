@@ -1,0 +1,16 @@
+@model FinanceField
+@{
+    var fieldId = Model.Name.Replace('.', '-').ToLowerInvariant();
+    var errorId = fieldId + "-error";
+    var value = ViewData.ModelState.TryGetValue(Model.Name, out var entry) ? entry.AttemptedValue :
+        Model.Value is IFormattable format ? format.ToString(null, CultureInfo.InvariantCulture) : Model.Value?.ToString();
+    var error = entry?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<div class="ui-field">
+    <label for="@fieldId">@Text[Model.Label]</label>
+    @if (Model.Type == "textarea")
+    { <textarea id="@fieldId" name="@Model.Name" rows="3" maxlength="4000" aria-describedby="@errorId" aria-invalid="@(error is null ? null : "true")">@value</textarea> }
+    else
+    { <input id="@fieldId" name="@Model.Name" type="@Model.Type" value="@value" step="@Model.Step" aria-describedby="@errorId" aria-invalid="@(error is null ? null : "true")" /> }
+    <span class="field-validation-error" id="@errorId">@error</span>
+</div>

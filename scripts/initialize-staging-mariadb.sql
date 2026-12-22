@@ -1,7 +1,9 @@
 -- Rawnaq Staging bootstrap for db86330 on MariaDB 10.11.
 -- Run the whole file in one connection with the site stopped.
--- Generated from the eleven EF Core migrations through SecurityAuditHardening.
+-- Generated from the fifteen EF Core migrations through AiProcessing.
 -- An incomplete application requires inspection and restoration before retry.
+SET NAMES utf8mb4;
+SET @rawnaq_wallet_lock = NULL, @rawnaq_wallet_install = 0;
 DELIMITER //
 BEGIN NOT ATOMIC
     DECLARE initialization_lock VARCHAR(64);
@@ -610,15 +612,698 @@ BEGIN NOT ATOMIC
         VALUES ('20261208205720_SecurityAuditHardening', '10.0.15');
 
         COMMIT;
-    ELSEIF EXISTS (SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '__EFMigrationsHistory') THEN
-        IF NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
-                  <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening') THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Unexpected migration history. Do not retry on a partially initialized database.';
-        END IF;
-    ELSE
+    ELSEIF NOT EXISTS (SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '__EFMigrationsHistory') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Initial setup requires an empty database.';
     END IF;
 
-    DO RELEASE_LOCK(initialization_lock);
+    IF (SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening' THEN
+        IF EXISTS (SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Stores') THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stores already exists without its migration record. Inspect and restore before retrying.';
+        END IF;
+
+        CREATE TABLE `Stores` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `CreationKey` char(36) NOT NULL,
+            `Version` char(36) NOT NULL,
+            `Name` varchar(160) NOT NULL,
+            `Website` varchar(500) NULL,
+            `Platform` int NULL,
+            `Category` varchar(120) NULL,
+            `Description` varchar(1000) NULL,
+            `LogoKey` varchar(32) NULL,
+            `Archived` tinyint(1) NOT NULL,
+            `CreatedAtUtc` datetime(6) NOT NULL,
+            `UpdatedAtUtc` datetime(6) NOT NULL,
+            `Profile_Audience` varchar(400) NULL,
+            `Profile_Instructions` varchar(2000) NULL,
+            `Profile_Language` int NULL,
+            `Profile_PrimaryColor` varchar(7) NULL,
+            `Profile_SecondaryColor` varchar(7) NULL,
+            `Profile_Tone` int NULL,
+            CONSTRAINT `PK_Stores` PRIMARY KEY (`Id`),
+            CONSTRAINT `FK_Stores_Accounts_AccountId` FOREIGN KEY (`AccountId`) REFERENCES `Accounts` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE INDEX `IX_Stores_AccountId_Archived_UpdatedAtUtc_Id` ON `Stores` (`AccountId`, `Archived`, `UpdatedAtUtc`, `Id`);
+
+        CREATE UNIQUE INDEX `IX_Stores_AccountId_CreationKey` ON `Stores` (`AccountId`, `CreationKey`);
+
+        CREATE INDEX `IX_Stores_AccountId_Name_Id` ON `Stores` (`AccountId`, `Name`, `Id`);
+
+        INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+        VALUES ('20261212214517_StoreManagement', '10.0.16');
+        COMMIT;
+    END IF;
+
+    IF (SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement' THEN
+        IF EXISTS (
+            SELECT 1 FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME IN ('Projects', 'ProjectUploads', 'ProjectProducts', 'ProjectImages', 'ProjectMatchKeys')
+        ) OR EXISTS (
+            SELECT 1 FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Stores' AND INDEX_NAME = 'AK_Stores_AccountId_Id'
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Catalog schema exists without its migration record. Inspect and restore before retrying.';
+        END IF;
+
+        ALTER TABLE `Stores` ADD CONSTRAINT `AK_Stores_AccountId_Id` UNIQUE (`AccountId`, `Id`);
+
+        CREATE TABLE `Projects` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `StoreId` bigint NOT NULL,
+            `CreatedBy` bigint NOT NULL,
+            `CreationKey` char(36) NOT NULL,
+            `Version` char(36) NOT NULL,
+            `Name` varchar(160) NOT NULL,
+            `Description` varchar(1000) NULL,
+            `Enhancements` int NOT NULL,
+            `Status` int NOT NULL,
+            `ArchivedFrom` int NULL,
+            `Step` int NOT NULL,
+            `CreatedAtUtc` datetime(6) NOT NULL,
+            `UpdatedAtUtc` datetime(6) NOT NULL,
+            `ConfirmedAtUtc` datetime(6) NULL,
+            `Brand_Audience` varchar(400) NULL,
+            `Brand_Instructions` varchar(2000) NULL,
+            `Brand_Language` int NULL,
+            `Brand_PrimaryColor` varchar(7) NULL,
+            `Brand_SecondaryColor` varchar(7) NULL,
+            `Brand_Tone` int NULL,
+            `Overrides_Audience` varchar(400) NULL,
+            `Overrides_Instructions` varchar(2000) NULL,
+            `Overrides_Language` int NULL,
+            `Overrides_PrimaryColor` varchar(7) NULL,
+            `Overrides_SecondaryColor` varchar(7) NULL,
+            `Overrides_Tone` int NULL,
+            CONSTRAINT `PK_Projects` PRIMARY KEY (`Id`),
+            CONSTRAINT `AK_Projects_AccountId_Id` UNIQUE (`AccountId`, `Id`),
+            CONSTRAINT `FK_Projects_Stores` FOREIGN KEY (`AccountId`, `StoreId`) REFERENCES `Stores` (`AccountId`, `Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_Projects_Creator` FOREIGN KEY (`CreatedBy`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE UNIQUE INDEX `UX_Projects_Creation` ON `Projects` (`AccountId`, `CreationKey`);
+
+        CREATE INDEX `IX_Projects_Status` ON `Projects` (`AccountId`, `Status`, `UpdatedAtUtc`, `Id`);
+
+        CREATE INDEX `IX_Projects_Store` ON `Projects` (`AccountId`, `StoreId`, `Id`);
+
+        CREATE INDEX `IX_Projects_Creator` ON `Projects` (`CreatedBy`);
+
+        CREATE TABLE `ProjectUploads` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `ProjectId` bigint NOT NULL,
+            `Operation` char(36) NOT NULL,
+            `Name` varchar(500) NOT NULL,
+            `StorageKey` varchar(40) NOT NULL,
+            `Kind` int NOT NULL,
+            `State` int NOT NULL,
+            `ExpiresAtUtc` datetime(6) NOT NULL,
+            `Bytes` bigint NOT NULL,
+            `Digest` varchar(64) NULL,
+            `Sheet` int NULL,
+            `MappingVersion` char(36) NULL,
+            `MappingJson` longtext NULL,
+            CONSTRAINT `PK_ProjectUploads` PRIMARY KEY (`Id`),
+            CONSTRAINT `AK_ProjectUploads_AccountId_ProjectId_Id` UNIQUE (`AccountId`, `ProjectId`, `Id`),
+            CONSTRAINT `FK_ProjectUploads_Project` FOREIGN KEY (`AccountId`, `ProjectId`) REFERENCES `Projects` (`AccountId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE UNIQUE INDEX `UX_ProjectUploads_Operation` ON `ProjectUploads` (`AccountId`, `ProjectId`, `Operation`);
+
+        CREATE INDEX `IX_ProjectUploads_Digest` ON `ProjectUploads` (`AccountId`, `ProjectId`, `Digest`);
+
+        CREATE INDEX `IX_ProjectUploads_Expiry` ON `ProjectUploads` (`State`, `ExpiresAtUtc`);
+
+        CREATE TABLE `ProjectProducts` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `ProjectId` bigint NOT NULL,
+            `UploadId` bigint NULL,
+            `MappingVersion` char(36) NULL,
+            `SourceRow` bigint NULL,
+            `OriginalJson` longtext NULL,
+            `ValuesJson` longtext NOT NULL,
+            `Name` varchar(240) NULL,
+            `Sku` varchar(160) NULL,
+            `Category` varchar(240) NULL,
+            `Issues` varchar(800) NULL,
+            `Removed` tinyint(1) NOT NULL,
+            CONSTRAINT `PK_ProjectProducts` PRIMARY KEY (`Id`),
+            CONSTRAINT `AK_ProjectProducts_AccountId_ProjectId_Id` UNIQUE (`AccountId`, `ProjectId`, `Id`),
+            CONSTRAINT `FK_ProjectProducts_Project` FOREIGN KEY (`AccountId`, `ProjectId`) REFERENCES `Projects` (`AccountId`, `Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_ProjectProducts_Upload` FOREIGN KEY (`AccountId`, `ProjectId`, `UploadId`) REFERENCES `ProjectUploads` (`AccountId`, `ProjectId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE UNIQUE INDEX `UX_ProjectProducts_Source` ON `ProjectProducts` (`AccountId`, `ProjectId`, `UploadId`, `MappingVersion`, `SourceRow`);
+
+        CREATE INDEX `IX_ProjectProducts_Sku` ON `ProjectProducts` (`AccountId`, `ProjectId`, `Sku`, `Id`);
+
+        CREATE INDEX `IX_ProjectProducts_List` ON `ProjectProducts` (`AccountId`, `ProjectId`, `Removed`, `Id`);
+
+        CREATE TABLE `ProjectImages` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `ProjectId` bigint NOT NULL,
+            `UploadId` bigint NOT NULL,
+            `ProductId` bigint NULL,
+            `Name` varchar(500) NOT NULL,
+            `StorageKey` varchar(40) NOT NULL,
+            `MediaType` varchar(32) NOT NULL,
+            `Digest` varchar(64) NOT NULL,
+            `Order` int NOT NULL,
+            `Match` int NOT NULL,
+            `Removed` tinyint(1) NOT NULL,
+            CONSTRAINT `PK_ProjectImages` PRIMARY KEY (`Id`),
+            CONSTRAINT `FK_ProjectImages_Upload` FOREIGN KEY (`AccountId`, `ProjectId`, `UploadId`) REFERENCES `ProjectUploads` (`AccountId`, `ProjectId`, `Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_ProjectImages_Product` FOREIGN KEY (`AccountId`, `ProjectId`, `ProductId`) REFERENCES `ProjectProducts` (`AccountId`, `ProjectId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE INDEX `IX_ProjectImages_Upload` ON `ProjectImages` (`AccountId`, `ProjectId`, `UploadId`);
+
+        CREATE INDEX `IX_ProjectImages_Product` ON `ProjectImages` (`AccountId`, `ProjectId`, `ProductId`, `Order`, `Id`);
+
+        CREATE INDEX `IX_ProjectImages_Match` ON `ProjectImages` (`AccountId`, `ProjectId`, `Removed`, `Match`, `Id`);
+
+        CREATE INDEX `IX_ProjectImages_Digest` ON `ProjectImages` (`AccountId`, `ProjectId`, `Digest`);
+
+        CREATE TABLE `ProjectMatchKeys` (
+            `AccountId` bigint NOT NULL,
+            `ProjectId` bigint NOT NULL,
+            `ProductId` bigint NOT NULL,
+            `Digest` varchar(64) NOT NULL,
+            CONSTRAINT `PK_ProjectMatchKeys` PRIMARY KEY (`AccountId`, `ProjectId`, `ProductId`, `Digest`),
+            CONSTRAINT `FK_ProjectMatchKeys_Product` FOREIGN KEY (`AccountId`, `ProjectId`, `ProductId`) REFERENCES `ProjectProducts` (`AccountId`, `ProjectId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE INDEX `IX_ProjectMatchKeys_Digest` ON `ProjectMatchKeys` (`AccountId`, `ProjectId`, `Digest`, `ProductId`);
+
+        INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+        VALUES ('20261216120000_ProjectCatalogIntake', '10.0.16');
+
+        COMMIT;
+    ELSEIF NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake') THEN
+        IF NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+            <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake|20261218172547_WalletAndPricing')
+            AND NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+                <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake|20261218172547_WalletAndPricing|20261218182237_AiProcessing') THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Unexpected migration history. Inspect the schema before retrying.';
+        END IF;
+    END IF;
+
+    IF (SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake' THEN
+        IF EXISTS (
+            SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
+                ('CreditWallets', 'CreditLedger', 'CreditQuotes', 'CreditReservations', 'CreditTrialUses',
+                 'ServicePrices', 'CreditPackages', 'PaymentChannels', 'CreditPurchases')
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Billing schema exists without its migration record. Inspect and restore before retrying.';
+        END IF;
+
+        CREATE TABLE `CreditPackages` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `Version` char(36) NOT NULL,
+            `Active` tinyint(1) NOT NULL,
+            `Featured` tinyint(1) NOT NULL,
+            `Position` int NOT NULL,
+            `StartsUtc` datetime(6) NULL,
+            `EndsUtc` datetime(6) NULL,
+            `Credits` bigint NOT NULL,
+            `Bonus` bigint NOT NULL,
+            `Price` decimal(19,4) NOT NULL,
+            `Currency` varchar(3) NOT NULL,
+            `Settings` longtext NOT NULL,
+            CONSTRAINT `PK_CreditPackages` PRIMARY KEY (`Id`),
+            CONSTRAINT `CK_CreditPackages_Values` CHECK (Credits > 0 AND Bonus >= 0 AND Price > 0)
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `CreditQuotes` (
+            `Reference` char(36) NOT NULL,
+            `AccountId` bigint NOT NULL,
+            `ProjectId` bigint NOT NULL,
+            `MerchantId` bigint NOT NULL,
+            `ProjectVersion` char(36) NOT NULL,
+            `ExpiresUtc` datetime(6) NOT NULL,
+            `AcceptedUtc` datetime(6) NULL,
+            `Snapshot` longtext NOT NULL,
+            `Required` bigint NOT NULL,
+            CONSTRAINT `PK_CreditQuotes` PRIMARY KEY (`Reference`),
+            CONSTRAINT `AK_CreditQuotes_AccountId_Reference` UNIQUE (`AccountId`, `Reference`),
+            CONSTRAINT `CK_CreditQuotes_Required` CHECK (Required >= 0),
+            CONSTRAINT `FK_CreditQuotes_AspNetUsers_MerchantId` FOREIGN KEY (`MerchantId`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditQuotes_Projects_AccountId_ProjectId` FOREIGN KEY (`AccountId`, `ProjectId`) REFERENCES `Projects` (`AccountId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `CreditWallets` (
+            `AccountId` bigint NOT NULL,
+            `Available` bigint NOT NULL,
+            `Reserved` bigint NOT NULL,
+            `Purchased` bigint NOT NULL,
+            `Consumed` bigint NOT NULL,
+            `Promotional` bigint NOT NULL,
+            `Refunded` bigint NOT NULL,
+            CONSTRAINT `PK_CreditWallets` PRIMARY KEY (`AccountId`),
+            CONSTRAINT `CK_CreditWallets_Balances` CHECK (Available >= 0 AND Reserved >= 0 AND Purchased >= 0 AND Consumed >= 0 AND Promotional >= 0 AND Refunded >= 0),
+            CONSTRAINT `FK_CreditWallets_Accounts_AccountId` FOREIGN KEY (`AccountId`) REFERENCES `Accounts` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `PaymentChannels` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `Version` char(36) NOT NULL,
+            `Active` tinyint(1) NOT NULL,
+            `Settings` longtext NOT NULL,
+            CONSTRAINT `PK_PaymentChannels` PRIMARY KEY (`Id`)
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `ServicePrices` (
+            `Service` int NOT NULL,
+            `Version` int NOT NULL,
+            `ArabicName` varchar(120) NOT NULL,
+            `EnglishName` varchar(120) NOT NULL,
+            `Unit` int NOT NULL,
+            `Credits` bigint NULL,
+            `ProviderCost` decimal(19,4) NULL,
+            `Currency` varchar(3) NULL,
+            `Active` tinyint(1) NOT NULL,
+            `Trial` tinyint(1) NOT NULL,
+            `EffectiveUtc` datetime(6) NOT NULL,
+            CONSTRAINT `PK_ServicePrices` PRIMARY KEY (`Service`, `Version`),
+            CONSTRAINT `CK_ServicePrices_Cost` CHECK ((Credits IS NULL OR Credits >= 0) AND (ProviderCost IS NULL OR ProviderCost >= 0) AND (Active = 0 OR Credits IS NOT NULL))
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `CreditReservations` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `Quote` char(36) NOT NULL,
+            `Operation` char(36) NOT NULL,
+            `ExpiresUtc` datetime(6) NOT NULL,
+            `State` int NOT NULL,
+            `SettledCredits` bigint NOT NULL,
+            `SettlementDigest` varchar(64) NULL,
+            CONSTRAINT `PK_CreditReservations` PRIMARY KEY (`Id`),
+            CONSTRAINT `FK_CreditReservations_CreditQuotes_AccountId_Quote` FOREIGN KEY (`AccountId`, `Quote`) REFERENCES `CreditQuotes` (`AccountId`, `Reference`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `CreditLedger` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `Reference` char(36) NOT NULL,
+            `AccountId` bigint NOT NULL,
+            `Kind` int NOT NULL,
+            `Amount` bigint NOT NULL,
+            `Before` bigint NOT NULL,
+            `After` bigint NOT NULL,
+            `ReservedBefore` bigint NOT NULL,
+            `ReservedAfter` bigint NOT NULL,
+            `ProjectId` bigint NULL,
+            `Operation` char(36) NULL,
+            `ActorId` bigint NOT NULL,
+            `AtUtc` datetime(6) NOT NULL,
+            `Reason` varchar(400) NOT NULL,
+            `RequestKey` varchar(80) NOT NULL,
+            CONSTRAINT `PK_CreditLedger` PRIMARY KEY (`Id`),
+            CONSTRAINT `CK_CreditLedger_Balances` CHECK (`Before` >= 0 AND `After` >= 0 AND ReservedBefore >= 0 AND ReservedAfter >= 0),
+            CONSTRAINT `FK_CreditLedger_AspNetUsers_ActorId` FOREIGN KEY (`ActorId`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditLedger_CreditWallets_AccountId` FOREIGN KEY (`AccountId`) REFERENCES `CreditWallets` (`AccountId`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditLedger_Projects_AccountId_ProjectId` FOREIGN KEY (`AccountId`, `ProjectId`) REFERENCES `Projects` (`AccountId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `CreditPurchases` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `AccountId` bigint NOT NULL,
+            `MerchantId` bigint NOT NULL,
+            `PackageId` bigint NOT NULL,
+            `ChannelId` bigint NOT NULL,
+            `Reference` char(36) NOT NULL,
+            `PackageSnapshot` longtext NOT NULL,
+            `ChannelSnapshot` longtext NOT NULL,
+            `AmountDue` decimal(19,4) NOT NULL,
+            `Currency` varchar(3) NOT NULL,
+            `CreditUnits` bigint NOT NULL,
+            `PaymentReference` varchar(100) NOT NULL,
+            `NormalizedReference` varchar(100) NOT NULL,
+            `ApprovedReference` varchar(100) NULL,
+            `Status` int NOT NULL,
+            `ReceiptKey` varchar(40) NULL,
+            `ReceiptType` varchar(32) NULL,
+            `CreatedUtc` datetime(6) NOT NULL,
+            `DecidedBy` bigint NULL,
+            `DecidedUtc` datetime(6) NULL,
+            `Reason` varchar(400) NULL,
+            CONSTRAINT `PK_CreditPurchases` PRIMARY KEY (`Id`),
+            CONSTRAINT `CK_CreditPurchases_Values` CHECK (CreditUnits > 0 AND AmountDue > 0),
+            CONSTRAINT `FK_CreditPurchases_AspNetUsers_DecidedBy` FOREIGN KEY (`DecidedBy`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditPurchases_AspNetUsers_MerchantId` FOREIGN KEY (`MerchantId`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditPurchases_CreditPackages_PackageId` FOREIGN KEY (`PackageId`) REFERENCES `CreditPackages` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditPurchases_CreditWallets_AccountId` FOREIGN KEY (`AccountId`) REFERENCES `CreditWallets` (`AccountId`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditPurchases_PaymentChannels_ChannelId` FOREIGN KEY (`ChannelId`) REFERENCES `PaymentChannels` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `CreditTrialUses` (
+            `MerchantId` bigint NOT NULL,
+            `ProductId` bigint NOT NULL,
+            `ImageKey` bigint NOT NULL,
+            `ReservationId` bigint NOT NULL,
+            `Used` tinyint(1) NOT NULL,
+            CONSTRAINT `PK_CreditTrialUses` PRIMARY KEY (`MerchantId`, `ProductId`, `ImageKey`),
+            CONSTRAINT `FK_CreditTrialUses_AspNetUsers_MerchantId` FOREIGN KEY (`MerchantId`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_CreditTrialUses_CreditReservations_ReservationId` FOREIGN KEY (`ReservationId`) REFERENCES `CreditReservations` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE INDEX `IX_CreditLedger_AccountId_AtUtc_Id` ON `CreditLedger` (`AccountId`, `AtUtc`, `Id`);
+
+        CREATE INDEX `IX_CreditLedger_AccountId_ProjectId_Kind` ON `CreditLedger` (`AccountId`, `ProjectId`, `Kind`);
+
+        CREATE UNIQUE INDEX `IX_CreditLedger_AccountId_RequestKey` ON `CreditLedger` (`AccountId`, `RequestKey`);
+
+        CREATE INDEX `IX_CreditLedger_ActorId` ON `CreditLedger` (`ActorId`);
+
+        CREATE UNIQUE INDEX `IX_CreditLedger_Reference` ON `CreditLedger` (`Reference`);
+
+        CREATE INDEX `IX_CreditPackages_Active_Position_Id` ON `CreditPackages` (`Active`, `Position`, `Id`);
+
+        CREATE INDEX `IX_CreditPurchases_AccountId_CreatedUtc_Id` ON `CreditPurchases` (`AccountId`, `CreatedUtc`, `Id`);
+
+        CREATE UNIQUE INDEX `IX_CreditPurchases_AccountId_Reference` ON `CreditPurchases` (`AccountId`, `Reference`);
+
+        CREATE UNIQUE INDEX `IX_CreditPurchases_ChannelId_ApprovedReference` ON `CreditPurchases` (`ChannelId`, `ApprovedReference`);
+
+        CREATE INDEX `IX_CreditPurchases_DecidedBy` ON `CreditPurchases` (`DecidedBy`);
+
+        CREATE INDEX `IX_CreditPurchases_MerchantId` ON `CreditPurchases` (`MerchantId`);
+
+        CREATE INDEX `IX_CreditPurchases_PackageId` ON `CreditPurchases` (`PackageId`);
+
+        CREATE INDEX `IX_CreditPurchases_RequestReference` ON `CreditPurchases` (`AccountId`, `ChannelId`, `NormalizedReference`, `Status`);
+
+        CREATE INDEX `IX_CreditPurchases_Status_CreatedUtc_Id` ON `CreditPurchases` (`Status`, `CreatedUtc`, `Id`);
+
+        CREATE INDEX `IX_CreditQuotes_AccountId_ProjectId_ExpiresUtc` ON `CreditQuotes` (`AccountId`, `ProjectId`, `ExpiresUtc`);
+
+        CREATE INDEX `IX_CreditQuotes_MerchantId` ON `CreditQuotes` (`MerchantId`);
+
+        CREATE UNIQUE INDEX `IX_CreditReservations_AccountId_Operation` ON `CreditReservations` (`AccountId`, `Operation`);
+
+        CREATE UNIQUE INDEX `IX_CreditReservations_AccountId_Quote` ON `CreditReservations` (`AccountId`, `Quote`);
+
+        CREATE INDEX `IX_CreditReservations_State_ExpiresUtc` ON `CreditReservations` (`State`, `ExpiresUtc`);
+
+        CREATE INDEX `IX_CreditTrialUses_ReservationId` ON `CreditTrialUses` (`ReservationId`);
+
+        CREATE INDEX `IX_ServicePrices_Service_EffectiveUtc_Version` ON `ServicePrices` (`Service`, `EffectiveUtc`, `Version`);
+
+        INSERT INTO CreditWallets (AccountId, Available, Reserved, Purchased, Consumed, Promotional, Refunded)
+        SELECT Id, 0, 0, 0, 0, 0, 0 FROM Accounts;
+
+        INSERT INTO ServicePrices (Service, Version, ArabicName, EnglishName, Unit, Active, Trial, EffectiveUtc) VALUES
+            (1, 1, 'إزالة الخلفية', 'Background removal', 2, 0, 0, '2000-01-01'),
+            (2, 1, 'تحسين الصورة', 'Image enhancement', 2, 0, 0, '2000-01-01'),
+            (3, 1, 'تصحيح الإضاءة', 'Lighting correction', 2, 0, 0, '2000-01-01'),
+            (4, 1, 'توليد خلفية', 'Background generation', 2, 0, 0, '2000-01-01'),
+            (5, 1, 'تغيير مقاس الصورة', 'Image resizing', 2, 0, 0, '2000-01-01'),
+            (6, 1, 'إظهار أبعاد المنتج', 'Product dimension overlays', 2, 0, 0, '2000-01-01'),
+            (7, 1, 'نسخ إضافية للصور', 'Additional image variations', 3, 0, 0, '2000-01-01'),
+            (8, 1, 'توليد عنوان المنتج', 'Product title generation', 1, 0, 0, '2000-01-01'),
+            (9, 1, 'توليد وصف قصير', 'Short description generation', 1, 0, 0, '2000-01-01'),
+            (10, 1, 'توليد وصف تفصيلي', 'Long description generation', 1, 0, 0, '2000-01-01'),
+            (11, 1, 'توليد عنوان لمحركات البحث', 'SEO title generation', 1, 0, 0, '2000-01-01'),
+            (12, 1, 'توليد وصف لمحركات البحث', 'SEO description generation', 1, 0, 0, '2000-01-01'),
+            (13, 1, 'توليد الكلمات المفتاحية', 'Keyword generation', 1, 0, 0, '2000-01-01'),
+            (14, 1, 'الترجمة', 'Translation', 1, 0, 0, '2000-01-01'),
+            (15, 1, 'توليد محتوى ثنائي اللغة', 'Bilingual content generation', 1, 0, 0, '2000-01-01');
+
+        INSERT INTO PlatformPermissions (Code)
+        SELECT Code FROM (
+            SELECT 'Platform.Pricing.Read' AS Code
+            UNION ALL SELECT 'Platform.Pricing.Write'
+            UNION ALL SELECT 'Platform.Payments.Channels.Write'
+        ) AS billing
+        WHERE NOT EXISTS (SELECT 1 FROM PlatformPermissions AS permission WHERE permission.Code = billing.Code);
+
+        INSERT INTO PlatformRolePermissions (RoleId, Code)
+        SELECT staffRole.Id, permission.Code
+        FROM AspNetRoles AS staffRole CROSS JOIN PlatformPermissions AS permission
+        WHERE ((staffRole.NormalizedName = 'SUPER ADMIN' AND permission.Code IN
+            ('Platform.Pricing.Read', 'Platform.Pricing.Write', 'Platform.Payments.Channels.Write')) OR
+            (staffRole.NormalizedName = 'FINANCE' AND permission.Code = 'Platform.Pricing.Read'))
+            AND NOT EXISTS (SELECT 1 FROM PlatformRolePermissions AS grantRow
+                WHERE grantRow.RoleId = staffRole.Id AND grantRow.Code = permission.Code);
+
+        COMMIT;
+        SET @rawnaq_wallet_install = 1;
+    ELSEIF NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake|20261218172547_WalletAndPricing')
+        AND NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+            <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake|20261218172547_WalletAndPricing|20261218182237_AiProcessing') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Expected ProjectCatalogIntake or WalletAndPricing migration history.';
+    END IF;
+
+    SET @rawnaq_wallet_lock = initialization_lock;
+END//
+DELIMITER ;
+
+-- MariaDB requires trigger creation outside an anonymous compound statement.
+SET @rawnaq_wallet_statement = IF(@rawnaq_wallet_install = 1,
+    'CREATE TRIGGER TR_CreditLedger_NoUpdate BEFORE UPDATE ON CreditLedger FOR EACH ROW SIGNAL SQLSTATE ''45000'' SET MESSAGE_TEXT = ''Credit ledger entries are immutable''',
+    'DO 0');
+PREPARE rawnaq_wallet_ddl FROM @rawnaq_wallet_statement;
+EXECUTE rawnaq_wallet_ddl;
+DEALLOCATE PREPARE rawnaq_wallet_ddl;
+
+SET @rawnaq_wallet_statement = IF(@rawnaq_wallet_install = 1,
+    'CREATE TRIGGER TR_CreditLedger_NoDelete BEFORE DELETE ON CreditLedger FOR EACH ROW SIGNAL SQLSTATE ''45000'' SET MESSAGE_TEXT = ''Credit ledger entries are immutable''',
+    'DO 0');
+PREPARE rawnaq_wallet_ddl FROM @rawnaq_wallet_statement;
+EXECUTE rawnaq_wallet_ddl;
+DEALLOCATE PREPARE rawnaq_wallet_ddl;
+
+DELIMITER //
+BEGIN NOT ATOMIC
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        IF @rawnaq_wallet_lock IS NOT NULL THEN
+            DO RELEASE_LOCK(@rawnaq_wallet_lock);
+        END IF;
+        SET @rawnaq_wallet_lock = NULL, @rawnaq_wallet_install = 0, @rawnaq_wallet_statement = NULL;
+        RESIGNAL;
+    END;
+
+    IF @rawnaq_wallet_lock IS NULL OR NOT (IS_USED_LOCK(@rawnaq_wallet_lock) <=> CONNECTION_ID()) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The Rawnaq migration lock was lost.';
+    END IF;
+    IF (SELECT COUNT(*) FROM information_schema.TRIGGERS
+        WHERE TRIGGER_SCHEMA = DATABASE() AND EVENT_OBJECT_TABLE = 'CreditLedger' AND ACTION_TIMING = 'BEFORE'
+            AND ((TRIGGER_NAME = 'TR_CreditLedger_NoUpdate' AND EVENT_MANIPULATION = 'UPDATE') OR
+                 (TRIGGER_NAME = 'TR_CreditLedger_NoDelete' AND EVENT_MANIPULATION = 'DELETE'))) <> 2 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The two credit ledger immutability triggers are required.';
+    END IF;
+
+    IF @rawnaq_wallet_install = 1 THEN
+        INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+        VALUES ('20261218172547_WalletAndPricing', '10.0.16');
+        COMMIT;
+    END IF;
+
+    IF (SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake|20261218172547_WalletAndPricing' THEN
+        IF EXISTS (
+            SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
+                ('AiQueueGate', 'AiProviders', 'AiPrompts', 'AiWorkers', 'AiJobs', 'AiOperations', 'AiAttempts', 'AiAssetNotices')
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AI schema exists without its migration record. Inspect and restore before retrying.';
+        END IF;
+
+        CREATE TABLE `AiJobs` (
+            `Id` char(36) NOT NULL,
+            `AccountId` bigint NULL,
+            `ProjectId` bigint NULL,
+            `ActorId` bigint NOT NULL,
+            `Quote` char(36) NULL,
+            `ChargePlan` longtext NOT NULL,
+            `State` int NOT NULL,
+            `CreatedUtc` datetime(6) NOT NULL,
+            `EndedUtc` datetime(6) NULL,
+            `Credits` bigint NOT NULL,
+            `SampleImageKey` varchar(40) NULL,
+            CONSTRAINT `PK_AiJobs` PRIMARY KEY (`Id`),
+            CONSTRAINT `FK_AiJobs_AspNetUsers_ActorId` FOREIGN KEY (`ActorId`) REFERENCES `AspNetUsers` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_AiJobs_Projects_AccountId_ProjectId` FOREIGN KEY (`AccountId`, `ProjectId`) REFERENCES `Projects` (`AccountId`, `Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `AiPrompts` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `Service` int NOT NULL,
+            `Version` int NOT NULL,
+            `Template` varchar(3000) NOT NULL,
+            `Active` tinyint(1) NOT NULL,
+            `ActorId` bigint NOT NULL,
+            `CreatedUtc` datetime(6) NOT NULL,
+            CONSTRAINT `PK_AiPrompts` PRIMARY KEY (`Id`)
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `AiProviders` (
+            `Id` bigint NOT NULL AUTO_INCREMENT,
+            `Version` char(36) NOT NULL,
+            `Settings` longtext NOT NULL,
+            CONSTRAINT `PK_AiProviders` PRIMARY KEY (`Id`)
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `AiQueueGate` (
+            `Id` int NOT NULL,
+            CONSTRAINT `PK_AiQueueGate` PRIMARY KEY (`Id`)
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `AiWorkers` (
+            `Id` char(36) NOT NULL,
+            `Version` char(36) NOT NULL,
+            `Active` tinyint(1) NOT NULL,
+            `Images` tinyint(1) NOT NULL,
+            `Text` tinyint(1) NOT NULL,
+            `Name` varchar(120) NOT NULL,
+            `SecretHash` varchar(64) NOT NULL,
+            `Models` longtext NOT NULL,
+            `ImageReady` tinyint(1) NOT NULL,
+            `SeenUtc` datetime(6) NULL,
+            CONSTRAINT `PK_AiWorkers` PRIMARY KEY (`Id`)
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `AiOperations` (
+            `Id` char(36) NOT NULL,
+            `JobId` char(36) NOT NULL,
+            `AccountId` bigint NULL,
+            `ProjectId` bigint NULL,
+            `ProductId` bigint NULL,
+            `ImageId` bigint NULL,
+            `ProviderId` bigint NOT NULL,
+            `Kind` int NOT NULL,
+            `Model` varchar(100) NOT NULL,
+            `Service` int NOT NULL,
+            `PromptId` bigint NULL,
+            `Snapshot` longtext NOT NULL,
+            `Facts` longtext NULL,
+            `Language` varchar(2) NULL,
+            `ResultJson` longtext NULL,
+            `ResultKey` varchar(40) NULL,
+            `ResultType` varchar(32) NULL,
+            `State` int NOT NULL,
+            `AvailableUtc` datetime(6) NOT NULL,
+            `LeaseUntilUtc` datetime(6) NULL,
+            `LeaseId` char(36) NULL,
+            `WorkerId` char(36) NULL,
+            `Attempts` int NOT NULL,
+            `Error` int NOT NULL,
+            `ImageWarning` varchar(100) NULL,
+            CONSTRAINT `PK_AiOperations` PRIMARY KEY (`Id`),
+            CONSTRAINT `FK_AiOperations_AiJobs_JobId` FOREIGN KEY (`JobId`) REFERENCES `AiJobs` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_AiOperations_AiPrompts_PromptId` FOREIGN KEY (`PromptId`) REFERENCES `AiPrompts` (`Id`) ON DELETE RESTRICT,
+            CONSTRAINT `FK_AiOperations_AiProviders_ProviderId` FOREIGN KEY (`ProviderId`) REFERENCES `AiProviders` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE TABLE `AiAttempts` (
+            `Id` char(36) NOT NULL,
+            `OperationId` char(36) NOT NULL,
+            `WorkerId` char(36) NULL,
+            `ClaimRequest` char(36) NULL,
+            `ProviderId` bigint NOT NULL,
+            `ActorId` bigint NOT NULL,
+            `StartedUtc` datetime(6) NOT NULL,
+            `EndedUtc` datetime(6) NULL,
+            `InputTokens` int NULL,
+            `OutputTokens` int NULL,
+            `DurationMs` int NULL,
+            `Images` int NOT NULL,
+            `Error` int NOT NULL,
+            `ProviderCost` decimal(19,6) NULL,
+            `Currency` varchar(3) NULL,
+            `CostKind` int NOT NULL,
+            `MerchantCredits` bigint NOT NULL,
+            CONSTRAINT `PK_AiAttempts` PRIMARY KEY (`Id`),
+            CONSTRAINT `FK_AiAttempts_AiOperations_OperationId` FOREIGN KEY (`OperationId`) REFERENCES `AiOperations` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        CREATE INDEX `IX_AiAttempts_ActorId_StartedUtc` ON `AiAttempts` (`ActorId`, `StartedUtc`);
+
+        CREATE INDEX `IX_AiAttempts_OperationId` ON `AiAttempts` (`OperationId`);
+
+        CREATE INDEX `IX_AiAttempts_ProviderId_StartedUtc` ON `AiAttempts` (`ProviderId`, `StartedUtc`);
+
+        CREATE UNIQUE INDEX `IX_AiAttempts_WorkerId_ClaimRequest` ON `AiAttempts` (`WorkerId`, `ClaimRequest`);
+
+        CREATE INDEX `IX_AiJobs_AccountId_ProjectId_CreatedUtc` ON `AiJobs` (`AccountId`, `ProjectId`, `CreatedUtc`);
+
+        CREATE UNIQUE INDEX `IX_AiJobs_AccountId_Quote` ON `AiJobs` (`AccountId`, `Quote`);
+
+        CREATE INDEX `IX_AiJobs_ActorId_CreatedUtc` ON `AiJobs` (`ActorId`, `CreatedUtc`);
+
+        CREATE INDEX `IX_AiOperations_JobId_State` ON `AiOperations` (`JobId`, `State`);
+
+        CREATE INDEX `IX_AiOperations_PromptId` ON `AiOperations` (`PromptId`);
+
+        CREATE INDEX `IX_AiOperations_ProviderId` ON `AiOperations` (`ProviderId`);
+
+        CREATE INDEX `IX_AiOperations_State_AvailableUtc_Id` ON `AiOperations` (`State`, `AvailableUtc`, `Id`);
+
+        CREATE INDEX `IX_AiOperations_State_LeaseUntilUtc` ON `AiOperations` (`State`, `LeaseUntilUtc`);
+
+        CREATE INDEX `IX_AiOperations_WorkerId_State` ON `AiOperations` (`WorkerId`, `State`);
+
+        CREATE INDEX `IX_AiPrompts_Service_Active` ON `AiPrompts` (`Service`, `Active`);
+
+        CREATE UNIQUE INDEX `IX_AiPrompts_Service_Version` ON `AiPrompts` (`Service`, `Version`);
+
+        CREATE TABLE `AiAssetNotices` (
+            `JobId` char(36) NOT NULL,
+            `Days` int NOT NULL,
+            `RecipientId` bigint NOT NULL,
+            `SentUtc` datetime(6) NULL,
+            CONSTRAINT `PK_AiAssetNotices` PRIMARY KEY (`JobId`, `Days`),
+            CONSTRAINT `FK_AiAssetNotices_AiJobs_JobId` FOREIGN KEY (`JobId`) REFERENCES `AiJobs` (`Id`) ON DELETE RESTRICT
+        ) CHARACTER SET=utf8mb4;
+
+        INSERT INTO AiQueueGate (Id) VALUES (1);
+
+        INSERT INTO ServicePrices (Service, Version, ArabicName, EnglishName, Unit, Active, Trial, EffectiveUtc)
+        VALUES (16, 1, 'استخراج خصائص المنتج', 'Product attribute extraction', 1, 0, 0, '2000-01-01');
+
+        INSERT INTO AiPrompts (Service, Version, Template, Active, ActorId, CreatedUtc) VALUES
+        (8, 1, 'Select a concise title from {{ProductName}} and {{Brand}}.', 1, 0, UTC_TIMESTAMP()),
+        (9, 1, 'Select concise facts from {{OriginalDescription}} for {{TargetAudience}}.', 1, 0, UTC_TIMESTAMP()),
+        (10, 1, 'Organize verified details from {{OriginalDescription}} and {{Attributes}}.', 1, 0, UTC_TIMESTAMP()),
+        (11, 1, 'Select a factual SEO title from {{ProductName}} and {{Category}}.', 1, 0, UTC_TIMESTAMP()),
+        (12, 1, 'Select a factual SEO description from {{OriginalDescription}}.', 1, 0, UTC_TIMESTAMP()),
+        (13, 1, 'Select exact search terms from {{Category}} and {{ProductName}}.', 1, 0, UTC_TIMESTAMP()),
+        (14, 1, 'Translate {{OriginalDescription}} literally into {{Language}}.', 1, 0, UTC_TIMESTAMP()),
+        (15, 1, 'Produce a faithful product draft for {{Language}}.', 1, 0, UTC_TIMESTAMP()),
+        (16, 1, 'Extract explicit facts from {{Attributes}} and {{OriginalDescription}}.', 1, 0, UTC_TIMESTAMP());
+
+        INSERT INTO PlatformPermissions (Code)
+        SELECT ai.Code FROM (SELECT 'Platform.AI.Read' AS Code UNION ALL SELECT 'Platform.AI.Manage') ai
+        WHERE NOT EXISTS (SELECT 1 FROM PlatformPermissions existing WHERE existing.Code = ai.Code);
+
+        INSERT INTO PlatformRolePermissions (RoleId, Code)
+        SELECT staffRole.Id, permission.Code FROM AspNetRoles staffRole CROSS JOIN PlatformPermissions permission
+        WHERE ((staffRole.NormalizedName = 'SUPER ADMIN' AND permission.Code IN ('Platform.AI.Read', 'Platform.AI.Manage')) OR
+            (staffRole.NormalizedName = 'OPERATIONS' AND permission.Code = 'Platform.AI.Read'))
+            AND NOT EXISTS (SELECT 1 FROM PlatformRolePermissions grantRow
+                WHERE grantRow.RoleId = staffRole.Id AND grantRow.Code = permission.Code);
+
+        INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+        VALUES ('20261218182237_AiProcessing', '10.0.16');
+
+        COMMIT;
+    ELSEIF NOT ((SELECT GROUP_CONCAT(MigrationId ORDER BY MigrationId SEPARATOR '|') FROM __EFMigrationsHistory)
+        <=> '20261208013436_InitialIdentity|20261208024221_RegistrationAndEmailVerification|20261208040630_ServerAccountSessions|20261208042838_PasswordRecovery|20261208071742_RolesPermissionsAndAudit|20261208171512_MerchantTeamMemberships|20261208174530_MerchantInvitationOutbox|20261208174858_MerchantTenantMembershipCutover|20261208185710_TwoFactorAuthentication|20261208195717_AccountSettingsAndDeletion|20261208205720_SecurityAuditHardening|20261212214517_StoreManagement|20261216120000_ProjectCatalogIntake|20261218172547_WalletAndPricing|20261218182237_AiProcessing') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Expected WalletAndPricing or AiProcessing migration history.';
+    END IF;
+
+    DO RELEASE_LOCK(@rawnaq_wallet_lock);
+    SET @rawnaq_wallet_lock = NULL, @rawnaq_wallet_install = 0, @rawnaq_wallet_statement = NULL;
 END//
 DELIMITER ;

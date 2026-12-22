@@ -348,11 +348,9 @@
   <data name="Registration.CheckTitle" xml:space="preserve">
     <value>Check your email</value>
   </data>
-  <data name="Registration.CheckDetail" xml:space="preserve">
-    <value>If this address is eligible, a confirmation link will be sent. Check your inbox or request another link.</value>
-  </data>
+  <data name="Registration.CheckDetail" xml:space="preserve"><value>If this address is eligible for confirmation, check your inbox and spam folder for a link valid for 24 hours. If you already confirmed your account, sign in or reset your password.</value></data>
   <data name="Registration.ResendTitle" xml:space="preserve">
-    <value>Request another link</value>
+    <value>Resend email confirmation</value>
   </data>
   <data name="Registration.ConfirmTitle" xml:space="preserve">
     <value>Confirm email</value>
@@ -366,15 +364,13 @@
   <data name="Registration.InvalidLink" xml:space="preserve">
     <value>This link could not be used. Request another confirmation link.</value>
   </data>
-  <data name="Registration.TestLegal" xml:space="preserve">
-    <value>For testing only. This sample is used to verify the consent step. Use test data only.</value>
-  </data>
+  <data name="Registration.TestLegal" xml:space="preserve"><value>This document is for testing consent on the trial site. It is not an approved commercial agreement. Use test information only.</value></data>
   <data name="Registration.OtherLanguage" xml:space="preserve"><value>العربية</value></data>
   <data name="Login.MerchantTitle" xml:space="preserve"><value>Merchant sign-in</value></data>
   <data name="Login.StaffTitle" xml:space="preserve"><value>Staff sign-in</value></data>
   <data name="Login.Submit" xml:space="preserve"><value>Sign in</value></data>
   <data name="Login.Remember" xml:space="preserve"><value>Remember me on this device</value></data>
-  <data name="Login.Rejected" xml:space="preserve"><value>Could not sign in with these details.</value></data>
+  <data name="Login.Rejected" xml:space="preserve"><value>Could not sign in with these details. Check your credentials and confirm your email. If you’ve tried several times, wait 15 minutes before trying again.</value></data>
   <data name="Login.PasswordLength" xml:space="preserve"><value>Enter a password of up to 256 characters.</value></data>
   <data name="Login.ChallengeTitle" xml:space="preserve"><value>Verify your sign-in</value></data>
   <data name="Login.ChallengeDetail" xml:space="preserve"><value>Enter the six-digit code from your authenticator app.</value></data>
@@ -406,7 +402,7 @@
   <data name="Recovery.Title.forgot" xml:space="preserve"><value>Forgot password?</value></data>
   <data name="Recovery.Title.reset" xml:space="preserve"><value>Reset password</value></data>
   <data name="Recovery.Title.change" xml:space="preserve"><value>Change password</value></data>
-  <data name="Recovery.Sent" xml:space="preserve"><value>If the account is eligible, a recovery link will be sent.</value></data>
+  <data name="Recovery.Sent" xml:space="preserve"><value>If this address can receive a reset link, it will arrive by email. Check your spam folder as well. The link is valid for 30 minutes.</value></data>
   <data name="Recovery.LinkInvalid" xml:space="preserve"><value>This recovery link is invalid or has expired.</value></data>
   <data name="Recovery.Done" xml:space="preserve"><value>Your password has been updated.</value></data>
   <data name="Recovery.CurrentRequired" xml:space="preserve"><value>Enter the current password.</value></data>
@@ -442,7 +438,17 @@
   <data name="Platform.Result.Reauthenticate" xml:space="preserve"><value>Verify your password and authenticator code again to continue.</value></data>
   <data name="Platform.Result.LastSuperAdmin" xml:space="preserve"><value>Keep at least one eligible Super Admin with administrative access.</value></data>
   <data name="Platform.Actor" xml:space="preserve"><value>Actor</value></data>
-  <data name="Platform.Target" xml:space="preserve"><value>Target employee</value></data>
+  <data name="Platform.Target" xml:space="preserve"><value>Affected record</value></data>
+  <data name="Platform.NoTargetId" xml:space="preserve"><value>No recorded ID</value></data>
+  <data name="Platform.UnknownActor" xml:space="preserve"><value>Unknown actor</value></data>
+  <data name="Platform.HiddenValue" xml:space="preserve"><value>Value hidden</value></data>
+  <data name="Platform.EntityType.AiProvider" xml:space="preserve"><value>AI provider</value></data>
+  <data name="Platform.EntityType.AiPrompt" xml:space="preserve"><value>Prompt template</value></data>
+  <data name="Platform.EntityType.AiWorker" xml:space="preserve"><value>Processing worker</value></data>
+  <data name="Platform.EntityType.AiPlaygroundJob" xml:space="preserve"><value>AI test run</value></data>
+  <data name="Platform.UnknownAction" xml:space="preserve"><value>Unrecognized action</value></data>
+  <data name="Platform.UnknownTarget" xml:space="preserve"><value>Unrecognized record type</value></data>
+  <data name="Platform.UnknownReason" xml:space="preserve"><value>Unrecognized reason</value></data>
   <data name="Platform.Before" xml:space="preserve"><value>Previous value</value></data>
   <data name="Platform.After" xml:space="preserve"><value>New value</value></data>
   <data name="Platform.Reference" xml:space="preserve"><value>Reference</value></data>
@@ -487,8 +493,8 @@
   <data name="Platform.Jobs.Read" xml:space="preserve"><value>View jobs</value></data>
   <data name="Platform.Jobs.Retry" xml:space="preserve"><value>Retry jobs</value></data>
   <data name="Platform.Providers.Health.Read" xml:space="preserve"><value>View provider health</value></data>
-  <data name="Team.Scopes" xml:space="preserve"><value>Merchant accounts</value></data>
-  <data name="Team.EmptyScopes" xml:space="preserve"><value>You have no active merchant accounts.</value></data>
+  <data name="Team.Scopes" xml:space="preserve"><value>Your workspaces</value></data>
+  <data name="Team.EmptyScopes" xml:space="preserve"><value>You don’t belong to a workspace yet. Open an invitation from a team owner or manager to join one. You can manage your personal settings here.</value></data>
   <data name="Team.Account" xml:space="preserve"><value>Merchant account</value></data>
   <data name="Team.Title" xml:space="preserve"><value>Merchant team</value></data>
   <data name="Team.Email" xml:space="preserve"><value>Email address</value></data>
@@ -502,9 +508,9 @@
   <data name="Team.Resend" xml:space="preserve"><value>Resend invitation</value></data>
   <data name="Team.Audit" xml:space="preserve"><value>Team activity</value></data>
   <data name="Team.Accept" xml:space="preserve"><value>Accept invitation</value></data>
-  <data name="Team.Accepted" xml:space="preserve"><value>Invitation accepted. You can sign in or open your merchant accounts.</value></data>
+  <data name="Team.Accepted" xml:space="preserve"><value>You’ve joined the team. Open your account to find your workspace.</value></data>
   <data name="Team.OpenEmail" xml:space="preserve"><value>Open the invitation link from your email.</value></data>
-  <data name="Team.ExistingSignIn" xml:space="preserve"><value>Sign in with your existing identity</value></data>
+  <data name="Team.ExistingSignIn" xml:space="preserve"><value>Already have an account? Sign in to accept</value></data>
   <data name="Team.Name" xml:space="preserve"><value>Full name</value></data>
   <data name="Team.Password" xml:space="preserve"><value>Password</value></data>
   <data name="Team.Confirmation" xml:space="preserve"><value>Confirm password</value></data>
@@ -572,7 +578,7 @@
   <data name="Settings.EmailChanged" xml:space="preserve"><value>Your email address has changed. Sign in with the new address.</value></data>
   <data name="Settings.ConfirmEmail" xml:space="preserve"><value>Confirm email change</value></data>
   <data name="Settings.OpenEmailLink" xml:space="preserve"><value>Open the link from the confirmation email to continue.</value></data>
-  <data name="Settings.TenantTitle" xml:space="preserve"><value>Merchant account settings</value></data>
+  <data name="Settings.TenantTitle" xml:space="preserve"><value>Workspace settings</value></data>
   <data name="Settings.TenantName" xml:space="preserve"><value>Merchant account name</value></data>
   <data name="Settings.Leave" xml:space="preserve"><value>Leave team</value></data>
   <data name="Settings.LeaveImpact" xml:space="preserve"><value>You’ll lose access to this team. Your other memberships remain available after you sign in again.</value></data>
@@ -582,7 +588,7 @@
   <data name="Settings.DeleteTenant" xml:space="preserve"><value>Delete merchant account</value></data>
   <data name="Settings.DeleteTenantImpact" xml:space="preserve"><value>This request affects the team, projects and balance of this account. New credit-consuming work is paused. You can cancel within 14 days.</value></data>
   <data name="Settings.Deletion.Scheduled" xml:space="preserve"><value>Deletion requested. The cancellation period ends at the UTC time below.</value></data>
-  <data name="Settings.Deletion.AwaitingPolicy" xml:space="preserve"><value>The cancellation period ended. Final processing is awaiting policy approval.</value></data>
+  <data name="Settings.Deletion.AwaitingPolicy" xml:space="preserve"><value>The cancellation period has ended. Your deletion request is under review.</value></data>
   <data name="Settings.RequestDeletion" xml:space="preserve"><value>Confirm deletion request</value></data>
   <data name="Settings.CancelDeletion" xml:space="preserve"><value>Confirm cancellation</value></data>
   <data name="Settings.DeletionRejected" xml:space="preserve"><value>We couldn’t change the deletion request. Check your verification, account ownership and cancellation period.</value></data>
@@ -602,21 +608,22 @@
   <data name="Ui.AuthLoginCaption" xml:space="preserve"><value>Your store and products, in one place.</value></data>
   <data name="Ui.AuthRegistrationCaption" xml:space="preserve"><value>The first step toward a clearer catalog.</value></data>
   <data name="Ui.AuthRecoveryCaption" xml:space="preserve"><value>Get back to your catalog.</value></data>
-  <data name="Landing.Eyebrow" xml:space="preserve"><value>AI-assisted product content</value></data>
+  <data name="Landing.Eyebrow" xml:space="preserve"><value>Rawnaq for merchants</value></data>
   <data name="Landing.Headline" xml:space="preserve"><value>Give your products</value></data>
   <data name="Landing.HeadlineAccent" xml:space="preserve"><value>a new shine</value></data>
-  <data name="Landing.Intro" xml:space="preserve"><value>Enhance product images, draft descriptions, and prepare your catalog for export. Start with your original files and review the results before upload.</value></data>
-  <data name="Landing.Start" xml:space="preserve"><value>Create a merchant account</value></data>
+  <data name="Landing.Intro" xml:space="preserve"><value>Give your store a shared workspace. Invite your team, choose who can make changes, and manage access from one place.</value></data>
+  <data name="Landing.Start" xml:space="preserve"><value>Create account</value></data>
+  <data name="Landing.WorkflowNav" xml:space="preserve"><value>How it works</value></data>
   <data name="Landing.FeaturesNav" xml:space="preserve"><value>Features</value></data>
-  <data name="Landing.Features" xml:space="preserve"><value>Images, descriptions, and catalogs in one workspace</value></data>
+  <data name="Landing.Features" xml:space="preserve"><value>A workspace that fits your team</value></data>
   <data name="Landing.Feature.Images" xml:space="preserve"><value>Enhance product images</value></data>
   <data name="Landing.Feature.Images.Body" xml:space="preserve"><value>Refine lighting and presentation, then compare the result with the original before approval.</value></data>
   <data name="Landing.Feature.Copy" xml:space="preserve"><value>Draft product descriptions</value></data>
   <data name="Landing.Feature.Copy.Body" xml:space="preserve"><value>Review Arabic and English titles and descriptions based on your product data.</value></data>
   <data name="Landing.Feature.Catalog" xml:space="preserve"><value>Prepare your catalog</value></data>
   <data name="Landing.Feature.Catalog.Body" xml:space="preserve"><value>Prepare a file of reviewed products for manual upload to your chosen platform.</value></data>
-  <data name="Landing.Workflow" xml:space="preserve"><value>How does Rawnaq work?</value></data>
-  <data name="Landing.Workflow.Body" xml:space="preserve"><value>From your original files to a reviewed catalog ready to upload.</value></data>
+  <data name="Landing.Workflow" xml:space="preserve"><value>Inside the upcoming catalog workflow</value></data>
+  <data name="Landing.Workflow.Body" xml:space="preserve"><value>Follow a product from its source file to a reviewed catalog. These examples show the planned workflow. Catalog processing is not available yet.</value></data>
   <data name="Landing.Example" xml:space="preserve"><value>Illustrative example</value></data>
   <data name="Landing.Compare" xml:space="preserve"><value>Compare images</value></data>
   <data name="Landing.Compare.Help" xml:space="preserve"><value>Move the divider to compare.</value></data>
@@ -642,32 +649,1588 @@
   <data name="Landing.Draft" xml:space="preserve"><value>Description draft</value></data>
   <data name="Landing.ImageApproved" xml:space="preserve"><value>Image approved</value></data>
   <data name="Landing.CopyReview" xml:space="preserve"><value>Description needs review</value></data>
-  <data name="Landing.Platforms" xml:space="preserve"><value>From catalog to storefront</value></data>
+  <data name="Landing.Platforms" xml:space="preserve"><value>Planned catalog destinations</value></data>
   <data name="Landing.PlatformsNav" xml:space="preserve"><value>Platforms</value></data>
-  <data name="Landing.Platforms.Body" xml:space="preserve"><value>Target platforms for the first release. Compatibility is confirmed after verifying the official import templates.</value></data>
+  <data name="Landing.Platforms.Body" xml:space="preserve"><value>Catalog files are planned for Salla, Zid, and Shopify. File export will be available when each platform’s format is ready.</value></data>
   <data name="Landing.Platform.Salla" xml:space="preserve"><value>Salla</value></data>
   <data name="Landing.Platform.Zid" xml:space="preserve"><value>Zid</value></data>
   <data name="Landing.Platform.Shopify" xml:space="preserve"><value>Shopify</value></data>
   <data name="Landing.Manual" xml:space="preserve"><value>Manual file upload</value></data>
-  <data name="Landing.Trial" xml:space="preserve"><value>Free trial in the first release</value></data>
-  <data name="Landing.Trial.Body" xml:space="preserve"><value>For eligible accounts, with no payment card required. The trial becomes available when catalog processing launches.</value></data>
+  <data name="Landing.Trial" xml:space="preserve"><value>The upcoming catalog trial</value></data>
+  <data name="Landing.Trial.Body" xml:space="preserve"><value>Catalog processing will open with a trial for eligible accounts. Creating an account today gives you access to your workspace and team settings.</value></data>
   <data name="Landing.Limit.Products" xml:space="preserve"><value>Products</value></data>
   <data name="Landing.Limit.PerProduct" xml:space="preserve"><value>Original images per product</value></data>
   <data name="Landing.Limit.Total" xml:space="preserve"><value>Original images total</value></data>
   <data name="Landing.Faq" xml:space="preserve"><value>Common questions</value></data>
-  <data name="Landing.Faq.Files" xml:space="preserve"><value>What files can I start with?</value></data>
-  <data name="Landing.Faq.Files.Answer" xml:space="preserve"><value>Start with an Excel or CSV spreadsheet and your original product photos.</value></data>
-  <data name="Landing.Faq.AI" xml:space="preserve"><value>What does AI help improve?</value></data>
-  <data name="Landing.Faq.AI.Answer" xml:space="preserve"><value>It helps refine product photos and draft titles and descriptions for your review.</value></data>
-  <data name="Landing.Faq.Export" xml:space="preserve"><value>How does the catalog get into my store?</value></data>
-  <data name="Landing.Faq.Export.Answer" xml:space="preserve"><value>Download the reviewed product file and upload it manually to the target platform.</value></data>
+  <data name="Landing.Faq.Files" xml:space="preserve"><value>What can I do with my account today?</value></data>
+  <data name="Landing.Faq.Files.Answer" xml:space="preserve"><value>Manage your workspace, invite teammates, and set up account security. You don’t need to upload a catalog to get started.</value></data>
+  <data name="Landing.Faq.AI" xml:space="preserve"><value>How does a teammate join?</value></data>
+  <data name="Landing.Faq.AI.Answer" xml:space="preserve"><value>An owner or manager sends an invitation by email. The recipient has 48 hours to accept using that email address.</value></data>
+  <data name="Landing.Faq.Export" xml:space="preserve"><value>Can I export a catalog now?</value></data>
+  <data name="Landing.Faq.Export.Answer" xml:space="preserve"><value>File export is planned. The walkthrough shows how you’ll review products before downloading a catalog.</value></data>
   <data name="Landing.Faq.Trial" xml:space="preserve"><value>What does the free trial include?</value></data>
-  <data name="Landing.Faq.Trial.Answer" xml:space="preserve"><value>Three products per eligible account, up to three original images per product and nine in total.</value></data>
+  <data name="Landing.Faq.Trial.Answer" xml:space="preserve"><value>When catalog processing opens, eligible accounts can try three products with up to three original photos per product.</value></data>
   <data name="Redesign.Auth.Login" xml:space="preserve"><value>Enter your details to return to your workspace.</value></data>
   <data name="Redesign.Auth.Staff" xml:space="preserve"><value>Sign in with your staff account to access the administration workspace.</value></data>
-  <data name="Redesign.Auth.Register" xml:space="preserve"><value>Create your account to prepare products for review and export.</value></data>
+  <data name="Redesign.Auth.Register" xml:space="preserve"><value>Create your personal sign-in and a workspace for your store.</value></data>
   <data name="Redesign.Auth.Recovery" xml:space="preserve"><value>Enter the email associated with your account to request a reset link.</value></data>
-  <data name="Redesign.Merchant.Intro" xml:space="preserve"><value>Choose the merchant workspace you want to work in.</value></data>
-  <data name="Redesign.Admin.Intro" xml:space="preserve"><value>Open the administration tools available to your role.</value></data>
+  <data name="Redesign.Merchant.Intro" xml:space="preserve"><value>Choose a workspace to manage its settings or work with your team.</value></data>
+  <data name="Redesign.Admin.Intro" xml:space="preserve"><value>Manage staff access, review activity, and keep your account secure.</value></data>
   <data name="Redesign.Admin.Audit" xml:space="preserve"><value>Review recorded actions, their reasons and references.</value></data>
+  <data name="Journey.OpenAccount" xml:space="preserve"><value>Open my account</value></data>
+  <data name="Journey.Members" xml:space="preserve"><value>Team members</value></data>
+  <data name="Journey.Invitations" xml:space="preserve"><value>Pending invitations</value></data>
+  <data name="Journey.NoInvitations" xml:space="preserve"><value>There are no invitations awaiting a response.</value></data>
+  <data name="Journey.NotFound" xml:space="preserve"><value>We couldn’t find that page</value></data>
+  <data name="Journey.NotFoundDetail" xml:space="preserve"><value>The address may have changed. Return home to find your account or choose another page.</value></data>
+  <data name="Journey.Wait" xml:space="preserve"><value>Please wait before trying again</value></data>
+  <data name="Journey.RequestExpired" xml:space="preserve"><value>This request couldn’t be completed</value></data>
+  <data name="Journey.TryAgain" xml:space="preserve"><value>Reopen the page from your account and try again.</value></data>
+  <data name="Journey.Confirm" xml:space="preserve"><value>Confirm this action</value></data>
+  <data name="Journey.Cancel" xml:space="preserve"><value>Go back</value></data>
+  <data name="Journey.Continue" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Journey.RemoveMember" xml:space="preserve"><value>Remove this member’s access to this workspace? Their other workspaces will stay available.</value></data>
+  <data name="Journey.CancelInvite" xml:space="preserve"><value>Cancel this invitation? The recipient will no longer be able to use the link.</value></data>
+  <data name="Journey.SignOutAll" xml:space="preserve"><value>Sign out of all devices, including this one? You’ll need to sign in again.</value></data>
+  <data name="Journey.SignOutDevice" xml:space="preserve"><value>End this session? The device will need to sign in again.</value></data>
+  <data name="Journey.DisableMfa" xml:space="preserve"><value>Turn off two-step verification? Your authenticator will no longer be required at sign-in.</value></data>
+  <data name="Journey.ReplaceCodes" xml:space="preserve"><value>Create new backup codes? Your existing backup codes will stop working.</value></data>
+  <data name="Journey.NoStaff" xml:space="preserve"><value>No staff accounts on this page.</value></data>
+  <data name="Journey.ActivityDetails" xml:space="preserve"><value>View event details</value></data>
+  <data name="Journey.SignInContinue" xml:space="preserve"><value>Sign in to continue to the page you requested.</value></data>
+  <data name="Landing.Feature.Workspace" xml:space="preserve"><value>Keep each store separate</value></data>
+  <data name="Landing.Feature.Workspace.Body" xml:space="preserve"><value>Move between the workspaces you belong to with one sign-in. Each store keeps its own team and settings.</value></data>
+  <data name="Landing.Feature.Team" xml:space="preserve"><value>Give everyone the right access</value></data>
+  <data name="Landing.Feature.Team.Body" xml:space="preserve"><value>Invite a colleague by email and choose their role. Update their access as your team changes.</value></data>
+  <data name="Landing.Feature.Security" xml:space="preserve"><value>Protect your account</value></data>
+  <data name="Landing.Feature.Security.Body" xml:space="preserve"><value>Add two-step verification, review signed-in devices, and end sessions you no longer need.</value></data>
+  <data name="Landing.AccountCta" xml:space="preserve"><value>Bring your team together</value></data>
+  <data name="Landing.AccountCtaDetail" xml:space="preserve"><value>Start with a workspace, then invite the people who help run your store.</value></data>
+  <data name="Journey.Personal" xml:space="preserve"><value>Personal account</value></data>
+  <data name="Journey.EmailLink" xml:space="preserve"><value>Open the latest link in your email, or request a new one.</value></data>
+  <data name="Journey.AuditSearch" xml:space="preserve"><value>Filter the activity shown</value></data>
+  <data name="Journey.NoMatches" xml:space="preserve"><value>No matching activity. Try another search.</value></data>
+  <data name="Journey.SessionSummary" xml:space="preserve"><value>See where your account is signed in. End any session you don’t recognize.</value></data>
+  <data name="Journey.RecoveryInstructions" xml:space="preserve"><value>Enter one of the backup codes you saved when you set up two-step verification. You’ll then link your authenticator again.</value></data>
+  <data name="Team.LeftMessage" xml:space="preserve"><value>You’ve left the workspace. Sign in again to use your personal account and any other workspaces.</value></data>
+  <data name="Team.ConsentRequired" xml:space="preserve"><value>Read and accept the terms and privacy policy to join this team.</value></data>
+  <data name="Team.FormerMember" xml:space="preserve"><value>Former team member</value></data>
+  <data name="Landing.PreviewTitle" xml:space="preserve"><value>One product, two presentations</value></data>
+  <data name="Landing.PreviewBody" xml:space="preserve"><value>Move the divider to compare the lighting and colour in this example. Explore the planned catalog workflow below.</value></data>
+  <data name="Team.UseMerchant" xml:space="preserve"><value>This invitation is for a merchant account. Sign out, then reopen the invitation using the email that received it.</value></data>
+  <data name="Team.NameTooLong" xml:space="preserve"><value>Enter a name of up to 160 characters.</value></data>
+  <data name="Login.Welcome" xml:space="preserve"><value>Welcome back</value></data>
+  <data name="Login.Story" xml:space="preserve"><value>Your products deserve to</value></data>
+  <data name="Login.Shine" xml:space="preserve"><value>shine.</value></data>
+  <data name="Login.StoryDetail" xml:space="preserve"><value>Your store, team and products together in one place.</value></data>
+  <data name="Login.NoAccount" xml:space="preserve"><value>New to Rawnaq?</value></data>
+  <data name="RegisterArt.Title" xml:space="preserve"><value>Manage your store on Rawnaq</value></data>
+  <data name="RegisterArt.First" xml:space="preserve"><value>Your first step.</value></data>
+  <data name="RegisterArt.Store" xml:space="preserve"><value>Let your store</value></data>
+  <data name="RegisterArt.Shine" xml:space="preserve"><value>shine.</value></data>
+  <data name="RegisterArt.Workspace" xml:space="preserve"><value>Your store workspace</value></data>
+  <data name="RegisterArt.Name" xml:space="preserve"><value>Your name goes here</value></data>
+  <data name="RegisterArt.Existing" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="Dash.Search" xml:space="preserve"><value>Search pages and actions</value></data>
+  <data name="Dash.NoMatch" xml:space="preserve"><value>No matching destinations. Try another word.</value></data>
+  <data name="Crud.Search" xml:space="preserve"><value>Search records</value></data>
+  <data name="Crud.Filters" xml:space="preserve"><value>Advanced filters</value></data>
+  <data name="Crud.All" xml:space="preserve"><value>All</value></data>
+  <data name="Crud.From" xml:space="preserve"><value>{0} · from</value></data>
+  <data name="Crud.Until" xml:space="preserve"><value>{0} · to</value></data>
+  <data name="Crud.Clear" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="Crud.Range" xml:space="preserve"><value>Showing {0}–{1} of {2}</value></data>
+  <data name="Crud.PerPage" xml:space="preserve"><value>Rows per page</value></data>
+  <data name="Crud.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Crud.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Crud.Discard" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="Crud.Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Crud.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Crud.Edit" xml:space="preserve"><value>Edit access</value></data>
+  <data name="Crud.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Crud.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Crud.Date" xml:space="preserve"><value>Date (UTC)</value></data>
+  <data name="Crud.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="Crud.Expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="Crud.Revoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="Crud.TeamIntro" xml:space="preserve"><value>Manage members, invitations and access to this workspace.</value></data>
+  <data name="Crud.StaffIntro" xml:space="preserve"><value>Review staff access and manage individual permissions.</value></data>
+  <data name="Crud.StaffBatch" xml:space="preserve"><value>Search and filters cover this group of employees.</value></data>
+  <data name="Crud.AuditBatch" xml:space="preserve"><value>Search the most recent activity shown here.</value></data>
+  <data name="Crud.StaffList" xml:space="preserve"><value>Employee directory</value></data>
+  <data name="Crud.Workspaces" xml:space="preserve"><value>Your workspaces</value></data>
+  <data name="Crud.NoMembers" xml:space="preserve"><value>No members to show.</value></data>
+  <data name="Crud.NoSessions" xml:space="preserve"><value>No sessions to show.</value></data>
+  <data name="Crud.Access" xml:space="preserve"><value>Access</value></data>
+  <data name="Crud.Workspace" xml:space="preserve"><value>Workspace</value></data>
+  <data name="Crud.SessionsList" xml:space="preserve"><value>Devices and sessions</value></data>
+  <data name="Crud.InviteExpires" xml:space="preserve"><value>Invitation expiry (UTC)</value></data>
+  <data name="Crud.TenantIntro" xml:space="preserve"><value>Manage this workspace and your membership.</value></data>
+  <data name="Crud.ProfileIntro" xml:space="preserve"><value>Manage your personal details, notifications and sign-in methods.</value></data>
+  <data name="Crud.NoOverrides" xml:space="preserve"><value>No individual permission overrides.</value></data>
+  <data name="Crud.NoMatches" xml:space="preserve"><value>No matching records. Change or clear your filters.</value></data>
+  <data name="Crud.History" xml:space="preserve"><value>Recent activity</value></data>
+  <data name="Validation.DisplayName" xml:space="preserve"><value>Enter a name of up to 160 characters without control characters.</value></data>
+  <data name="Validation.NewPassword" xml:space="preserve"><value>Use a passphrase of 12–256 characters. Spaces are welcome. Avoid line breaks and control characters.</value></data>
+  <data name="Validation.SaveFailed" xml:space="preserve"><value>Your changes could not be saved. Review the details and try again.</value></data>
+  <data name="Validation.MailUnavailable" xml:space="preserve"><value>We couldn’t accept this email request. Please try again later.</value></data>
+  <data name="Validation.SessionEnded" xml:space="preserve"><value>The selected session was signed out.</value></data>
+  <data name="Validation.SessionUnavailable" xml:space="preserve"><value>This session is no longer available to sign out. Review the updated list.</value></data>
+  <data name="Validation.Review" xml:space="preserve"><value>Review the highlighted fields before continuing.</value></data>
+  <data name="Validation.InvalidValue" xml:space="preserve"><value>Enter a valid value or select an available option.</value></data>
+  <data name="Validation.EnterValue" xml:space="preserve"><value>Complete this field before continuing.</value></data>
+  <data name="Validation.RecoveryCode" xml:space="preserve"><value>Enter an unused recovery code. Each code works once.</value></data>
+  <data name="Validation.ChallengeExpired" xml:space="preserve"><value>Your verification session has ended. Sign in again to continue.</value></data>
+  <data name="Validation.WaitMinute" xml:space="preserve"><value>Wait one minute before requesting another link.</value></data>
+  <data name="Validation.InvitationInvalid" xml:space="preserve"><value>This invitation link is invalid or has expired. Ask your workspace manager for a new invitation.</value></data>
+  <data name="Validation.EmailLinkInvalid" xml:space="preserve"><value>This link is invalid or has expired. Request a new email change from account settings.</value></data>
+  <data name="Validation.MfaDisabled" xml:space="preserve"><value>Two-factor authentication was disabled. Sign in again to continue.</value></data>
+  <data name="Validation.InviteQueued" xml:space="preserve"><value>The invitation is queued for delivery by email.</value></data>
+  <data name="Validation.InviteCancelled" xml:space="preserve"><value>The invitation was cancelled.</value></data>
+  <data name="Validation.InviteConflict" xml:space="preserve"><value>Check for an existing invitation to this address. To resend, wait one minute after the last request.</value></data>
+  <data name="Validation.MemberConflict" xml:space="preserve"><value>Review the member’s current role and permissions, then try again.</value></data>
+  <data name="Validation.Grants" xml:space="preserve"><value>Purchase permission can be delegated to a manager, and spending permission to an editor.</value></data>
+  <data name="Validation.SelectRole" xml:space="preserve"><value>Select an available role.</value></data>
+  <data name="Validation.SelectPermission" xml:space="preserve"><value>Select a permission for this action.</value></data>
+  <data name="Validation.SelectReason" xml:space="preserve"><value>Select the reason for the change.</value></data>
+  <data name="Validation.DateRange" xml:space="preserve"><value>The end date must be on or after the start date.</value></data>
+  <data name="Validation.EmailLinkScript" xml:space="preserve"><value>To open this secure email link, enable JavaScript in your browser and reopen the original link.</value></data>
+  <data name="Validation.EmailRequest" xml:space="preserve"><value>If the new address is eligible, look there for a verification link. Your current address stays active until you confirm the change.</value></data>
+  <data name="Validation.DeletionRequested" xml:space="preserve"><value>Your deletion request was recorded. Review its status below.</value></data>
+  <data name="Validation.DeletionCancelled" xml:space="preserve"><value>The scheduled deletion was cancelled.</value></data>
+  <data name="Validation.DeletionConflict" xml:space="preserve"><value>The deletion request has changed or its cancellation window has ended. Review its current status.</value></data>
+  <data name="Validation.ProofFailed" xml:space="preserve"><value>Check your current password and, if required, enter a fresh authenticator code.</value></data>
+  <data name="Validation.PendingInvitation" xml:space="preserve"><value>This workspace already has a pending invitation to this address. You can resend it from the invitations list.</value></data>
+  <data name="Validation.AlreadyMember" xml:space="preserve"><value>This person is already a member of this workspace.</value></data>
+  <data name="Validation.DifferentEmail" xml:space="preserve"><value>Enter a new email address. This is already your current address.</value></data>
+  <data name="Ws.Unnamed" xml:space="preserve"><value>Unnamed workspace</value></data>
+  <data name="Ws.New" xml:space="preserve"><value>+ New workspace</value></data>
+  <data name="Ws.CreateTitle" xml:space="preserve"><value>New workspace</value></data>
+  <data name="Ws.Create" xml:space="preserve"><value>Create workspace</value></data>
+  <data name="Ws.Created" xml:space="preserve"><value>Your workspace has been created.</value></data>
+  <data name="Ws.BusinessName" xml:space="preserve"><value>Business name</value></data>
+  <data name="Ws.CreateDetail" xml:space="preserve"><value>You’ll own this workspace. Its members and data are separate from your other workspaces.</value></data>
+  <data name="Ws.All" xml:space="preserve"><value>View all workspaces</value></data>
+  <data name="Ws.Current" xml:space="preserve"><value>Current workspace</value></data>
+  <data name="Ws.Enter" xml:space="preserve"><value>Enter workspace</value></data>
+  <data name="Ws.MembersCount" xml:space="preserve"><value>Team members: {0}</value></data>
+  <data name="Ws.Incoming" xml:space="preserve"><value>Invitations for you</value></data>
+  <data name="Ws.InvitedAs" xml:space="preserve"><value>You’re invited to join “{0}” as {1}.</value></data>
+  <data name="Ws.Decline" xml:space="preserve"><value>Decline</value></data>
+  <data name="Ws.DeclineConfirm" xml:space="preserve"><value>Decline this invitation? You’ll need a new invitation to join later.</value></data>
+  <data name="Ws.Declined" xml:space="preserve"><value>The invitation was declined.</value></data>
+  <data name="Ws.InviteLinkHelp" xml:space="preserve"><value>Open the invitation from your email, or paste its link here to join “{0}”.</value></data>
+  <data name="Ws.InviteLink" xml:space="preserve"><value>Invitation link from your email</value></data>
+  <data name="Ws.Basic" xml:space="preserve"><value>Basic information</value></data>
+  <data name="Ws.Transfer" xml:space="preserve"><value>Ownership transfer</value></data>
+  <data name="Ws.TransferDetail" xml:space="preserve"><value>Ownership transfer is currently unavailable. You remain the owner of this workspace.</value></data>
+  <data name="Ws.DeletionStatus" xml:space="preserve"><value>Workspace deletion request</value></data>
+  <data name="Ws.DaysLeft" xml:space="preserve"><value>Days remaining to cancel: {0}. Cancellation deadline (UTC):</value></data>
+  <data name="Ws.NameFirst" xml:space="preserve"><value>Save a workspace name above before requesting deletion.</value></data>
+  <data name="Ws.DeleteTitle" xml:space="preserve"><value>Request deletion of “{0}”?</value></data>
+  <data name="Ws.CancelTitle" xml:space="preserve"><value>Cancel the deletion of “{0}”?</value></data>
+  <data name="Ws.CancelDetail" xml:space="preserve"><value>Verify your identity to withdraw the deletion request.</value></data>
+  <data name="Ws.TypeName" xml:space="preserve"><value>Type the workspace name “{0}” to confirm.</value></data>
+  <data name="Ws.NameMismatch" xml:space="preserve"><value>Enter the current workspace name exactly as shown.</value></data>
+  <data name="Ws.LeaveTitle" xml:space="preserve"><value>Leave “{0}”?</value></data>
+  <data name="Ws.InviteAction" xml:space="preserve"><value>+ Invite member</value></data>
+  <data name="Ws.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Ws.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Ws.Pending" xml:space="preserve"><value>Pending invitation</value></data>
+  <data name="Ws.EditAccess" xml:space="preserve"><value>Edit role and permissions</value></data>
+  <data name="Ws.RemoveTitle" xml:space="preserve"><value>Remove {0}?</value></data>
+  <data name="Ws.RemoveDetail" xml:space="preserve"><value>This member will lose access to this workspace. Their account, other memberships and previous work will be preserved.</value></data>
+  <data name="Ws.Permission.View" xml:space="preserve"><value>View workspace content</value></data>
+  <data name="Ws.Permission.Edit" xml:space="preserve"><value>Edit content</value></data>
+  <data name="Ws.Permission.Review" xml:space="preserve"><value>Review content</value></data>
+  <data name="Ws.Permission.Export" xml:space="preserve"><value>Export content</value></data>
+  <data name="Ws.Permission.ViewTeam" xml:space="preserve"><value>View the team</value></data>
+  <data name="Ws.Permission.ViewBalance" xml:space="preserve"><value>View the balance</value></data>
+  <data name="Ws.Permission.Consume" xml:space="preserve"><value>Spend credits</value></data>
+  <data name="Ws.Permission.Purchase" xml:space="preserve"><value>Purchase credits</value></data>
+  <data name="Ws.Permission.ManageFinancialGrants" xml:space="preserve"><value>Manage credit permissions</value></data>
+  <data name="Ws.Permission.Audit" xml:space="preserve"><value>View team activity</value></data>
+  <data name="Team.Event.Declined" xml:space="preserve"><value>Invitation declined</value></data>
+  <data name="Platform.Action.WorkspaceCreated" xml:space="preserve"><value>Workspace created</value></data>
+  <data name="Ws.DeleteWorkspace" xml:space="preserve"><value>Delete workspace</value></data>
+  <data name="Ws.Request" xml:space="preserve"><value>Request deletion</value></data>
+  <data name="Ws.CancelRequest" xml:space="preserve"><value>Cancel deletion</value></data>
+  <data name="Ws.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Ws.ManageTeam" xml:space="preserve"><value>Manage team members</value></data>
+  <data name="Ws.InviteTitle" xml:space="preserve"><value>Invite a member</value></data>
+  <data name="Ws.NameRequired" xml:space="preserve"><value>Enter a workspace name.</value></data>
+  <data name="Store.List" xml:space="preserve"><value>Stores</value></data>
+  <data name="Store.Add" xml:space="preserve"><value>Add store</value></data>
+  <data name="Store.Edit" xml:space="preserve"><value>Edit store</value></data>
+  <data name="Store.Details" xml:space="preserve"><value>View store</value></data>
+  <data name="Store.Filters" xml:space="preserve"><value>Store filters</value></data>
+  <data name="Store.Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Store.SearchHint" xml:space="preserve"><value>Store name or category</value></data>
+  <data name="Store.Platform" xml:space="preserve"><value>E-commerce platform</value></data>
+  <data name="Store.AllPlatforms" xml:space="preserve"><value>All platforms</value></data>
+  <data name="Store.Sort" xml:space="preserve"><value>Sort by</value></data>
+  <data name="Store.Apply" xml:space="preserve"><value>Apply filters</value></data>
+  <data name="Store.ClearFilters" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="Store.NoResults" xml:space="preserve"><value>No stores match these filters.</value></data>
+  <data name="Store.Empty" xml:space="preserve"><value>There are no active stores in this workspace.</value></data>
+  <data name="Store.Pagination" xml:space="preserve"><value>Store pages</value></data>
+  <data name="Store.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Store.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Store.Page" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Store.Name" xml:space="preserve"><value>Store name</value></data>
+  <data name="Store.Category" xml:space="preserve"><value>Business category</value></data>
+  <data name="Store.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Store.PlatformWebsite" xml:space="preserve"><value>Platform and website</value></data>
+  <data name="Store.PlatformHelp" xml:space="preserve"><value>The platform is saved as store information. It does not connect an external account.</value></data>
+  <data name="Store.Website" xml:space="preserve"><value>Store website</value></data>
+  <data name="Store.None" xml:space="preserve"><value>Not specified</value></data>
+  <data name="Store.Visual" xml:space="preserve"><value>Visual identity</value></data>
+  <data name="Store.Logo" xml:space="preserve"><value>Store logo</value></data>
+  <data name="Store.LogoHelp" xml:space="preserve"><value>PNG, JPEG or WebP. Up to 2 MB and 2048 pixels on each side. Select the file again if you need to resubmit.</value></data>
+  <data name="Store.RemoveLogo" xml:space="preserve"><value>Remove the current logo</value></data>
+  <data name="Store.PrimaryColor" xml:space="preserve"><value>Primary color</value></data>
+  <data name="Store.SecondaryColor" xml:space="preserve"><value>Secondary color</value></data>
+  <data name="Store.Content" xml:space="preserve"><value>Content preferences</value></data>
+  <data name="Store.Audience" xml:space="preserve"><value>Target audience</value></data>
+  <data name="Store.Language" xml:space="preserve"><value>Default content language</value></data>
+  <data name="Store.Tone" xml:space="preserve"><value>Writing tone</value></data>
+  <data name="Store.Instructions" xml:space="preserve"><value>Additional instructions</value></data>
+  <data name="Store.InstructionsHelp" xml:space="preserve"><value>Save brand guidelines such as words to use or avoid.</value></data>
+  <data name="Store.Save" xml:space="preserve"><value>Save store</value></data>
+  <data name="Store.Reload" xml:space="preserve"><value>Open the latest version</value></data>
+  <data name="Store.CreatedAt" xml:space="preserve"><value>Created</value></data>
+  <data name="Store.UpdatedAt" xml:space="preserve"><value>Last updated</value></data>
+  <data name="Store.Brand" xml:space="preserve"><value>Brand profile</value></data>
+  <data name="Store.NoBrand" xml:space="preserve"><value>No brand preferences have been saved.</value></data>
+  <data name="Store.Archive" xml:space="preserve"><value>Archive store</value></data>
+  <data name="Store.Restore" xml:space="preserve"><value>Restore store</value></data>
+  <data name="Store.ArchiveDetail" xml:space="preserve"><value>Archive “{0}”? It stays available under Archived, with all saved information.</value></data>
+  <data name="Store.RestoreDetail" xml:space="preserve"><value>Return “{0}” to the active store list?</value></data>
+  <data name="Store.Created" xml:space="preserve"><value>Store created.</value></data>
+  <data name="Store.Saved" xml:space="preserve"><value>Store changes saved.</value></data>
+  <data name="Store.ArchivedDone" xml:space="preserve"><value>Store archived.</value></data>
+  <data name="Store.Restored" xml:space="preserve"><value>Store restored.</value></data>
+  <data name="Store.Conflict" xml:space="preserve"><value>This store changed since you opened it. Open its latest version before saving again.</value></data>
+  <data name="Store.NameRequired" xml:space="preserve"><value>Enter a store name.</value></data>
+  <data name="Store.InvalidText" xml:space="preserve"><value>Check the field length and remove unsupported characters.</value></data>
+  <data name="Store.InvalidChoice" xml:space="preserve"><value>Choose an available option.</value></data>
+  <data name="Store.InvalidColor" xml:space="preserve"><value>Enter a six-digit HEX color, such as #2563EB.</value></data>
+  <data name="Store.InvalidWebsite" xml:space="preserve"><value>Enter a complete HTTP or HTTPS website URL, such as https://example.com.</value></data>
+  <data name="Store.LogoFormat" xml:space="preserve"><value>Choose a valid static PNG, JPEG or WebP image.</value></data>
+  <data name="Store.LogoSize" xml:space="preserve"><value>The logo must be 2 MB or smaller.</value></data>
+  <data name="Store.LogoDimensions" xml:space="preserve"><value>Use an image up to 2048 pixels wide and high.</value></data>
+  <data name="Store.LogoChoice" xml:space="preserve"><value>Choose a replacement image or remove the logo.</value></data>
+  <data name="Store.StorageUnavailable" xml:space="preserve"><value>The logo could not be saved. Try again later.</value></data>
+  <data name="Store.Platform.Salla" xml:space="preserve"><value>Salla</value></data>
+  <data name="Store.Platform.Zid" xml:space="preserve"><value>Zid</value></data>
+  <data name="Store.Platform.Shopify" xml:space="preserve"><value>Shopify</value></data>
+  <data name="Store.Platform.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Store.Status.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Store.Status.Archived" xml:space="preserve"><value>Archived</value></data>
+  <data name="Store.Status.All" xml:space="preserve"><value>All statuses</value></data>
+  <data name="Store.Sort.Updated" xml:space="preserve"><value>Recently updated</value></data>
+  <data name="Store.Sort.Name" xml:space="preserve"><value>By name</value></data>
+  <data name="Store.Sort.Newest" xml:space="preserve"><value>Recently added</value></data>
+  <data name="Store.Language.Arabic" xml:space="preserve"><value>Arabic</value></data>
+  <data name="Store.Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Store.Language.Both" xml:space="preserve"><value>Arabic and English</value></data>
+  <data name="Store.Tone.Professional" xml:space="preserve"><value>Professional</value></data>
+  <data name="Store.Tone.Friendly" xml:space="preserve"><value>Friendly</value></data>
+  <data name="Store.Tone.Luxury" xml:space="preserve"><value>Luxury</value></data>
+  <data name="Store.Tone.Casual" xml:space="preserve"><value>Casual</value></data>
+  <data name="Store.Tone.Persuasive" xml:space="preserve"><value>Persuasive</value></data>
+  <data name="Store.Tone.Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Ws.Permission.ManageStores" xml:space="preserve"><value>Manage stores</value></data>
+  <data name="Ws.Permission.EditStoreBrand" xml:space="preserve"><value>Edit store brand preferences</value></data>
+  <data name="Platform.EntityType.Store" xml:space="preserve"><value>Store</value></data>
+  <data name="Platform.Reason.StoreManagement" xml:space="preserve"><value>Store management</value></data>
+  <data name="Platform.Action.StoreCreated" xml:space="preserve"><value>Store created</value></data>
+  <data name="Platform.Action.StoreUpdated" xml:space="preserve"><value>Store updated</value></data>
+  <data name="Platform.Action.StoreArchived" xml:space="preserve"><value>Store archived</value></data>
+  <data name="Platform.Action.StoreRestored" xml:space="preserve"><value>Store restored</value></data>
+  <data name="Platform.EntityType.Project" xml:space="preserve"><value>Project</value></data>
+  <data name="Platform.EntityType.CreditWallet" xml:space="preserve"><value>Credit wallet</value></data>
+  <data name="Platform.EntityType.CreditPurchase" xml:space="preserve"><value>Credit purchase request</value></data>
+  <data name="Platform.EntityType.CreditPackage" xml:space="preserve"><value>Credit package</value></data>
+  <data name="Platform.EntityType.PaymentChannel" xml:space="preserve"><value>Payment channel</value></data>
+  <data name="Platform.EntityType.ServicePrice" xml:space="preserve"><value>Service price</value></data>
+  <data name="Platform.EntityType.AiProcessing" xml:space="preserve"><value>AI processing</value></data>
+  <data name="Platform.Reason.CatalogIntake" xml:space="preserve"><value>Catalog import and review</value></data>
+  <data name="Platform.Reason.Billing" xml:space="preserve"><value>Billing and credits</value></data>
+  <data name="Platform.Reason.AiProcessing" xml:space="preserve"><value>AI operations</value></data>
+  <data name="Platform.Action.ProjectCreated" xml:space="preserve"><value>Project created</value></data>
+  <data name="Platform.Action.ProjectUpdated" xml:space="preserve"><value>Project updated</value></data>
+  <data name="Platform.Action.ProjectPreferencesSaved" xml:space="preserve"><value>Project preferences saved</value></data>
+  <data name="Platform.Action.ProjectArchived" xml:space="preserve"><value>Project archived</value></data>
+  <data name="Platform.Action.ProjectRestored" xml:space="preserve"><value>Project restored</value></data>
+  <data name="Platform.Action.ProjectUploadAdded" xml:space="preserve"><value>File added to project</value></data>
+  <data name="Platform.Action.ProjectUploadReplaced" xml:space="preserve"><value>Project file replaced</value></data>
+  <data name="Platform.Action.ProjectUploadRemoved" xml:space="preserve"><value>File removed from project</value></data>
+  <data name="Platform.Action.ProjectMappingSaved" xml:space="preserve"><value>Column mapping saved</value></data>
+  <data name="Platform.Action.ProjectProductAdded" xml:space="preserve"><value>Product added to project</value></data>
+  <data name="Platform.Action.ProjectProductEdited" xml:space="preserve"><value>Project product edited</value></data>
+  <data name="Platform.Action.ProjectProductRemoved" xml:space="preserve"><value>Product removed from project</value></data>
+  <data name="Platform.Action.ProjectProductsRemoved" xml:space="preserve"><value>Products removed from project</value></data>
+  <data name="Platform.Action.ProjectImagesMatched" xml:space="preserve"><value>Project images matched to products</value></data>
+  <data name="Platform.Action.ProjectImageChanged" xml:space="preserve"><value>Project image updated</value></data>
+  <data name="Platform.Action.ProjectImageRemoved" xml:space="preserve"><value>Image removed from project</value></data>
+  <data name="Platform.Action.ProjectImportConfirmed" xml:space="preserve"><value>Catalog import confirmed</value></data>
+  <data name="Platform.Action.ManualTopUp" xml:space="preserve"><value>Wallet topped up manually</value></data>
+  <data name="Platform.Action.PromotionalGrant" xml:space="preserve"><value>Promotional credits granted</value></data>
+  <data name="Platform.Action.AdministrativeAdjustment" xml:space="preserve"><value>Wallet balance adjusted by an administrator</value></data>
+  <data name="Platform.Action.PurchaseRequested" xml:space="preserve"><value>Credit purchase requested</value></data>
+  <data name="Platform.Action.PurchaseCancelled" xml:space="preserve"><value>Credit purchase request cancelled</value></data>
+  <data name="Platform.Action.PurchaseApproved" xml:space="preserve"><value>Credit purchase approved</value></data>
+  <data name="Platform.Action.PurchaseRejected" xml:space="preserve"><value>Credit purchase rejected</value></data>
+  <data name="Platform.Action.PaymentReceiptAccessed" xml:space="preserve"><value>Payment receipt accessed</value></data>
+  <data name="Platform.Action.PackageSaved" xml:space="preserve"><value>Credit package saved</value></data>
+  <data name="Platform.Action.PaymentChannelSaved" xml:space="preserve"><value>Payment channel saved</value></data>
+  <data name="Platform.Action.PriceVersionAdded" xml:space="preserve"><value>Service price version added</value></data>
+  <data name="Platform.Action.QuoteAccepted" xml:space="preserve"><value>Quote accepted</value></data>
+  <data name="Platform.Action.ProcessingCreditsRefunded" xml:space="preserve"><value>Processing credits refunded</value></data>
+  <data name="Platform.Action.ProjectProcessingQueued" xml:space="preserve"><value>Project queued for processing</value></data>
+  <data name="Platform.Action.ProjectProcessingCancelled" xml:space="preserve"><value>Project processing cancelled</value></data>
+  <data name="Platform.Action.ProjectProcessingRetryRequested" xml:space="preserve"><value>Processing retry requested</value></data>
+  <data name="Platform.Action.AiProviderSaved" xml:space="preserve"><value>AI provider settings saved</value></data>
+  <data name="Platform.Action.AiPromptSaved" xml:space="preserve"><value>Prompt template saved</value></data>
+  <data name="Platform.Action.AiPromptActivated" xml:space="preserve"><value>Prompt template activated</value></data>
+  <data name="Platform.Action.AiWorkerSaved" xml:space="preserve"><value>Processing worker settings saved</value></data>
+  <data name="Platform.Action.AiPlaygroundQueued" xml:space="preserve"><value>AI test queued</value></data>
+  <data name="Project.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Project.Add" xml:space="preserve">
+    <value>Create project</value>
+  </data>
+  <data name="Project.AddProduct" xml:space="preserve">
+    <value>Add product</value>
+  </data>
+  <data name="Project.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Project.AllImages" xml:space="preserve">
+    <value>All project images</value>
+  </data>
+  <data name="Project.AllStores" xml:space="preserve">
+    <value>Clear store filter</value>
+  </data>
+  <data name="Project.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Project.Archive" xml:space="preserve">
+    <value>Archive project</value>
+  </data>
+  <data name="Project.ArchiveConfirm" xml:space="preserve">
+    <value>Archiving pauses edits and keeps the imported catalog available to view.</value>
+  </data>
+  <data name="Project.Archived" xml:space="preserve">
+    <value>Project archived.</value>
+  </data>
+  <data name="Project.ArchiveImagesOnly" xml:space="preserve">
+    <value>Use a ZIP containing only JPG, PNG, or WebP images and folders.</value>
+  </data>
+  <data name="Project.ArchiveInvalid" xml:space="preserve">
+    <value>Create a new ZIP archive and upload it again.</value>
+  </data>
+  <data name="Project.ArchiveLimits" xml:space="preserve">
+    <value>Split the archive into smaller ZIP files with fewer entries.</value>
+  </data>
+  <data name="Project.ArchivePath" xml:space="preserve">
+    <value>Rename unsafe or repeated archive paths and remove symbolic links before uploading.</value>
+  </data>
+  <data name="Project.AskStore" xml:space="preserve">
+    <value>Ask a workspace Owner or Manager to create or restore a store.</value>
+  </data>
+  <data name="Project.ActionsFor" xml:space="preserve">
+    <value>Actions for {0}</value>
+  </data>
+  <data name="Project.AssignImage" xml:space="preserve">
+    <value>Assign image</value>
+  </data>
+  <data name="Project.CloseImageEdit" xml:space="preserve">
+    <value>Close assignment editor</value>
+  </data>
+  <data name="Project.FindUnassignedImages" xml:space="preserve">
+    <value>Find unassigned images</value>
+  </data>
+  <data name="Project.PrimaryImage" xml:space="preserve">
+    <value>Primary image</value>
+  </data>
+  <data name="Project.RemoveImage" xml:space="preserve">
+    <value>Remove image</value>
+  </data>
+  <data name="Project.AssignProduct" xml:space="preserve">
+    <value>Assign to product</value>
+  </data>
+  <data name="Project.Attention" xml:space="preserve">
+    <value>Products requiring attention</value>
+  </data>
+  <data name="Project.AutomaticCount" xml:space="preserve">
+    <value>Automatically matched images</value>
+  </data>
+  <data name="Project.BrandOverrides" xml:space="preserve">
+    <value>Settings for this project</value>
+  </data>
+  <data name="Project.Bytes" xml:space="preserve">
+    <value>{0:N0} bytes</value>
+  </data>
+  <data name="Project.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Project.CancelUpload" xml:space="preserve">
+    <value>Cancel remaining upload</value>
+  </data>
+  <data name="Project.CatalogFile" xml:space="preserve">
+    <value>Catalog file</value>
+  </data>
+  <data name="Project.ChooseStore" xml:space="preserve">
+    <value>Select an active store</value>
+  </data>
+  <data name="Project.ColumnLimit" xml:space="preserve">
+    <value>Keep the worksheet to 128 columns or fewer.</value>
+  </data>
+  <data name="Project.ColumnNumber" xml:space="preserve">
+    <value>Column {0}</value>
+  </data>
+  <data name="Project.Confirm" xml:space="preserve">
+    <value>Confirm import</value>
+  </data>
+  <data name="Project.ReplaceSelectedFile" xml:space="preserve">
+    <value>Replace file</value>
+  </data>
+  <data name="Project.ReplaceCatalogConfirm" xml:space="preserve">
+    <value>Replacing this spreadsheet removes the products imported from it and any edits to them. Their images stay in the project for reassignment. Map the replacement to import its products.</value>
+  </data>
+  <data name="Project.ReplaceImageFileConfirm" xml:space="preserve">
+    <value>When the replacement is validated, images from the saved file are removed from the project and their product assignments are cleared.</value>
+  </data>
+  <data name="Project.ReplaceFallback" xml:space="preserve">
+    <value>If you selected a file to replace, confirm that its imported products or images will be removed from the project.</value>
+  </data>
+  <data name="Project.ReplaceConfirmationRequired" xml:space="preserve">
+    <value>Review the effect of replacing the saved file and confirm before uploading again.</value>
+  </data>
+  <data name="Project.RemoveImageFileConfirm" xml:space="preserve">
+    <value>Removing this file removes its images from the project and unassigns them from products.</value>
+  </data>
+  <data name="Project.RemoveCatalogConfirm" xml:space="preserve">
+    <value>Removing this spreadsheet removes its imported products and any edits to them. Their images stay in the project for reassignment.</value>
+  </data>
+  <data name="Project.RemoveUnmappedCatalogConfirm" xml:space="preserve">
+    <value>Remove this spreadsheet from the project's saved files?</value>
+  </data>
+  <data name="Project.RemapAction" xml:space="preserve">
+    <value>Replace imported products</value>
+  </data>
+  <data name="Project.ConfirmImportPrompt" xml:space="preserve">
+    <value>Product count is {0} and image count is {1}. After validation, the project moves to Ready for processing.</value>
+  </data>
+  <data name="Project.ConfirmConflicts" xml:space="preserve">
+    <value>Some images could belong to more than one product. Choose a product for each image or leave it unassigned.</value>
+  </data>
+  <data name="Project.Confirmed" xml:space="preserve">
+    <value>Import confirmed. The project is ready for processing.</value>
+  </data>
+  <data name="Project.ConfirmEmpty" xml:space="preserve">
+    <value>Import or add at least one product before confirming.</value>
+  </data>
+  <data name="Project.DuplicateSku" xml:space="preserve">
+    <value>This SKU is used by another product in this project. Enter a unique SKU or leave it blank.</value>
+  </data>
+  <data name="Project.ConfirmInvalid" xml:space="preserve">
+    <value>Fix or remove the products marked with errors before confirming the import.</value>
+  </data>
+  <data name="Project.ConfirmMapping" xml:space="preserve">
+    <value>Match the columns in the remaining spreadsheets before confirming the import.</value>
+  </data>
+  <data name="Project.Conflicts" xml:space="preserve">
+    <value>Conflicting images</value>
+  </data>
+  <data name="Project.ContentEnhancements" xml:space="preserve">
+    <value>Content enhancements</value>
+  </data>
+  <data name="Project.Created" xml:space="preserve">
+    <value>Project created. Choose its enhancement preferences.</value>
+  </data>
+  <data name="Project.CreatedBy" xml:space="preserve">
+    <value>Created by</value>
+  </data>
+  <data name="Project.CreatorUnavailable" xml:space="preserve">
+    <value>Name unavailable</value>
+  </data>
+  <data name="Project.CsvFormat" xml:space="preserve">
+    <value>Save the CSV as UTF-8 or UTF-16 and check quoted fields and delimiters.</value>
+  </data>
+  <data name="Project.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Project.DownloadImage" xml:space="preserve">
+    <value>Download original</value>
+  </data>
+  <data name="Project.PreviewImage" xml:space="preserve">
+    <value>Image preview</value>
+  </data>
+  <data name="Project.PreviewImageNamed" xml:space="preserve">
+    <value>Preview image for {0}</value>
+  </data>
+  <data name="Project.ImageLoading" xml:space="preserve">
+    <value>Loading original image…</value>
+  </data>
+  <data name="Project.ImageUnavailable" xml:space="preserve">
+    <value>The preview could not load. Try downloading the original.</value>
+  </data>
+  <data name="Project.DropHelp" xml:space="preserve">
+    <value>Drag files here or use the file picker.</value>
+  </data>
+  <data name="Project.Edit" xml:space="preserve">
+    <value>Edit draft</value>
+  </data>
+  <data name="Project.EditImage" xml:space="preserve">
+    <value>Edit assignment</value>
+  </data>
+  <data name="Project.EditProduct" xml:space="preserve">
+    <value>Edit product</value>
+  </data>
+  <data name="Project.Empty" xml:space="preserve">
+    <value>No projects match this view.</value>
+  </data>
+  <data name="Project.Example" xml:space="preserve">
+    <value>Download example Excel template</value>
+  </data>
+  <data name="Project.Empty.ProjectResults" xml:space="preserve">
+    <value>No projects match your filters</value>
+  </data>
+  <data name="Project.Empty.ProjectResultsHelp" xml:space="preserve">
+    <value>Try a different project name or clear the filters.</value>
+  </data>
+  <data name="Project.Empty.ProjectHelp" xml:space="preserve">
+    <value>Create a project to import and organize products for a store.</value>
+  </data>
+  <data name="Project.Empty.Store" xml:space="preserve">
+    <value>No active stores</value>
+  </data>
+  <data name="Project.Empty.StoreResults" xml:space="preserve">
+    <value>No active stores match your search</value>
+  </data>
+  <data name="Project.Empty.StoreResultsHelp" xml:space="preserve">
+    <value>Try a different store name or clear the search to see available stores.</value>
+  </data>
+  <data name="Project.Empty.Files" xml:space="preserve">
+    <value>No saved files yet</value>
+  </data>
+  <data name="Project.Empty.FilesHelp" xml:space="preserve">
+    <value>Upload a product spreadsheet, individual images, or a ZIP of images. You can also add products manually.</value>
+  </data>
+  <data name="Project.Empty.Catalog" xml:space="preserve">
+    <value>No spreadsheet to map</value>
+  </data>
+  <data name="Project.Empty.InvalidCatalog" xml:space="preserve">
+    <value>Catalog preview unavailable</value>
+  </data>
+  <data name="Project.Empty.Sheet" xml:space="preserve">
+    <value>No product rows in this worksheet</value>
+  </data>
+  <data name="Project.Empty.SheetHelp" xml:space="preserve">
+    <value>Choose a worksheet with product rows or upload a corrected file.</value>
+  </data>
+  <data name="Project.Empty.Products" xml:space="preserve">
+    <value>No products yet</value>
+  </data>
+  <data name="Project.Empty.ProductsMapping" xml:space="preserve">
+    <value>Match the columns in your uploaded spreadsheet to import the products.</value>
+  </data>
+  <data name="Project.Empty.ProductsHelp" xml:space="preserve">
+    <value>Upload an Excel or CSV catalog, or add a product manually.</value>
+  </data>
+  <data name="Project.Empty.ProductResults" xml:space="preserve">
+    <value>No products match your filters</value>
+  </data>
+  <data name="Project.Empty.ProductResultsHelp" xml:space="preserve">
+    <value>Try a different product name or SKU, or clear the filters.</value>
+  </data>
+  <data name="Project.Empty.Images" xml:space="preserve">
+    <value>No images uploaded yet</value>
+  </data>
+  <data name="Project.Empty.ImagesHelp" xml:space="preserve">
+    <value>Upload product images individually or in a ZIP archive.</value>
+  </data>
+  <data name="Project.Empty.ImageResults" xml:space="preserve">
+    <value>No images match this filter</value>
+  </data>
+  <data name="Project.Empty.ImageResultsHelp" xml:space="preserve">
+    <value>Choose a different match status or clear the filter to see more images.</value>
+  </data>
+  <data name="Project.Empty.ProductImages" xml:space="preserve">
+    <value>No images assigned to this product</value>
+  </data>
+  <data name="Project.Empty.AssignImagesHelp" xml:space="preserve">
+    <value>Open the project’s images and assign one to this product.</value>
+  </data>
+  <data name="Project.Empty.AssignProduct" xml:space="preserve">
+    <value>Add a product before assigning this image.</value>
+  </data>
+  <data name="Project.FileEmpty" xml:space="preserve">
+    <value>Choose a file containing data, or open another worksheet.</value>
+  </data>
+  <data name="Project.FileInvalid" xml:space="preserve">
+    <value>Check the file format and save a fresh copy before retrying.</value>
+  </data>
+  <data name="Project.FileName" xml:space="preserve">
+    <value>Use a valid filename and choose the file again.</value>
+  </data>
+  <data name="Project.FileSize" xml:space="preserve">
+    <value>The file exceeds the upload limit. Split it or reduce its size and retry.</value>
+  </data>
+  <data name="Project.FileType" xml:space="preserve">
+    <value>Choose an XLSX, CSV, JPG, PNG, WebP, or ZIP file.</value>
+  </data>
+  <data name="Project.Filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Project.FindStore" xml:space="preserve">
+    <value>Find an active store by name</value>
+  </data>
+  <data name="Project.Forbidden" xml:space="preserve">
+    <value>Your workspace permissions do not allow this action.</value>
+  </data>
+  <data name="Project.Ignore" xml:space="preserve">
+    <value>Skip this column</value>
+  </data>
+  <data name="Project.ImageEnhancements" xml:space="preserve">
+    <value>Image enhancements</value>
+  </data>
+  <data name="Project.ImageFormat" xml:space="preserve">
+    <value>Use a valid single-frame JPG, PNG, or WebP image.</value>
+  </data>
+  <data name="Project.ImageLimit" xml:space="preserve">
+    <value>This upload exceeds the project’s image limit. Reduce the number of images and retry.</value>
+  </data>
+  <data name="Project.ImageManager" xml:space="preserve">
+    <value>Manage images</value>
+  </data>
+  <data name="Project.ImageOrder" xml:space="preserve">
+    <value>Enter an image position from 0 to 25,000.</value>
+  </data>
+  <data name="Project.ImageProduct" xml:space="preserve">
+    <value>Choose an available product in this project.</value>
+  </data>
+  <data name="Project.ImageRemoved" xml:space="preserve">
+    <value>Image removed from the project review.</value>
+  </data>
+  <data name="Project.Images" xml:space="preserve">
+    <value>Images</value>
+  </data>
+  <data name="Project.ImageSaved" xml:space="preserve">
+    <value>Image assignment saved.</value>
+  </data>
+  <data name="Project.ImageSize" xml:space="preserve">
+    <value>Resize the image to fit the project’s dimension and pixel limits before uploading.</value>
+  </data>
+  <data name="Project.ImportConfirmedAt" xml:space="preserve">
+    <value>Import confirmed at</value>
+  </data>
+  <data name="Project.Information" xml:space="preserve">
+    <value>Project information</value>
+  </data>
+  <data name="Project.Inherit" xml:space="preserve">
+    <value>Use store setting ({0})</value>
+  </data>
+  <data name="Project.Invalid" xml:space="preserve">
+    <value>Products with errors</value>
+  </data>
+  <data name="Project.LanguageRequired" xml:space="preserve">
+    <value>Choose Arabic, English, or both for generated content.</value>
+  </data>
+  <data name="Project.LeaveUnassigned" xml:space="preserve">
+    <value>Leave unassigned</value>
+  </data>
+  <data name="Project.List" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Project.MakePrimary" xml:space="preserve">
+    <value>Set as primary image</value>
+  </data>
+  <data name="Project.ManualCount" xml:space="preserve">
+    <value>Manually matched images</value>
+  </data>
+  <data name="Project.ManualProduct" xml:space="preserve">
+    <value>Added manually</value>
+  </data>
+  <data name="Project.MappedRow" xml:space="preserve">
+    <value>Source row {0}</value>
+  </data>
+  <data name="Project.Mapping" xml:space="preserve">
+    <value>Data and image mapping</value>
+  </data>
+  <data name="Project.MappingDuplicate" xml:space="preserve">
+    <value>Choose a different product detail for each column, or skip columns you don’t need.</value>
+  </data>
+  <data name="Project.MappingHelp" xml:space="preserve">
+    <value>Check any suggested matches. Use one column for Product name, and skip columns you don’t need.</value>
+  </data>
+  <data name="Project.MappingInvalid" xml:space="preserve">
+    <value>Choose valid source columns and product fields. Column headers must be plain cells.</value>
+  </data>
+  <data name="Project.MappingName" xml:space="preserve">
+    <value>Choose Product name for the column that contains your product names.</value>
+  </data>
+  <data name="Project.MappingSaved" xml:space="preserve">
+    <value>Columns matched</value>
+  </data>
+  <data name="Project.Matched" xml:space="preserve">
+    <value>Automatic image matching finished.</value>
+  </data>
+  <data name="Project.MatchedProducts" xml:space="preserve">
+    <value>Products with matched images</value>
+  </data>
+  <data name="Project.UploadGuide" xml:space="preserve">
+    <value>Upload an Excel or CSV spreadsheet for your products. Add photos individually or together in a ZIP file.</value>
+  </data>
+  <data name="Project.UploadLimits" xml:space="preserve">
+    <value>Supported files and size limits</value>
+  </data>
+  <data name="Project.MoreBrandSettings" xml:space="preserve">
+    <value>More brand settings</value>
+  </data>
+  <data name="Project.MoreProductDetails" xml:space="preserve">
+    <value>More product details</value>
+  </data>
+  <data name="Project.ImportProducts" xml:space="preserve">
+    <value>Import products</value>
+  </data>
+  <data name="Project.ImportAndContinue" xml:space="preserve">
+    <value>Import and continue</value>
+  </data>
+  <data name="Project.MatchNextSpreadsheet" xml:space="preserve">
+    <value>Match the next spreadsheet</value>
+  </data>
+  <data name="Project.ShowProductsToFix" xml:space="preserve">
+    <value>Show products to fix</value>
+  </data>
+  <data name="Project.ImageMatchingDetails" xml:space="preserve">
+    <value>More image matching details</value>
+  </data>
+  <data name="Project.MatchImages" xml:space="preserve">
+    <value>Run image matching</value>
+  </data>
+  <data name="Project.Missing" xml:space="preserve">
+    <value>This record is unavailable. Return to the workspace project list.</value>
+  </data>
+  <data name="Project.Name" xml:space="preserve">
+    <value>Project name</value>
+  </data>
+  <data name="Project.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Project.NoCatalog" xml:space="preserve">
+    <value>Upload a spreadsheet to add several products at once, or continue to add them one by one.</value>
+  </data>
+  <data name="Project.NoFiles" xml:space="preserve">
+    <value>No files have been saved to this project.</value>
+  </data>
+  <data name="Project.NoImages" xml:space="preserve">
+    <value>No images match this view.</value>
+  </data>
+  <data name="Project.NoProducts" xml:space="preserve">
+    <value>No products match this view.</value>
+  </data>
+  <data name="Project.NoStores" xml:space="preserve">
+    <value>An active store is required to create a project.</value>
+  </data>
+  <data name="Project.OpenCatalog" xml:space="preserve">
+    <value>Open catalog</value>
+  </data>
+  <data name="Project.OpenSheet" xml:space="preserve">
+    <value>Preview sheet</value>
+  </data>
+  <data name="Project.Order" xml:space="preserve">
+    <value>Image position (0 for default)</value>
+  </data>
+  <data name="Project.Original" xml:space="preserve">
+    <value>Original values from row {0}</value>
+  </data>
+  <data name="Project.PageNumber" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="Project.Pagination" xml:space="preserve">
+    <value>Pagination</value>
+  </data>
+  <data name="Project.PreferenceHelp" xml:space="preserve">
+    <value>Choose what you want to improve. This project uses the saved settings from your store unless you change them here.</value>
+  </data>
+  <data name="Project.Preferences" xml:space="preserve">
+    <value>Enhancement preferences</value>
+  </data>
+  <data name="Project.PreferencesRequired" xml:space="preserve">
+    <value>Choose at least one image or content enhancement.</value>
+  </data>
+  <data name="Project.PreferencesSaved" xml:space="preserve">
+    <value>Enhancement preferences saved.</value>
+  </data>
+  <data name="Project.PreviewUnavailable" xml:space="preserve">
+    <value>This preview is unavailable. Try another worksheet or upload a fresh copy of the catalog.</value>
+  </data>
+  <data name="Project.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Project.ProductChoices" xml:space="preserve">
+    <value>Up to 24 products are shown. Search by name or SKU to find another product.</value>
+  </data>
+  <data name="Project.ProductData" xml:space="preserve">
+    <value>Product information</value>
+  </data>
+  <data name="Project.ProductDiscount" xml:space="preserve">
+    <value>The discounted price must be at most the regular price.</value>
+  </data>
+  <data name="Project.ProductFormula" xml:space="preserve">
+    <value>A mapped cell contains a formula. Enter its intended value manually or remove the row.</value>
+  </data>
+  <data name="Project.ProductImages" xml:space="preserve">
+    <value>View this product’s images</value>
+  </data>
+  <data name="Project.ProductNameRequired" xml:space="preserve">
+    <value>Enter a product name.</value>
+  </data>
+  <data name="Project.ProductNumber" xml:space="preserve">
+    <value>Enter nonnegative numbers for price, discounted price, and weight.</value>
+  </data>
+  <data name="Project.Products" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="Project.ProductSaved" xml:space="preserve">
+    <value>Product saved.</value>
+  </data>
+  <data name="Project.ProductsRemoved" xml:space="preserve">
+    <value>Selected products were removed.</value>
+  </data>
+  <data name="Project.ProductStock" xml:space="preserve">
+    <value>Enter a nonnegative whole number for stock quantity.</value>
+  </data>
+  <data name="Project.ProductUrlInvalid" xml:space="preserve">
+    <value>Enter a valid HTTPS or HTTP product URL.</value>
+  </data>
+  <data name="Project.ProductValue" xml:space="preserve">
+    <value>Check the product fields for length and unsupported characters.</value>
+  </data>
+  <data name="Project.ReadOnly" xml:space="preserve">
+    <value>This project cannot be edited in its current state. Return to its details to check its status.</value>
+  </data>
+  <data name="Project.RefreshUploads" xml:space="preserve">
+    <value>Refresh saved files</value>
+  </data>
+  <data name="Project.RemapConfirm" xml:space="preserve">
+    <value>A new mapping replaces the products imported from this spreadsheet and their edits. Review the new products and reassign any affected images.</value>
+  </data>
+  <data name="Project.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Project.RemoveFileConfirm" xml:space="preserve">
+    <value>Remove this file and its imported rows or images from the active review?</value>
+  </data>
+  <data name="Project.RemoveImageConfirm" xml:space="preserve">
+    <value>Remove this image from the project? Any assignment to a product will be cleared.</value>
+  </data>
+  <data name="Project.RemoveProduct" xml:space="preserve">
+    <value>Remove product</value>
+  </data>
+  <data name="Project.RemoveProductsConfirm" xml:space="preserve">
+    <value>Remove the selected products from the project? Their images will remain available for reassignment.</value>
+  </data>
+  <data name="Project.RemoveProductConfirm" xml:space="preserve">
+    <value>Remove this product from the project? Its images will remain available for reassignment.</value>
+  </data>
+  <data name="Project.RemoveSelected" xml:space="preserve">
+    <value>Remove selected products</value>
+  </data>
+  <data name="Project.ResolveConflicts" xml:space="preserve">
+    <value>Review conflicting images</value>
+  </data>
+  <data name="Project.Restore" xml:space="preserve">
+    <value>Restore project</value>
+  </data>
+  <data name="Project.RestoreConfirm" xml:space="preserve">
+    <value>Restore the project to its previous status?</value>
+  </data>
+  <data name="Project.Restored" xml:space="preserve">
+    <value>Project restored.</value>
+  </data>
+  <data name="Project.ResultCount" xml:space="preserve">
+    <value>{0:N0} results</value>
+  </data>
+  <data name="Project.Resume" xml:space="preserve">
+    <value>Resume project</value>
+  </data>
+  <data name="Project.ResumeAt" xml:space="preserve">
+    <value>Resume project {0} at {1}</value>
+  </data>
+  <data name="Project.Review" xml:space="preserve">
+    <value>Review imported products</value>
+  </data>
+  <data name="Project.RowLimit" xml:space="preserve">
+    <value>The import exceeds the product limit. Split the catalog into smaller projects.</value>
+  </data>
+  <data name="Project.RowSize" xml:space="preserve">
+    <value>Shorten unusually long cells or split the row before retrying.</value>
+  </data>
+  <data name="Project.SampleValues" xml:space="preserve">
+    <value>Sample values</value>
+  </data>
+  <data name="Project.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Project.SaveContinue" xml:space="preserve">
+    <value>Save and continue</value>
+  </data>
+  <data name="Project.Saved" xml:space="preserve">
+    <value>Project saved.</value>
+  </data>
+  <data name="Project.SavedFiles" xml:space="preserve">
+    <value>Saved files</value>
+  </data>
+  <data name="Project.SaveMapping" xml:space="preserve">
+    <value>Save mapping and review</value>
+  </data>
+  <data name="Project.Search" xml:space="preserve">
+    <value>Search by project name</value>
+  </data>
+  <data name="Project.SearchProducts" xml:space="preserve">
+    <value>Search by product name or SKU</value>
+  </data>
+  <data name="Project.Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="Project.SelectFile" xml:space="preserve">
+    <value>Choose files</value>
+  </data>
+  <data name="Project.SelectionRequired" xml:space="preserve">
+    <value>Select at least one product before removing it.</value>
+  </data>
+  <data name="Project.SelectProduct" xml:space="preserve">
+    <value>Select {0}</value>
+  </data>
+  <data name="Project.Sheet" xml:space="preserve">
+    <value>Worksheet</value>
+  </data>
+  <data name="Project.SheetInvalid" xml:space="preserve">
+    <value>Choose a worksheet from this workbook.</value>
+  </data>
+  <data name="Project.Sort" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="Project.SourceColumn" xml:space="preserve">
+    <value>Your spreadsheet column</value>
+  </data>
+  <data name="Project.Stale" xml:space="preserve">
+    <value>The project changed in another request. Reload the page before saving again.</value>
+  </data>
+  <data name="Project.Steps" xml:space="preserve">
+    <value>Project creation steps</value>
+  </data>
+  <data name="Project.StorageUnavailable" xml:space="preserve">
+    <value>Private storage is temporarily unavailable. Retry in a moment.</value>
+  </data>
+  <data name="Project.Store" xml:space="preserve">
+    <value>Store</value>
+  </data>
+  <data name="Project.StoreLimit" xml:space="preserve">
+    <value>Up to 40 active stores are shown. Search to find another store.</value>
+  </data>
+  <data name="Project.StoreRequired" xml:space="preserve">
+    <value>Choose an active store from this workspace.</value>
+  </data>
+  <data name="Project.TargetField" xml:space="preserve">
+    <value>Product detail</value>
+  </data>
+  <data name="Project.TransferCancelled" xml:space="preserve">
+    <value>Upload cancelled. Refresh the list to see files already saved.</value>
+  </data>
+  <data name="Project.TransferDone" xml:space="preserve">
+    <value>Upload attempts finished. Review each result and refresh the saved files.</value>
+  </data>
+  <data name="Project.TransferFailed" xml:space="preserve">
+    <value>The file could not be uploaded. Check your connection and file size and try again.</value>
+  </data>
+  <data name="Project.TransferValidating" xml:space="preserve">
+    <value>Validating and saving the uploaded file…</value>
+  </data>
+  <data name="Project.Unmatched" xml:space="preserve">
+    <value>Unassigned images</value>
+  </data>
+  <data name="Project.UnnamedProduct" xml:space="preserve">
+    <value>Unnamed product</value>
+  </data>
+  <data name="Project.Upload" xml:space="preserve">
+    <value>Upload files</value>
+  </data>
+  <data name="Project.UploadHelp" xml:space="preserve">
+    <value>You can upload Excel and CSV files up to {0} MiB, JPG, PNG or WebP images up to {1} MiB, and ZIP files up to {2} MiB.</value>
+  </data>
+  <data name="Project.UploadLimit" xml:space="preserve">
+    <value>This project has reached its upload limit. Remove an unused file or try again when pending uploads expire.</value>
+  </data>
+  <data name="Project.UploadProgress" xml:space="preserve">
+    <value>Upload progress</value>
+  </data>
+  <data name="Project.UploadRemoved" xml:space="preserve">
+    <value>File removed from the project review.</value>
+  </data>
+  <data name="Project.UploadRetry" xml:space="preserve">
+    <value>Select the file again to restart the upload.</value>
+  </data>
+  <data name="Project.UploadSaved" xml:space="preserve">
+    <value>File saved.</value>
+  </data>
+  <data name="Project.UploadSubmit" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Project.Valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="Project.Validation" xml:space="preserve">
+    <value>Validation</value>
+  </data>
+  <data name="Project.WorkbookFormat" xml:space="preserve">
+    <value>Save the workbook as a standard XLSX file with at least one worksheet.</value>
+  </data>
+  <data name="Project.Status.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Project.Status.Importing" xml:space="preserve">
+    <value>Import review in progress</value>
+  </data>
+  <data name="Project.Status.MappingRequired" xml:space="preserve">
+    <value>Mapping required</value>
+  </data>
+  <data name="Project.Status.ReadyForProcessing" xml:space="preserve">
+    <value>Ready for processing</value>
+  </data>
+  <data name="Project.Status.Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="Project.Status.Processing" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Project.Status.AwaitingReview" xml:space="preserve">
+    <value>Awaiting review</value>
+  </data>
+  <data name="Project.Status.Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Project.Status.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Project.Status.Archived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="Project.Enhancement.RemoveBackground" xml:space="preserve">
+    <value>Background removal</value>
+  </data>
+  <data name="Project.Enhancement.ImproveLighting" xml:space="preserve">
+    <value>Lighting and quality enhancement</value>
+  </data>
+  <data name="Project.Enhancement.ResizeImages" xml:space="preserve">
+    <value>Image resizing and standardization</value>
+  </data>
+  <data name="Project.Enhancement.GenerateBackground" xml:space="preserve">
+    <value>Professional background generation</value>
+  </data>
+  <data name="Project.Enhancement.OverlayDimensions" xml:space="preserve">
+    <value>Product dimension overlays</value>
+  </data>
+  <data name="Project.Enhancement.ImproveTitle" xml:space="preserve">
+    <value>Product title improvement</value>
+  </data>
+  <data name="Project.Enhancement.ShortDescription" xml:space="preserve">
+    <value>Short description</value>
+  </data>
+  <data name="Project.Enhancement.DetailedDescription" xml:space="preserve">
+    <value>Detailed description</value>
+  </data>
+  <data name="Project.Enhancement.Seo" xml:space="preserve">
+    <value>SEO optimization</value>
+  </data>
+  <data name="Project.Enhancement.GenerateContent" xml:space="preserve">
+    <value>Create content in the selected language</value>
+  </data>
+  <data name="Project.Field.Sku" xml:space="preserve">
+    <value>Product code (SKU)</value>
+  </data>
+  <data name="Project.Field.Name" xml:space="preserve">
+    <value>Product name</value>
+  </data>
+  <data name="Project.Field.Identifier" xml:space="preserve">
+    <value>Product identifier</value>
+  </data>
+  <data name="Project.Field.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Project.Field.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Project.Field.Brand" xml:space="preserve">
+    <value>Brand</value>
+  </data>
+  <data name="Project.Field.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Project.Field.DiscountedPrice" xml:space="preserve">
+    <value>Discounted price</value>
+  </data>
+  <data name="Project.Field.Stock" xml:space="preserve">
+    <value>Stock quantity</value>
+  </data>
+  <data name="Project.Field.Weight" xml:space="preserve">
+    <value>Weight</value>
+  </data>
+  <data name="Project.Field.Dimensions" xml:space="preserve">
+    <value>Dimensions</value>
+  </data>
+  <data name="Project.Field.ProductUrl" xml:space="preserve">
+    <value>Product URL</value>
+  </data>
+  <data name="Project.Field.ImageReferences" xml:space="preserve">
+    <value>Image references</value>
+  </data>
+  <data name="Project.Field.Attributes" xml:space="preserve">
+    <value>Additional attributes</value>
+  </data>
+  <data name="Project.Filter.All" xml:space="preserve">
+    <value>All products</value>
+  </data>
+  <data name="Project.Filter.Incomplete" xml:space="preserve">
+    <value>Requires attention</value>
+  </data>
+  <data name="Project.Filter.Invalid" xml:space="preserve">
+    <value>Validation errors</value>
+  </data>
+  <data name="Project.Filter.WithoutImages" xml:space="preserve">
+    <value>No images</value>
+  </data>
+  <data name="Project.Match.Unmatched" xml:space="preserve">
+    <value>Unassigned</value>
+  </data>
+  <data name="Project.Match.Automatic" xml:space="preserve">
+    <value>Matched automatically</value>
+  </data>
+  <data name="Project.Match.Conflict" xml:space="preserve">
+    <value>Conflicting matches</value>
+  </data>
+  <data name="Project.Match.Manual" xml:space="preserve">
+    <value>Reviewed manually</value>
+  </data>
+  <data name="Project.Sort.Updated" xml:space="preserve">
+    <value>Last updated</value>
+  </data>
+  <data name="Project.Sort.Created" xml:space="preserve">
+    <value>Newest first</value>
+  </data>
+  <data name="Project.Sort.Name" xml:space="preserve">
+    <value>Project name</value>
+  </data>
+  <data name="Project.UploadKind.Catalog" xml:space="preserve">
+    <value>Spreadsheet</value>
+  </data>
+  <data name="Project.UploadKind.Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Project.UploadKind.Archive" xml:space="preserve">
+    <value>Image archive</value>
+  </data>
+  <data name="Project.ReplaceKind" xml:space="preserve">
+    <value>Choose a file of the same type as the active upload you want to replace.</value>
+  </data>
+  <data name="Project.ReplaceDuplicate" xml:space="preserve">
+    <value>This file already exists in the project. Choose a different replacement, or remove the earlier file.</value>
+  </data>
+  <data name="Project.ReplaceFile" xml:space="preserve">
+    <value>Replace an uploaded file</value>
+  </data>
+  <data name="Project.AddFiles" xml:space="preserve">
+    <value>Add as new files</value>
+  </data>
+  <data name="Project.ReplaceOne" xml:space="preserve">
+    <value>Choose one file to replace the selected upload.</value>
+  </data>
+  <data name="Project.MatchCandidates" xml:space="preserve">
+    <value>Matching candidates</value>
+  </data>
+  <data name="Project.FilterStores" xml:space="preserve">
+    <value>Find a store by name</value>
+  </data>
+  <data name="Project.StoreFilterLimit" xml:space="preserve">
+    <value>The store filter shows up to 40 choices. Search to find another store.</value>
+  </data>
+  <data name="Project.CreatedFrom" xml:space="preserve">
+    <value>Created from (UTC)</value>
+  </data>
+  <data name="Project.CreatedThrough" xml:space="preserve">
+    <value>Created through (UTC)</value>
+  </data>
+  <data name="Project.NameRequired" xml:space="preserve">
+    <value>Enter a project name.</value>
+  </data>
+  <data name="Project.View" xml:space="preserve">
+    <value>Project view</value>
+  </data>
+  <data name="Project.Cards" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="Project.Table" xml:space="preserve">
+    <value>Table</value>
+  </data>
+  <data name="Project.StepOf" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="Project.ContinueToMapping" xml:space="preserve">
+    <value>Continue to matching</value>
+  </data>
+  <data name="Project.ContinueToReview" xml:space="preserve">
+    <value>Continue to product review</value>
+  </data>
+  <data name="Project.AddManually" xml:space="preserve">
+    <value>Add a product manually</value>
+  </data>
+  <data name="Project.ImportProgress" xml:space="preserve">
+    <value>Import progress</value>
+  </data>
+  <data name="Project.CatalogsMapped" xml:space="preserve">
+    <value>Spreadsheets matched</value>
+  </data>
+  <data name="Project.NoCatalogFiles" xml:space="preserve">
+    <value>No spreadsheets saved</value>
+  </data>
+  <data name="Project.TransferringFile" xml:space="preserve">
+    <value>Uploading file…</value>
+  </data>
+  <data name="Project.TransferPosition" xml:space="preserve">
+    <value>File {0} of {1}</value>
+  </data>
+  <data name="Project.BytesSent" xml:space="preserve">
+    <value>Bytes sent</value>
+  </data>
+  <data name="Project.MatchingInProgress" xml:space="preserve">
+    <value>Matching product images…</value>
+  </data>
+  <data name="Project.MappingInProgress" xml:space="preserve">
+    <value>Reading rows and saving the catalog…</value>
+  </data>
+  <data name="Project.ConfirmationInProgress" xml:space="preserve">
+    <value>Checking and confirming the import…</value>
+  </data>
+  <data name="Project.UploadInProgress" xml:space="preserve">
+    <value>Uploading and saving the file…</value>
+  </data>
+  <data name="Project.NoSampleValues" xml:space="preserve">
+    <value>No sample values</value>
+  </data>
+  <data name="Billing.Wallet" xml:space="preserve"><value>Wallet and billing</value></data>
+  <data name="Billing.Administration" xml:space="preserve"><value>Billing administration</value></data>
+  <data name="Billing.Available" xml:space="preserve"><value>Available credits</value></data>
+  <data name="Billing.Reserved" xml:space="preserve"><value>Reserved credits</value></data>
+  <data name="Billing.Purchased" xml:space="preserve"><value>Purchased credits</value></data>
+  <data name="Billing.Consumed" xml:space="preserve"><value>Consumed credits</value></data>
+  <data name="Billing.Promotional" xml:space="preserve"><value>Promotional credits</value></data>
+  <data name="Billing.Refunded" xml:space="preserve"><value>Refunded credits</value></data>
+  <data name="Billing.Trial" xml:space="preserve"><value>Free trial</value></data>
+  <data name="Billing.TrialProducts" xml:space="preserve"><value>Products used: {0} of 3. Reserved: {1}.</value></data>
+  <data name="Billing.TrialImages" xml:space="preserve"><value>Original images used: {0} of 9. Reserved: {1}.</value></data>
+  <data name="Billing.TrialUnavailable" xml:space="preserve"><value>This identity is currently ineligible for a free trial.</value></data>
+  <data name="Billing.CardBalance" xml:space="preserve"><value>{0} credits available</value></data>
+  <data name="Billing.Buy" xml:space="preserve"><value>Buy credits</value></data>
+  <data name="Billing.Ledger" xml:space="preserve"><value>Transactions</value></data>
+  <data name="Billing.Usage" xml:space="preserve"><value>Usage by project</value></data>
+  <data name="Billing.Purchases" xml:space="preserve"><value>Purchase requests</value></data>
+  <data name="Billing.Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Billing.From" xml:space="preserve"><value>From date</value></data>
+  <data name="Billing.Through" xml:space="preserve"><value>Through date</value></data>
+  <data name="Billing.Type" xml:space="preserve"><value>Transaction type</value></data>
+  <data name="Billing.All" xml:space="preserve"><value>All</value></data>
+  <data name="Billing.Oldest" xml:space="preserve"><value>Oldest first</value></data>
+  <data name="Billing.Lowest" xml:space="preserve"><value>Lowest usage first</value></data>
+  <data name="Billing.Empty" xml:space="preserve"><value>There are no records for this view.</value></data>
+  <data name="Billing.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Billing.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Billing.Pagination" xml:space="preserve"><value>Result pages</value></data>
+  <data name="Billing.CancelPurchase" xml:space="preserve"><value>Cancel request</value></data>
+  <data name="Billing.CancelConfirm" xml:space="preserve"><value>Cancel this pending credit purchase?</value></data>
+  <data name="Billing.PurchaseCancelled" xml:space="preserve"><value>Purchase request cancelled.</value></data>
+  <data name="Billing.PurchaseRequested" xml:space="preserve"><value>Purchase request submitted for verification.</value></data>
+  <data name="Billing.PurchasesUnavailable" xml:space="preserve"><value>Credit purchases are currently unavailable for this workspace.</value></data>
+  <data name="Billing.Package" xml:space="preserve"><value>Credit package</value></data>
+  <data name="Billing.PackageCredits" xml:space="preserve"><value>{0} base credits plus {1} bonus credits</value></data>
+  <data name="Billing.Featured" xml:space="preserve"><value>Featured</value></data>
+  <data name="Billing.Instructions" xml:space="preserve"><value>Payment instructions</value></data>
+  <data name="Billing.Channel" xml:space="preserve"><value>Payment method</value></data>
+  <data name="Billing.PaymentReference" xml:space="preserve"><value>Payment reference</value></data>
+  <data name="Billing.OptionalReceipt" xml:space="preserve"><value>Payment receipt (optional)</value></data>
+  <data name="Billing.Receipt" xml:space="preserve"><value>Download receipt</value></data>
+  <data name="Billing.ReceiptHelp" xml:space="preserve"><value>Use a JPG, PNG or WebP image up to 8 MiB.</value></data>
+  <data name="Billing.PurchaseConfirm" xml:space="preserve"><value>Submit this purchase request for staff to verify the external payment?</value></data>
+  <data name="Billing.RequestPurchase" xml:space="preserve"><value>Submit purchase request</value></data>
+  <data name="Billing.Select" xml:space="preserve"><value>Select</value></data>
+  <data name="Billing.Reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="Billing.Credits" xml:space="preserve"><value>Credits</value></data>
+  <data name="Billing.By" xml:space="preserve"><value>Actor</value></data>
+  <data name="Billing.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Billing.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Billing.Quote" xml:space="preserve"><value>Project quotation</value></data>
+  <data name="Billing.QuoteAccepted" xml:space="preserve"><value>Quotation accepted</value></data>
+  <data name="Billing.Estimate" xml:space="preserve"><value>Calculate quotation</value></data>
+  <data name="Billing.Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Billing.Services" xml:space="preserve"><value>Enhancement services</value></data>
+  <data name="Billing.Quantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="Billing.UnitCredit" xml:space="preserve"><value>Credits per unit</value></data>
+  <data name="Billing.Subtotal" xml:space="preserve"><value>Subtotal</value></data>
+  <data name="Billing.TrialDeduction" xml:space="preserve"><value>Trial deduction</value></data>
+  <data name="Billing.Required" xml:space="preserve"><value>Required credits</value></data>
+  <data name="Billing.Remaining" xml:space="preserve"><value>Estimated remaining credits</value></data>
+  <data name="Billing.Shortage" xml:space="preserve"><value>Credit shortage</value></data>
+  <data name="Billing.ValidThrough" xml:space="preserve"><value>Valid through {0}.</value></data>
+  <data name="Billing.Accept" xml:space="preserve"><value>Accept quotation</value></data>
+  <data name="Billing.AcceptConfirm" xml:space="preserve"><value>Save these prices and settings for future processing? This step does not reserve or spend credits.</value></data>
+  <data name="Billing.SelectionHelp" xml:space="preserve"><value>Showing {0} of {1} matching products. Clear the selection to quote the whole project.</value></data>
+  <data name="Billing.SelectedProducts" xml:space="preserve"><value>Selected products</value></data>
+  <data name="Billing.ServiceSelection" xml:space="preserve"><value>Select services, or leave all clear to use the saved project preferences.</value></data>
+  <data name="Billing.Variations" xml:space="preserve"><value>Image variations per original</value></data>
+  <data name="Billing.UseTrial" xml:space="preserve"><value>Apply available trial allowance</value></data>
+  <data name="Billing.Reverify" xml:space="preserve"><value>Verify your password and authenticator to continue.</value></data>
+  <data name="Billing.WorkspaceId" xml:space="preserve"><value>Workspace ID</value></data>
+  <data name="Billing.Approve" xml:space="preserve"><value>Approve and add credits</value></data>
+  <data name="Billing.Reject" xml:space="preserve"><value>Reject request</value></data>
+  <data name="Billing.ApproveConfirm" xml:space="preserve"><value>Confirm the verified payment and credit this workspace?</value></data>
+  <data name="Billing.RejectConfirm" xml:space="preserve"><value>Reject this purchase request and record the reason?</value></data>
+  <data name="Billing.AdjustConfirm" xml:space="preserve"><value>Post a permanent ledger entry with this reason?</value></data>
+  <data name="Billing.ConfigConfirm" xml:space="preserve"><value>Save this financial configuration?</value></data>
+  <data name="Billing.Saved" xml:space="preserve"><value>Financial change saved.</value></data>
+  <data name="Billing.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Billing.Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Billing.AddPackage" xml:space="preserve"><value>Add package</value></data>
+  <data name="Billing.AddChannel" xml:space="preserve"><value>Add payment method</value></data>
+  <data name="Billing.ArabicName" xml:space="preserve"><value>Arabic name</value></data>
+  <data name="Billing.EnglishName" xml:space="preserve"><value>English name</value></data>
+  <data name="Billing.ArabicDescription" xml:space="preserve"><value>Arabic description</value></data>
+  <data name="Billing.EnglishDescription" xml:space="preserve"><value>English description</value></data>
+  <data name="Billing.ArabicInstructions" xml:space="preserve"><value>Arabic payment instructions</value></data>
+  <data name="Billing.EnglishInstructions" xml:space="preserve"><value>English payment instructions</value></data>
+  <data name="Billing.Bonus" xml:space="preserve"><value>Bonus credits</value></data>
+  <data name="Billing.Price" xml:space="preserve"><value>Price</value></data>
+  <data name="Billing.Currency" xml:space="preserve"><value>Currency code</value></data>
+  <data name="Billing.Order" xml:space="preserve"><value>Display order</value></data>
+  <data name="Billing.StartsUtc" xml:space="preserve"><value>Available from (UTC)</value></data>
+  <data name="Billing.EndsUtc" xml:space="preserve"><value>Available until (UTC)</value></data>
+  <data name="Billing.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Billing.EffectiveUtc" xml:space="preserve"><value>Effective date (UTC)</value></data>
+  <data name="Billing.Unconfigured" xml:space="preserve"><value>Price unconfigured</value></data>
+  <data name="Billing.NoEffectiveDate" xml:space="preserve"><value>No effective date</value></data>
+  <data name="Billing.Scheduled" xml:space="preserve"><value>Scheduled</value></data>
+  <data name="Billing.Free" xml:space="preserve"><value>Free</value></data>
+  <data name="Billing.TrialIncluded" xml:space="preserve"><value>Included in trial</value></data>
+  <data name="Billing.TrialExcluded" xml:space="preserve"><value>Outside trial</value></data>
+  <data name="Billing.PricingUnit" xml:space="preserve"><value>Pricing unit</value></data>
+  <data name="Billing.FreeHelp" xml:space="preserve"><value>An empty price is unconfigured. Enter 0 to approve a free service.</value></data>
+  <data name="Billing.ProviderCost" xml:space="preserve"><value>Internal provider cost</value></data>
+  <data name="Billing.Invalid" xml:space="preserve"><value>Check the submitted fields and try again.</value></data>
+  <data name="Billing.Conflict" xml:space="preserve"><value>The record changed or the request was already used. Refresh and try again.</value></data>
+  <data name="Billing.AmountInvalid" xml:space="preserve"><value>Enter a valid amount within the allowed range.</value></data>
+  <data name="Billing.DateInvalid" xml:space="preserve"><value>Enter a valid date or date range.</value></data>
+  <data name="Billing.CurrencyInvalid" xml:space="preserve"><value>Enter a three-letter currency code.</value></data>
+  <data name="Billing.Limit" xml:space="preserve"><value>The configuration limit has been reached.</value></data>
+  <data name="Billing.Forbidden" xml:space="preserve"><value>Your access does not allow this action.</value></data>
+  <data name="Billing.Missing" xml:space="preserve"><value>The requested record is unavailable.</value></data>
+  <data name="Billing.PackageUnavailable" xml:space="preserve"><value>Choose a currently available package and confirm its current price.</value></data>
+  <data name="Billing.ChannelUnavailable" xml:space="preserve"><value>Choose a currently available payment method.</value></data>
+  <data name="Billing.ReferenceInvalid" xml:space="preserve"><value>Enter a valid payment reference from the selected payment method.</value></data>
+  <data name="Billing.ReferenceUsed" xml:space="preserve"><value>This payment reference has already been approved for this payment method.</value></data>
+  <data name="Billing.ReceiptInvalid" xml:space="preserve"><value>Choose a valid JPEG, PNG or WebP receipt within the size limit.</value></data>
+  <data name="Billing.ReceiptUnavailable" xml:space="preserve"><value>The receipt could not be saved. Retry the upload.</value></data>
+  <data name="Billing.ReasonRequired" xml:space="preserve"><value>Enter a reason for this financial action.</value></data>
+  <data name="Billing.Insufficient" xml:space="preserve"><value>There are not enough available credits for this action.</value></data>
+  <data name="Billing.SelectionInvalid" xml:space="preserve"><value>Check the selected products, images, languages and variations.</value></data>
+  <data name="Billing.ProjectUnavailable" xml:space="preserve"><value>Confirm the imported catalog and select products from this project.</value></data>
+  <data name="Billing.MissingPrice" xml:space="preserve"><value>Pricing must be configured before these services can be quoted.</value></data>
+  <data name="Billing.QuoteExpired" xml:space="preserve"><value>This quotation expired. Calculate a new one.</value></data>
+  <data name="Billing.QuoteChanged" xml:space="preserve"><value>The project changed. Calculate a new quotation.</value></data>
+  <data name="Billing.TrialChanged" xml:space="preserve"><value>Trial availability changed. Calculate a new quotation.</value></data>
+  <data name="Billing.Admin.wallets" xml:space="preserve"><value>Workspace wallets</value></data>
+  <data name="Billing.Admin.ledger" xml:space="preserve"><value>Credit ledger</value></data>
+  <data name="Billing.Admin.purchases" xml:space="preserve"><value>Purchase requests</value></data>
+  <data name="Billing.Admin.adjustments" xml:space="preserve"><value>Top-ups and adjustments</value></data>
+  <data name="Billing.Admin.packages" xml:space="preserve"><value>Credit packages</value></data>
+  <data name="Billing.Admin.pricing" xml:space="preserve"><value>Service pricing</value></data>
+  <data name="Billing.Admin.history" xml:space="preserve"><value>Price history</value></data>
+  <data name="Billing.Admin.trial" xml:space="preserve"><value>Trial services</value></data>
+  <data name="Billing.Admin.channels" xml:space="preserve"><value>Payment methods</value></data>
+  <data name="Billing.Kind.Purchase" xml:space="preserve"><value>Purchase</value></data>
+  <data name="Billing.Kind.ManualTopUp" xml:space="preserve"><value>Manual top-up</value></data>
+  <data name="Billing.Kind.PromotionalGrant" xml:space="preserve"><value>Promotional grant</value></data>
+  <data name="Billing.Kind.TrialGrant" xml:space="preserve"><value>Trial allowance used</value></data>
+  <data name="Billing.Kind.Reservation" xml:space="preserve"><value>Reservation</value></data>
+  <data name="Billing.Kind.Consumption" xml:space="preserve"><value>Consumption</value></data>
+  <data name="Billing.Kind.ReservationRelease" xml:space="preserve"><value>Reservation release</value></data>
+  <data name="Billing.Kind.Refund" xml:space="preserve"><value>Credit refund</value></data>
+  <data name="Billing.Kind.AdministrativeAdjustment" xml:space="preserve"><value>Administrative adjustment</value></data>
+  <data name="Billing.State.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Billing.State.Approved" xml:space="preserve"><value>Approved</value></data>
+  <data name="Billing.State.Rejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Billing.State.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Billing.Unit.Product" xml:space="preserve"><value>products</value></data>
+  <data name="Billing.Unit.Image" xml:space="preserve"><value>images</value></data>
+  <data name="Billing.Unit.Output" xml:space="preserve"><value>outputs</value></data>
+  <data name="Billing.Unit.Language" xml:space="preserve"><value>language units</value></data>
+  <data name="Billing.Unit.Operation" xml:space="preserve"><value>operations</value></data>
+  <data name="Billing.Reason.ProjectReservation" xml:space="preserve"><value>Project credits reserved</value></data>
+  <data name="Billing.Reason.ProjectSettlement" xml:space="preserve"><value>Successful project work</value></data>
+  <data name="Billing.Reason.ProjectReservationExpired" xml:space="preserve"><value>Unstarted reservation expired</value></data>
+  <data name="Billing.Reason.ProjectReservationCompleted" xml:space="preserve"><value>Remaining project credits released</value></data>
+  <data name="Billing.Reason.ProjectTrialUsage" xml:space="preserve"><value>Successful trial work</value></data>
+  <data name="Billing.Service.BackgroundRemoval" xml:space="preserve"><value>Background removal</value></data>
+  <data name="Billing.Service.ImageEnhancement" xml:space="preserve"><value>Image enhancement</value></data>
+  <data name="Billing.Service.LightingCorrection" xml:space="preserve"><value>Lighting correction</value></data>
+  <data name="Billing.Service.BackgroundGeneration" xml:space="preserve"><value>Background generation</value></data>
+  <data name="Billing.Service.ImageResize" xml:space="preserve"><value>Image resizing</value></data>
+  <data name="Billing.Service.DimensionOverlay" xml:space="preserve"><value>Product dimension overlays</value></data>
+  <data name="Billing.Service.ImageVariation" xml:space="preserve"><value>Additional image variations</value></data>
+  <data name="Billing.Service.ProductTitle" xml:space="preserve"><value>Product title generation</value></data>
+  <data name="Billing.Service.ShortDescription" xml:space="preserve"><value>Short description generation</value></data>
+  <data name="Billing.Service.LongDescription" xml:space="preserve"><value>Long description generation</value></data>
+  <data name="Billing.Service.SeoTitle" xml:space="preserve"><value>SEO title generation</value></data>
+  <data name="Billing.Service.SeoDescription" xml:space="preserve"><value>SEO description generation</value></data>
+  <data name="Billing.Service.Keywords" xml:space="preserve"><value>Keyword generation</value></data>
+  <data name="Billing.Service.Translation" xml:space="preserve"><value>Translation</value></data>
+  <data name="Billing.Service.BilingualContent" xml:space="preserve"><value>Bilingual content generation</value></data>
+  <data name="Billing.ReferencePending" xml:space="preserve"><value>A pending request already uses this payment reference in this workspace.</value></data>
+  <data name="Billing.AlreadyStarted" xml:space="preserve"><value>Work already started for this reservation. Reconcile its existing outcome.</value></data>
+  <data name="Ws.Permission.ViewCreditHistory" xml:space="preserve"><value>View credit transaction history</value></data>
+  <data name="Platform.Pricing.Read" xml:space="preserve"><value>Read service pricing</value></data>
+  <data name="Platform.Pricing.Write" xml:space="preserve"><value>Manage service pricing and trial services</value></data>
+  <data name="Platform.Payments.Channels.Write" xml:space="preserve"><value>Manage manual payment methods</value></data>
+  <data name="Ai.Administration" xml:space="preserve"><value>AI management</value></data>
+  <data name="Ai.Processing" xml:space="preserve"><value>Project processing</value></data>
+  <data name="Ai.Readiness" xml:space="preserve"><value>Processing readiness</value></data>
+  <data name="Ai.ProductImageQuantity" xml:space="preserve"><value>Confirmed catalog: {0} products and {1} original images.</value></data>
+  <data name="Ai.TrialBenefit" xml:space="preserve"><value>Trial credit deduction: {0}.</value></data>
+  <data name="Ai.WorkerUnavailable" xml:space="preserve"><value>Waiting for an authorized worker with the required model or image capability.</value></data>
+  <data name="Ai.ProviderUnavailable" xml:space="preserve"><value>No compatible provider and authorized worker route is configured for the selected services.</value></data>
+  <data name="Ai.ProjectChanged" xml:space="preserve"><value>The project or its confirmed catalog has changed. Return to the project and prepare a new quotation.</value></data>
+  <data name="Ai.QuoteRequired" xml:space="preserve"><value>Accept a quotation for this project before starting processing.</value></data>
+  <data name="Ai.QuoteMismatch" xml:space="preserve"><value>The quotation does not match the available processing inputs. Recalculate the quotation.</value></data>
+  <data name="Ai.OperationLimit" xml:space="preserve"><value>The selection exceeds the processing limit. Choose fewer products or images.</value></data>
+  <data name="Ai.Start" xml:space="preserve"><value>Start processing</value></data>
+  <data name="Ai.StartConfirm" xml:space="preserve"><value>Queue this project and reserve the credits and trial allowance in its accepted quotation?</value></data>
+  <data name="Ai.NoJob" xml:space="preserve"><value>This project has no processing job yet.</value></data>
+  <data name="Ai.Refresh" xml:space="preserve"><value>Refresh status</value></data>
+  <data name="Ai.ResultsUpdated" xml:space="preserve"><value>Processing finished. Refresh to see the saved results.</value></data>
+  <data name="Ai.CancelPending" xml:space="preserve"><value>Cancel pending operations</value></data>
+  <data name="Ai.CancelConfirm" xml:space="preserve"><value>Cancel operations that have not started? Running operations can finish and successful work is settled.</value></data>
+  <data name="Ai.Retry" xml:space="preserve"><value>Retry eligible operations now</value></data>
+  <data name="Ai.Results" xml:space="preserve"><value>Result previews</value></data>
+  <data name="Ai.ResultImage" xml:space="preserve"><value>Processed product image preview</value></data>
+  <data name="Ai.MissingFacts" xml:space="preserve"><value>Missing information</value></data>
+  <data name="Ai.BackgroundReview" xml:space="preserve"><value>Review edges and fine product details before using this cutout.</value></data>
+  <data name="Ai.TranslationReview" xml:space="preserve"><value>Verify that the translated wording preserves the original meaning before publishing.</value></data>
+  <data name="Ai.Forbidden" xml:space="preserve"><value>Your permissions do not allow this processing action.</value></data>
+  <data name="Ai.Missing" xml:space="preserve"><value>The requested record is unavailable.</value></data>
+  <data name="Ai.LeaseDenied" xml:space="preserve"><value>This worker lease is unavailable or expired.</value></data>
+  <data name="Ai.InvalidImage" xml:space="preserve"><value>Choose a valid supported image within the size and dimension limits.</value></data>
+  <data name="Ai.Saved" xml:space="preserve"><value>Configuration saved.</value></data>
+  <data name="Ai.Reverify" xml:space="preserve"><value>Verify your staff password and authenticator before changing AI settings or running a test.</value></data>
+  <data name="Ai.Empty" xml:space="preserve"><value>No records are available in this view.</value></data>
+  <data name="Ai.Name" xml:space="preserve"><value>Display name</value></data>
+  <data name="Ai.Priority" xml:space="preserve"><value>Routing priority</value></data>
+  <data name="Ai.ProviderType" xml:space="preserve"><value>Provider type</value></data>
+  <data name="Ai.ProviderAndModel" xml:space="preserve"><value>Provider and model</value></data>
+  <data name="Ai.Model" xml:space="preserve"><value>Model identifier</value></data>
+  <data name="Ai.AddProvider" xml:space="preserve"><value>Add provider</value></data>
+  <data name="Ai.Timeout" xml:space="preserve"><value>Request deadline in seconds</value></data>
+  <data name="Ai.Retries" xml:space="preserve"><value>Maximum retries</value></data>
+  <data name="Ai.Concurrency" xml:space="preserve"><value>Concurrent executions</value></data>
+  <data name="Ai.DailyLimit" xml:space="preserve"><value>Daily attempt limit</value></data>
+  <data name="Ai.Environment" xml:space="preserve"><value>Allowed environment</value></data>
+  <data name="Ai.Fallback" xml:space="preserve"><value>Allow another compatible route when this route is offline</value></data>
+  <data name="Ai.ConfigConfirm" xml:space="preserve"><value>Save this configuration change?</value></data>
+  <data name="Ai.WorkerSeen" xml:space="preserve"><value>Last heartbeat</value></data>
+  <data name="Ai.AddWorker" xml:space="preserve"><value>Register worker</value></data>
+  <data name="Ai.WorkerDigest" xml:space="preserve"><value>Worker credential digest</value></data>
+  <data name="Ai.WorkerDigestHelp" xml:space="preserve"><value>Enter the SHA-256 digest from the worker setup command. Leave it blank when retaining the existing credential.</value></data>
+  <data name="Ai.WorkerConfirm" xml:space="preserve"><value>Save this worker configuration? Revocation or rotation ends its current lease.</value></data>
+  <data name="Ai.PromptTemplate" xml:space="preserve"><value>Prompt template</value></data>
+  <data name="Ai.SaveVersion" xml:space="preserve"><value>Save new version</value></data>
+  <data name="Ai.Preview" xml:space="preserve"><value>Preview resolved prompt</value></data>
+  <data name="Ai.Activate" xml:space="preserve"><value>Activate this version</value></data>
+  <data name="Ai.JobCounts" xml:space="preserve"><value>Pending {0} · Running {1} · Successful {2} · Failed {3} · Cancelled {4}</value></data>
+  <data name="Ai.UsagePeriod" xml:space="preserve"><value>Recorded usage in the last 30 days. Token totals include attempts that reported token counts.</value></data>
+  <data name="Ai.Attempts" xml:space="preserve"><value>Attempts and failures</value></data>
+  <data name="Ai.Tokens" xml:space="preserve"><value>Input / output tokens</value></data>
+  <data name="Ai.Duration" xml:space="preserve"><value>Execution duration (ms)</value></data>
+  <data name="Ai.PlaygroundHelp" xml:space="preserve"><value>Local tests can use your entries. Gemini uses only the built-in synthetic sample when the unbilled route is enabled. Playground runs never use merchant credits or trial allowances.</value></data>
+  <data name="Ai.Input" xml:space="preserve"><value>Original test input</value></data>
+  <data name="Ai.DefaultPrompt" xml:space="preserve"><value>Use the active version</value></data>
+  <data name="Ai.ApprovedSample" xml:space="preserve"><value>Use the built-in synthetic sample</value></data>
+  <data name="Ai.SampleName" xml:space="preserve"><value>Sample product name</value></data>
+  <data name="Ai.SampleDescription" xml:space="preserve"><value>Sample description</value></data>
+  <data name="Ai.TemporaryInstructions" xml:space="preserve"><value>Temporary local style instructions</value></data>
+  <data name="Ai.ImageSize" xml:space="preserve"><value>Output size (pixels)</value></data>
+  <data name="Ai.Padding" xml:space="preserve"><value>Padding (pixels)</value></data>
+  <data name="Ai.ImageQuality" xml:space="preserve"><value>Image encoding quality</value></data>
+  <data name="Ai.BackgroundColor" xml:space="preserve"><value>Solid background color (#RRGGBB)</value></data>
+  <data name="Ai.Brightness" xml:space="preserve"><value>Brightness correction</value></data>
+  <data name="Ai.Contrast" xml:space="preserve"><value>Contrast correction</value></data>
+  <data name="Ai.Format" xml:space="preserve"><value>Output format</value></data>
+  <data name="Ai.SampleConfirm" xml:space="preserve"><value>Run this test with the selected provider and model?</value></data>
+  <data name="Ai.RunTest" xml:space="preserve"><value>Run test</value></data>
+  <data name="Ai.InvalidSettings" xml:space="preserve"><value>Check the settings and select supported values.</value></data>
+  <data name="Ai.ExternalDisabled" xml:space="preserve"><value>Gemini requires an explicitly configured unbilled project and approved model. Its route permits the built-in sample only.</value></data>
+  <data name="Ai.Conflict" xml:space="preserve"><value>The record changed. Refresh and retry.</value></data>
+  <data name="Ai.InvalidPrompt" xml:space="preserve"><value>Enter a valid prompt with supported placeholders.</value></data>
+  <data name="Ai.InvalidWorkerHash" xml:space="preserve"><value>Enter the 64-character hexadecimal registration digest.</value></data>
+  <data name="Ai.SampleNameRequired" xml:space="preserve"><value>Enter a sample product name or choose the built-in sample.</value></data>
+  <data name="Ai.PlaygroundLimit" xml:space="preserve"><value>Your playground limit has been reached. Try again later.</value></data>
+  <data name="Ai.Admin.providers" xml:space="preserve"><value>Providers</value></data>
+  <data name="Ai.Admin.models" xml:space="preserve"><value>Models</value></data>
+  <data name="Ai.Admin.routing" xml:space="preserve"><value>Service routing</value></data>
+  <data name="Ai.Admin.prompts" xml:space="preserve"><value>Prompt templates</value></data>
+  <data name="Ai.Admin.jobs" xml:space="preserve"><value>Processing jobs</value></data>
+  <data name="Ai.Admin.workers" xml:space="preserve"><value>Workers</value></data>
+  <data name="Ai.Admin.usage" xml:space="preserve"><value>Usage</value></data>
+  <data name="Ai.Admin.playground" xml:space="preserve"><value>AI playground</value></data>
+  <data name="Ai.Admin.errors" xml:space="preserve"><value>Error history</value></data>
+  <data name="Ai.Provider.LocalImage" xml:space="preserve"><value>Deterministic local image processor</value></data>
+  <data name="Ai.Provider.Ollama" xml:space="preserve"><value>Local Ollama</value></data>
+  <data name="Ai.Provider.Gemini" xml:space="preserve"><value>Gemini synthetic samples only</value></data>
+  <data name="Ai.Environment.All" xml:space="preserve"><value>All configured environments</value></data>
+  <data name="Ai.Environment.Development" xml:space="preserve"><value>Development</value></data>
+  <data name="Ai.Environment.Staging" xml:space="preserve"><value>Staging</value></data>
+  <data name="Ai.Environment.Production" xml:space="preserve"><value>Production</value></data>
+  <data name="Ai.Job.Pending" xml:space="preserve"><value>Queued</value></data>
+  <data name="Ai.Job.Running" xml:space="preserve"><value>Processing</value></data>
+  <data name="Ai.Job.AwaitingReview" xml:space="preserve"><value>Ready for review</value></data>
+  <data name="Ai.Job.Failed" xml:space="preserve"><value>Processing failed</value></data>
+  <data name="Ai.Job.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Ai.Operation.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Ai.Operation.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Ai.Operation.Succeeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Ai.Operation.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Ai.Operation.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Ai.Count.pending" xml:space="preserve"><value>Remaining</value></data>
+  <data name="Ai.Count.running" xml:space="preserve"><value>Running</value></data>
+  <data name="Ai.Count.succeeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Ai.Count.failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Ai.Count.cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Ai.Failure.Unavailable" xml:space="preserve"><value>The provider or worker input was unavailable.</value></data>
+  <data name="Ai.Failure.Quota" xml:space="preserve"><value>The provider quota has been reached. Pending work waits for the next quota window.</value></data>
+  <data name="Ai.Failure.InvalidOutput" xml:space="preserve"><value>The result failed content validation.</value></data>
+  <data name="Ai.Failure.InvalidImage" xml:space="preserve"><value>The image failed validation.</value></data>
+  <data name="Ai.Failure.AmbiguousBackground" xml:space="preserve"><value>The background cannot be separated safely using the local image processor.</value></data>
+  <data name="Ai.Failure.MissingDimensions" xml:space="preserve"><value>Verified dimensions are required for an overlay.</value></data>
+  <data name="Ai.Failure.TimedOut" xml:space="preserve"><value>The operation timed out.</value></data>
+  <data name="Ai.Failure.Interrupted" xml:space="preserve"><value>The worker connection or operation was interrupted.</value></data>
+  <data name="Ai.Failure.AccessRevoked" xml:space="preserve"><value>The initiating merchant’s authorization is no longer valid.</value></data>
+  <data name="Ai.Failure.Rejected" xml:space="preserve"><value>The provider refused the request.</value></data>
+  <data name="Ai.Cost.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Ai.Cost.Estimated" xml:space="preserve"><value>Estimated</value></data>
+  <data name="Ai.Cost.Measured" xml:space="preserve"><value>Measured</value></data>
+  <data name="Billing.Service.ProductAttributes" xml:space="preserve"><value>Product attribute extraction</value></data>
+  <data name="Platform.AI.Read" xml:space="preserve"><value>View AI operations</value></data>
+  <data name="Platform.AI.Manage" xml:space="preserve"><value>Manage AI configuration and run playground tests</value></data>
+  <data name="Ai.Job.Cancelling" xml:space="preserve"><value>Waiting for running operations to finish</value></data>
 </root>

@@ -1,7 +1,21 @@
 @page
 @model ErrorModel
-
-<h1>@Text["Error.Title"]</h1>
-<p role="alert">@Text["Error.Message"]</p>
-<p>@Text["Error.Reference", Model.RequestId]</p>
-<a asp-page="/Index">@Text["Error.Home"]</a>
+@{
+    var (title, detail) = Response.StatusCode switch
+    {
+        403 => ("Platform.Denied", "Platform.Denied.Detail"),
+        404 => ("Journey.NotFound", "Journey.NotFoundDetail"),
+        429 => ("Journey.Wait", "Identity.TooManyRequests"),
+        400 or 405 => ("Journey.RequestExpired", "Journey.TryAgain"),
+        _ => ("Error.Title", "Error.Message")
+    };
+    ViewData["Title"] = Text[title];
+}
+<section class="journey-notice ui-card ui-stack">
+    <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("circle-alert")' /></span>
+    <h1>@Text[title]</h1>
+    <p role="alert">@Text[detail]</p>
+    <div class="ui-row">
+        <a class="ui-button ui-button--primary" asp-page="/Index" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Error.Home"]</a>
+    </div>
+</section>

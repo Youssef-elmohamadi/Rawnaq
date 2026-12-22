@@ -1,0 +1,18 @@
+@model IndexModel
+@{
+    var workspace = Model.Workspace;
+    var culture = Model.Culture;
+}
+@foreach (var row in Model.Listing.Items)
+{
+    <tr role="row">
+        <th role="rowheader" scope="row"><a asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@row.Id" asp-route-culture="@culture"><bdi>@row.Name</bdi></a></th>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Store"]</span><bdi>@row.Store</bdi></td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Ws.Status"]</span><partial name="_Status" model="row.Status" /></td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Products"]</span>@row.Products</td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Images"]</span>@row.Images</td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Store.UpdatedAt"]</span>
+            <time datetime="@row.UpdatedAtUtc.ToString("O", CultureInfo.InvariantCulture)">@row.UpdatedAtUtc.ToString("g") UTC</time></td>
+        <td role="cell"><partial name="_ProjectActions" model="new ProjectListActions(Model, row)" /></td>
+    </tr>
+}

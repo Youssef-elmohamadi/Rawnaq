@@ -105,6 +105,10 @@ public sealed class RegistrationLiveBrowserTests
             Assert.Equal(accountsBefore + 1, await db.Accounts.CountAsync(cancellation));
             Assert.Equal(1, await db.Database.SqlQuery<long>(
                 $"SELECT COUNT(*) AS Value FROM RegistrationConsents WHERE UserId = {merchant.Id}").SingleAsync(cancellation));
+            using var deliveryTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            deliveryTimeout.CancelAfter(TimeSpan.FromSeconds(30));
+            while (!await db.VerificationOutbox.AsNoTracking().AnyAsync(row => row.UserId == merchant.Id && row.SentAtUtc != null, deliveryTimeout.Token))
+                await Task.Delay(100, deliveryTimeout.Token);
             Assert.Equal(1, await db.Database.SqlQuery<long>(
                 $"SELECT COUNT(*) AS Value FROM VerificationOutbox WHERE UserId = {merchant.Id} AND SentAtUtc IS NOT NULL")
                 .SingleAsync(cancellation));

@@ -1,0 +1,21 @@
+@model ProjectStatus
+@{
+    var (tone, icon) = Model switch
+    {
+        ProjectStatus.Draft => ("quiet", "file-text"),
+        ProjectStatus.Importing => ("active", "file-spreadsheet"),
+        ProjectStatus.MappingRequired => ("attention", "circle-alert"),
+        ProjectStatus.ReadyForProcessing => ("success", "check"),
+        ProjectStatus.Queued => ("active", "layers"),
+        ProjectStatus.Processing => ("active", "loader-circle"),
+        ProjectStatus.AwaitingReview => ("attention", "clipboard-list"),
+        ProjectStatus.Completed => ("success", "check"),
+        ProjectStatus.Failed => ("error", "circle-alert"),
+        ProjectStatus.Archived => ("quiet", "inbox"),
+        _ => ("quiet", "info")
+    };
+}
+<span class="ws-badge project-status" data-project-status="@Model" data-tone="@tone">
+    <partial name="Components/_Icon" model="new IconSpec(icon)" />
+    <span>@Text["Project.Status." + Model]</span>
+</span>

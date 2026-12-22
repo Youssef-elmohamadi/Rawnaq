@@ -67,12 +67,15 @@ public sealed class RegistrationDatabaseTests
         var request = new MerchantRegistration("Test merchant", address, "a long example passphrase", "en", "test-1", "test-2");
         var accountsBefore = await admin.Accounts.CountAsync(cancellation);
 
-        async Task Register(MerchantRegistration input)
+        async Task<RegistrationOutcome> Register(MerchantRegistration input)
         {
             await using var scope = provider.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IRegistration>().RegisterAsync(input, ConfirmPage, cancellation);
+            return await scope.ServiceProvider.GetRequiredService<IRegistration>().RegisterAsync(input, ConfirmPage, cancellation);
         }
 
+        Assert.Equal(RegistrationOutcome.InvalidName, await Register(request with { Name = " " }));
+        Assert.Equal(RegistrationOutcome.InvalidEmail, await Register(request with { Email = "invalid" }));
+        Assert.Equal(RegistrationOutcome.InvalidPassword, await Register(request with { Password = "short" }));
         fail.Enabled = true;
         var failedAddress = $"{Guid.NewGuid():N}@example.invalid";
         await Assert.ThrowsAsync<InvalidOperationException>(() => Register(request with { Email = failedAddress }));
@@ -81,13 +84,22 @@ public sealed class RegistrationDatabaseTests
         Assert.False(await admin.Users.AnyAsync(user => user.Email == failedAddress, cancellation));
         Assert.Empty(mailbox.Messages);
 
-        await Task.WhenAll(Register(request), Register(request with { Email = address.ToUpperInvariant() }));
+        var outcomes = await Task.WhenAll(Register(request), Register(request with { Email = address.ToUpperInvariant() }));
+        Assert.All(outcomes, outcome => Assert.Equal(RegistrationOutcome.Accepted, outcome));
         Assert.Equal(accountsBefore + 1, await admin.Accounts.CountAsync(cancellation));
-        var merchant = await admin.Users.AsNoTracking().SingleAsync(user => user.Email == address, cancellation);
+        var merchant = await admin.Users.AsNoTracking().SingleAsync(user => user.NormalizedEmail == address.ToUpperInvariant(), cancellation);
         Assert.Equal(UserKind.Merchant, merchant.Kind);
         Assert.Equal(1, await admin.Database.SqlQuery<long>(
             $"SELECT COUNT(*) AS Value FROM MerchantMemberships WHERE UserId={merchant.Id} AND Role=1").SingleAsync(cancellation));
         Assert.False(merchant.EmailConfirmed);
+        async Task Dispatch()
+        {
+            await using var worker = provider.CreateAsyncScope();
+            await worker.ServiceProvider.GetRequiredService<Rawnaq.Infrastructure.Accounts.AccountEmailDispatcher>()
+                .DispatchAsync(cancellation);
+        }
+        Assert.Empty(mailbox.Messages);
+        await Dispatch();
         var original = Assert.Single(mailbox.Messages);
         await using var scope = provider.CreateAsyncScope();
         var registration = scope.ServiceProvider.GetRequiredService<IRegistration>();
@@ -95,25 +107,32 @@ public sealed class RegistrationDatabaseTests
         Assert.False((await signIn.CheckPasswordSignInAsync(merchant, request.Password, true)).Succeeded);
 
         await registration.ResendAsync(address, ConfirmPage, cancellation);
+
+        await Dispatch();
         Assert.Single(mailbox.Messages);
         for (var i = 1; i <= 4; i++)
         {
             clock.Advance(TimeSpan.FromMinutes(1));
             await registration.ResendAsync(address, ConfirmPage, cancellation);
+            await Dispatch();
         }
         clock.Advance(TimeSpan.FromMinutes(1));
         await registration.ResendAsync(address, ConfirmPage, cancellation);
+        await Dispatch();
         await registration.ResendAsync("unknown@example.invalid", ConfirmPage, cancellation);
+        await Dispatch();
         Assert.Equal(5, mailbox.Messages.Count);
 
         // Reject a delivery failure without undoing registration. A later eligible resend can deliver.
         mailbox.Available = false;
         clock.Advance(TimeSpan.FromHours(1));
         await registration.ResendAsync(address, ConfirmPage, cancellation);
+        await Dispatch();
         Assert.Equal(5, mailbox.Messages.Count);
         mailbox.Available = true;
         clock.Advance(TimeSpan.FromMinutes(1));
         await registration.ResendAsync(address, ConfirmPage, cancellation);
+        await Dispatch();
         Assert.Equal(6, mailbox.Messages.Count);
 
         var token = original.ConfirmationLink!.Fragment[1..].Split('.', 2)[1];
@@ -125,8 +144,11 @@ public sealed class RegistrationDatabaseTests
         Assert.False(await registration.ConfirmAsync(merchant.Id, "A" + token, cancellation));
         Assert.True(await registration.ConfirmAsync(merchant.Id, token, cancellation));
         Assert.False(await registration.ConfirmAsync(merchant.Id, token, cancellation));
+        Assert.Equal(RegistrationOutcome.Accepted, await Register(request));
         await registration.ResendAsync(address, ConfirmPage, cancellation);
+        await Dispatch();
         Assert.Equal(6, mailbox.Messages.Count);
+        Assert.Equal(accountsBefore + 1, await admin.Accounts.CountAsync(cancellation));
     }
 
     internal static MySqlConnectionStringBuilder ReadConnection(string variable)

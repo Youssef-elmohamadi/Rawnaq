@@ -1,35 +1,89 @@
 @page "{tenantId:long}"
 @model Account.TenantSettingsModel
 @using Rawnaq.Application.Accounts
-@{ Layout = "_CustomerLayout"; var settings = Model.Settings!; }
-<section class="ui-stack ui-account-settings">
-    <h1>@Text["Settings.TenantTitle"] <bdi>#@Model.TenantId</bdi></h1>
-    @if (Model.Feedback is { } feedback) { <p class="ui-card" role="status">@Text[feedback]</p> }
-    @if (settings.Deletion.Status == DeletionStatus.AwaitingPolicy)
+@{
+    Layout = "_CustomerLayout";
+    var settings = Model.Settings!;
+    var name = string.IsNullOrWhiteSpace(settings.Name) ? Text["Ws.Unnamed"] : settings.Name;
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var state = settings.Deletion.Status;
+}
+<section class="ws-page">
+    <header class="ws-heading"><h1>@Text["Settings.TenantTitle"]</h1></header>
+    @if (!Model.Leaving && (!Model.Deleting || state == DeletionStatus.AwaitingPolicy || string.IsNullOrWhiteSpace(settings.Name) && state == DeletionStatus.None) && !ViewData.ModelState.IsValid) { <partial name="Components/_ValidationSummary" /> }
+    @if (Model.Feedback is { } feedback) { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[feedback], feedback is "Settings.Saved" or "Validation.DeletionCancelled" or "Validation.DeletionRequested" ? FeedbackKind.Success : FeedbackKind.Error)' /> }
+    @if (state != DeletionStatus.AwaitingPolicy)
     {
-        <partial name="_DeletionSettings" model="(settings.Deletion, settings.UsesMfa, (long?)Model.TenantId)" />
-    }
-    else if (settings.IsOwner)
-    {
-        <form method="post" asp-page-handler="Rename" asp-route-tenantId="@Model.TenantId"
-              asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack" data-single-submit>
-            <label class="ui-field">@Text["Settings.TenantName"]
-                <input name="name" value="@settings.Name" maxlength="160" required
-                       data-required-message="@Text["Registration.NameRequired"]" />
-            </label>
-            <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.Save"], Submit: true)' />
-        </form>
-        <partial name="_DeletionSettings" model="(settings.Deletion, settings.UsesMfa, (long?)Model.TenantId)" />
-    }
-    else
-    {
-        <section class="ui-card ui-stack">
-            <h2>@Text["Settings.Leave"]</h2>
-            <p>@Text["Settings.LeaveImpact"]</p>
-            <form method="post" asp-page-handler="Leave" asp-route-tenantId="@Model.TenantId"
-                  asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-single-submit>
-                <partial name="Components/_Button" model='new ButtonSpec(Text["Settings.ConfirmLeave"], ButtonVariant.Secondary, Submit: true)' />
+        <section class="ws-panel"><h2>@Text["Ws.Basic"]</h2>
+        @if (settings.IsOwner && state == DeletionStatus.None)
+        {
+            <form method="post" novalidate asp-page-handler="Rename" asp-route-tenantId="@Model.TenantId" asp-route-culture="@culture" data-watch-edits>
+                <label class="ui-field">@Text["Settings.TenantName"]
+                    <input name="name" value="@(Model.EnteredName ?? settings.Name)" maxlength="160" required aria-describedby="issue-rename.name"
+                           data-required-message="@Text["Ws.NameRequired"]" />
+                </label>
+                <partial name="Components/_FieldIssue" model='@("rename.name")' />
+                <div class="ws-row"><button type="submit" class="ui-button ws-primary">@Text["Settings.Save"]</button>
+                    <a class="ui-button ws-secondary" asp-page="./TenantSettings" asp-route-tenantId="@Model.TenantId" asp-route-culture="@culture">@Text["Crud.Discard"]</a></div>
             </form>
+        }
+        else { <p><bdi>@name</bdi></p> }
+        </section>
+        @if (settings.IsOwner)
+        {
+            <section class="ws-panel"><h2>@Text["Ws.Transfer"]</h2><p>@Text["Ws.TransferDetail"]</p></section>
+        }
+    }
+    @if (state != DeletionStatus.None || settings.IsOwner)
+    {
+        var scheduled = state == DeletionStatus.Scheduled;
+        <section class="ws-panel ws-danger-zone">
+            <h2>@Text[state == DeletionStatus.None ? "Ws.DeleteWorkspace" : "Ws.DeletionStatus"]</h2>
+            @if (state == DeletionStatus.Scheduled)
+            {
+                <p>@Text["Ws.DaysLeft", Model.RemainingDays] <time datetime="@settings.Deletion.ExecuteAfter?.ToString("O")">@settings.Deletion.ExecuteAfter?.ToString("u")</time></p>
+            }
+            else { <p>@Text[state == DeletionStatus.None ? "Settings.DeleteTenantImpact" : "Settings.Deletion.AwaitingPolicy"]</p> }
+            @if (settings.IsOwner && state != DeletionStatus.AwaitingPolicy)
+            {
+                @if (!scheduled && string.IsNullOrWhiteSpace(settings.Name)) { <p>@Text["Ws.NameFirst"]</p> }
+                else
+                {
+                    var action = Text[scheduled ? "Settings.CancelDeletion" : "Settings.RequestDeletion"];
+                    <button type="button" class="ui-button @(scheduled ? "ws-primary" : "ws-danger")" data-ws-open="workspace-deletion" commandfor="workspace-deletion" command="show-modal">@Text[scheduled ? "Ws.CancelRequest" : "Ws.Request"]</button>
+                    <dialog class="ws-dialog" id="workspace-deletion" aria-labelledby="delete-title" open="@Model.Deleting" data-ws-modal>
+                        <h2 id="delete-title">@Text[scheduled ? "Ws.CancelTitle" : "Ws.DeleteTitle", name]</h2>
+                        <p>@Text[scheduled ? "Ws.CancelDetail" : "Settings.DeleteTenantImpact"]</p>
+                        <form method="post" novalidate asp-page-handler="Deletion" asp-route-tenantId="@Model.TenantId" asp-route-culture="@culture">
+                            @if (Model.Deleting && !ViewData.ModelState.IsValid) { <partial name="Components/_ValidationSummary" /> }
+                            <input type="hidden" name="cancel" value="@(scheduled ? "true" : "false")" />
+                            @if (!scheduled)
+                            {
+                                <label class="ui-field">@Text["Ws.TypeName", name]
+                                    <input name="confirmationName" value="@Model.ConfirmedName" required maxlength="160" autocomplete="off" aria-describedby="issue-deletion.confirmationName" />
+                                </label>
+                                <partial name="Components/_FieldIssue" model='@("deletion.confirmationName")' />
+                            }
+                            <partial name="_TwoFactorPassword" model='@("deletion")' />
+                            @if (settings.UsesMfa) { <partial name="_TwoFactorCode" model='@("deletion")' /> }
+                            <div class="ws-row"><button type="submit" class="ui-button @(scheduled ? "ws-primary" : "ws-danger")">@action</button><partial name="Dashboard/_WorkspaceCancel" model='@("workspace-deletion")' /></div>
+                        </form>
+                    </dialog>
+                }
+            }
+        </section>
+    }
+    @if (!settings.IsOwner && state != DeletionStatus.AwaitingPolicy)
+    {
+        <section class="ws-panel"><h2>@Text["Settings.Leave"]</h2><p>@Text["Settings.LeaveImpact"]</p>
+            <button type="button" class="ui-button ws-secondary ws-danger-text" data-ws-open="workspace-leave" commandfor="workspace-leave" command="show-modal">@Text["Settings.Leave"]</button>
+            <dialog class="ws-dialog" id="workspace-leave" open="@Model.Leaving" aria-labelledby="leave-title" data-ws-modal>
+                @if (Model.Leaving) { <partial name="Components/_ValidationSummary" /> }
+                <h2 id="leave-title">@Text["Ws.LeaveTitle", name]</h2><p>@Text["Settings.LeaveImpact"]</p>
+                <form method="post" asp-page-handler="Leave" asp-route-tenantId="@Model.TenantId" asp-route-culture="@culture">
+                    <div class="ws-row"><button type="submit" class="ui-button ws-danger">@Text["Settings.ConfirmLeave"]</button><partial name="Dashboard/_WorkspaceCancel" model='@("workspace-leave")' /></div>
+                </form>
+            </dialog>
         </section>
     }
 </section>

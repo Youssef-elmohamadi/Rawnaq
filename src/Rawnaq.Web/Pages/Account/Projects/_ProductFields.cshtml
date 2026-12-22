@@ -1,0 +1,20 @@
+@model ProductEditorFields
+<div class="records-grid">
+    @foreach (var field in Model.Fields)
+    {
+        var value = Model.Page.Values.GetValueOrDefault(field);
+        var error = ViewData.ModelState[$"values[{field}]"]?.Errors.FirstOrDefault()?.ErrorMessage;
+        var multiline = field is ProductField.Description or ProductField.Attributes or ProductField.ImageReferences;
+        <div class="ui-field @(multiline ? "project-field-wide" : null)">
+            <label for="product-@field">@Text["Project.Field." + field]</label>
+            @if (multiline)
+            { <textarea rows="3" id="product-@field" name="values[@field]" maxlength="@CatalogRules.MaxLength(field)" aria-describedby="error-@field">@value</textarea> }
+            else
+            {
+                <input id="product-@field" name="values[@field]" value="@value" maxlength="@CatalogRules.MaxLength(field)"
+                       required="@(field == ProductField.Name)" aria-describedby="error-@field" />
+            }
+            <span id="error-@field" class="field-validation-error">@error</span>
+        </div>
+    }
+</div>

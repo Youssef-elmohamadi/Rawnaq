@@ -1,0 +1,16 @@
+<dialog class="ws-dialog project-image-preview" aria-labelledby="project-image-preview-title"
+        data-project-preview data-image-loading="@Text["Project.ImageLoading"]" data-image-unavailable="@Text["Project.ImageUnavailable"]">
+    <header>
+        <h2 id="project-image-preview-title">@Text["Project.PreviewImage"]</h2>
+        <bdi data-preview-name></bdi>
+    </header>
+    <div class="project-preview-stage" data-preview-stage></div>
+    <p role="status" data-preview-status></p>
+    <form method="dialog">
+        <div class="ws-row">
+            <button type="submit" class="ui-button ws-secondary" autofocus>@Text["Ui.Close"]</button>
+            <a class="ui-button ws-secondary" data-preview-download>@Text["Project.DownloadImage"]</a>
+        </div>
+    </form>
+</dialog>
+<script src="~/js/project-image-preview.js" asp-append-version="true" defer></script>

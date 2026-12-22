@@ -1,6 +1,6 @@
 # Rawnaq UI-R1.2 visual reference
 
-The owner approved the visual direction, identity, typography, colors, split authentication layouts, and dashboard structure. These 17 original Arabic, light-theme, desktop captures use a 1440 × 1000 viewport and may extend below it. They are design references with illustrative data.
+These are optional historical references. The prior visual approval is superseded as a design constraint. These 17 original Arabic, light-theme desktop captures use a 1440 × 1000 viewport and illustrative data. Antigravity may choose a different visual direction while preserving the approved name, original logo, slogan and functional requirements.
 
 | Area | Reference captures |
 |---|---|

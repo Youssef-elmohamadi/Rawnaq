@@ -94,6 +94,8 @@ Rawnaq (رونق), marketed as «منتجاتك برونق جديد», is a self
 - Audit administrative actions and restrict access to customer assets to authorized support needs.
 
 ## 5. Non-functional requirements
+
+- Hosted [Staging](STAGING.md) exercises all implemented workflows with Production security controls and isolated data and real service accounts. Use payment sandboxes when approved financial integrations are introduced. Keep developer tools, mocks and search indexing disabled. Require hosted functional verification for applicable phase acceptance. Production legal and commercial approvals remain separate launch gates.
 - Tenant isolation, role-based authorization and secure secret storage.
 - Validate uploaded file types and sizes; protect against malicious files, spreadsheet formula injection and unsafe remote URLs.
 - Do not send unnecessary customer data to AI providers; verify retention and commercial terms.
@@ -135,7 +137,7 @@ The MVP must record sensitive administrative changes, including credit adjustmen
 - Stores and projects: multiple stores per account and multiple projects per store; retain original imports, settings and results. Grid default, table alternative, search by name/SKU, actual progress, pause new scheduling and safe retry. Partial exports include only completed merchant-reviewed items; re-export without new processing is free.
 - Public website: home, pricing, contact, FAQ, bilingual blog and article pages, legal pages. Blog supports drafts, scheduling, categories, covers and SEO.
 - UX: optional skippable onboarding; clear next steps, validation and recovery. Support tickets with private attachments, persisted conversation, SignalR and statuses Open, Waiting for Support, Waiting for Customer, Resolved, Closed.
-- Design: Razor Pages, Tailwind CSS, Alpine.js, Lucide, locally hosted Cairo/Inter fonts; no React or Angular. Blue/navy identity, saved light/dark/system preference, RTL/LTR, responsive navigation and tables, accessible keyboard/focus and reduced motion. Target WCAG 2.2 AA; subtle 150–300 ms transitions and real progress.
+- Frontend: Razor Pages, Tailwind CSS, Alpine.js and Lucide with locally hosted assets. No React or Angular. Preserve the Rawnaq / رونق name, original logo and slogan «منتجاتك برونق جديد». Antigravity owns visual design. Keep Arabic RTL and English LTR, saved Light/Dark/System preferences, responsive behavior, keyboard and screen-reader access, visible focus, reduced motion and actual progress. Target WCAG 2.2 AA.
 - Admin: separate area, least-privilege roles Super Admin, Finance, Support, Content Manager and Operations; granular server-side permissions, no self-escalation, case-linked audited asset access. Reports distinguish cash receipts, credit consumption and estimated provider costs. Manual payment verification and atomic credit grants; no online gateway. Coupons support percent, fixed discount or free credits with eligibility and redemption limits; no stacking by default.
 - Providers: admin-configured priority, usage limits, alerts and health; pause on exhausted free quota or use explicitly approved eligible fallback. No silent paid switch. Secrets excluded from UI/logs.
 - Backups: every 24 hours, seven-day retention in separate encrypted storage, monitored and tested restoration in isolation.

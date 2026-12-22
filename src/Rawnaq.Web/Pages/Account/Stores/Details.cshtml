@@ -1,0 +1,72 @@
+@page "/Account/Stores/{tenantId:long}/{storeId:long}"
+@model DetailsModel
+@inject Rawnaq.Application.Projects.IProjects Projects
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var store = Model.View.Store;
+    var item = store.Summary;
+    var profile = store.Profile;
+    var notice = Model.StoreNotice;
+    var projectAccess = await Projects.AccessAsync(Model.Workspace, Model.HttpContext.RequestAborted);
+    ViewData["Title"] = item.Name;
+}
+<section class="ws-page stores-page">
+    <header class="ws-heading">
+        <div class="store-card-head"><partial name="_StoreLogo" model='new StoreLogoSpec(Model.Workspace, item.Id, item.HasLogo)' />
+            <div class="store-heading"><a asp-page="./Index" asp-route-tenantId="@Model.Workspace" asp-route-culture="@culture">@Text["Store.List"]</a><h1><bdi>@item.Name</bdi></h1></div>
+        </div>
+        <div class="ws-row">
+        <a class="ui-button ws-secondary" asp-page="/Account/Projects/Index" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@item.Id" asp-route-culture="@culture">@Text["Project.List"]</a>
+        @if (projectAccess?.Edit == true && !item.Archived)
+        { <a class="ui-button ws-primary" asp-page="/Account/Projects/Setup" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@item.Id" asp-route-culture="@culture">@Text["Project.Add"]</a> }
+        @if (Model.View.Access.EditBrand && !item.Archived)
+        { <a class="ui-button ws-primary" asp-page="./Edit" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@item.Id" asp-route-culture="@culture">@Text["Store.Edit"]</a> }
+        @if (Model.View.Access.Manage)
+        {
+            <button type="button" id="store-status" class="ui-button ws-secondary" data-ws-open="store-status-dialog" commandfor="store-status-dialog" command="show-modal">@Text[item.Archived ? "Store.Restore" : "Store.Archive"]</button>
+        }
+        </div>
+    </header>
+    @if (notice is not null)
+    { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], notice == "Store.Conflict" ? FeedbackKind.Error : FeedbackKind.Success)' /> }
+    <div class="store-details">
+        <section class="ws-panel">
+            <h2>@Text["Ws.Basic"]</h2>
+            <dl>
+                <dt>@Text["Ws.Status"]</dt><dd><partial name="_StoreStatus" model="item.Archived" /></dd>
+                @if (item.Platform is { } platform) { <dt>@Text["Store.Platform"]</dt><dd>@Text["Store.Platform." + platform]</dd> }
+                @if (item.Category is { } category) { <dt>@Text["Store.Category"]</dt><dd><bdi>@category</bdi></dd> }
+                @if (item.Website is { } url) { <dt>@Text["Store.Website"]</dt><dd><a href="@url" target="_blank" rel="noopener noreferrer"><bdi>@url</bdi></a></dd> }
+                <dt>@Text["Store.CreatedAt"]</dt><dd><time datetime="@store.CreatedAtUtc.ToString("O", CultureInfo.InvariantCulture)">@store.CreatedAtUtc.ToString("g") UTC</time></dd>
+                <dt>@Text["Store.UpdatedAt"]</dt><dd><time datetime="@store.UpdatedAtUtc.ToString("O", CultureInfo.InvariantCulture)">@store.UpdatedAtUtc.ToString("g") UTC</time></dd>
+            </dl>
+            @if (store.Description is { } description) { <p class="store-copy">@description</p> }
+        </section>
+        <section class="ws-panel">
+            <h2>@Text["Store.Brand"]</h2>
+            @if (profile == new StoreProfile(null, null, null, null, null, null)) { <p>@Text["Store.NoBrand"]</p> }
+            <dl>
+                @foreach (var (label, color) in new[] { ("Store.PrimaryColor", profile.PrimaryColor), ("Store.SecondaryColor", profile.SecondaryColor) })
+                {
+                    if (color is not null) { <dt>@Text[label]</dt><dd class="ws-row"><input type="color" value="@color" aria-hidden="true" disabled /><bdi>@color</bdi></dd> }
+                }
+                @if (profile.Audience is not null) { <dt>@Text["Store.Audience"]</dt><dd class="store-copy">@profile.Audience</dd> }
+                @if (profile.Language is { } language) { <dt>@Text["Store.Language"]</dt><dd>@Text["Store.Language." + language]</dd> }
+                @if (profile.Tone is { } tone) { <dt>@Text["Store.Tone"]</dt><dd>@Text["Store.Tone." + tone]</dd> }
+                @if (profile.Instructions is not null) { <dt>@Text["Store.Instructions"]</dt><dd class="store-copy">@profile.Instructions</dd> }
+            </dl>
+        </section>
+    </div>
+    @if (Model.View.Access.Manage)
+    {
+        <dialog class="ws-dialog" id="store-status-dialog" data-ws-modal aria-labelledby="store-status-title">
+            <h2 id="store-status-title">@Text[item.Archived ? "Store.Restore" : "Store.Archive"]</h2>
+            <p>@Text[item.Archived ? "Store.RestoreDetail" : "Store.ArchiveDetail", item.Name]</p>
+            <form method="post" asp-page-handler="Archive" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@item.Id" asp-route-culture="@culture">
+                <input type="hidden" name="version" value="@item.Version" /><input type="hidden" name="archive" value="@(item.Archived ? "false" : "true")" />
+                <div class="ws-row"><button type="submit" class="ui-button @(item.Archived ? "ws-primary" : "ws-danger")">@Text[item.Archived ? "Store.Restore" : "Store.Archive"]</button>
+                    <partial name="Dashboard/_WorkspaceCancel" model='@("store-status-dialog")' /></div>
+            </form>
+        </dialog>
+    }
+</section>

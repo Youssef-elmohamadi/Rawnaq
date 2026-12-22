@@ -348,11 +348,9 @@
   <data name="Registration.CheckTitle" xml:space="preserve">
     <value>تحقق من بريدك</value>
   </data>
-  <data name="Registration.CheckDetail" xml:space="preserve">
-    <value>إذا كان العنوان مؤهلًا، فسيُرسل إليه رابط تأكيد. تحقّق من بريدك أو اطلب رابطًا آخر.</value>
-  </data>
+  <data name="Registration.CheckDetail" xml:space="preserve"><value>إذا كان البريد مؤهلًا للتأكيد، فتحقّق من صندوق الوارد والبريد غير المرغوب فيه بحثًا عن رابط صالح لمدة 24 ساعة. إذا سبق لك تأكيد حسابك، سجّل الدخول أو أعد تعيين كلمة المرور.</value></data>
   <data name="Registration.ResendTitle" xml:space="preserve">
-    <value>طلب رابط آخر</value>
+    <value>إعادة إرسال رابط تأكيد البريد</value>
   </data>
   <data name="Registration.ConfirmTitle" xml:space="preserve">
     <value>تأكيد البريد</value>
@@ -366,15 +364,13 @@
   <data name="Registration.InvalidLink" xml:space="preserve">
     <value>تعذر استخدام هذا الرابط. اطلب رابط تأكيد آخر.</value>
   </data>
-  <data name="Registration.TestLegal" xml:space="preserve">
-    <value>للاختبار فقط. يُستخدم هذا المستند للتحقق من خطوة الموافقة. استخدم بيانات تجريبية فقط.</value>
-  </data>
+  <data name="Registration.TestLegal" xml:space="preserve"><value>هذه وثيقة مخصّصة لاختبار الموافقة على الموقع التجريبي. وهي ليست اتفاقية تجارية معتمدة. استخدم بيانات اختبار فقط.</value></data>
   <data name="Registration.OtherLanguage" xml:space="preserve"><value>English</value></data>
   <data name="Login.MerchantTitle" xml:space="preserve"><value>دخول التجار</value></data>
   <data name="Login.StaffTitle" xml:space="preserve"><value>دخول الموظفين</value></data>
   <data name="Login.Submit" xml:space="preserve"><value>تسجيل الدخول</value></data>
   <data name="Login.Remember" xml:space="preserve"><value>تذكّرني على هذا الجهاز</value></data>
-  <data name="Login.Rejected" xml:space="preserve"><value>تعذّر تسجيل الدخول بهذه البيانات.</value></data>
+  <data name="Login.Rejected" xml:space="preserve"><value>تعذّر تسجيل الدخول. تحقّق من بياناتك ومن تأكيد بريدك. إذا حاولت عدة مرات، انتظر 15 دقيقة ثم أعد المحاولة.</value></data>
   <data name="Login.PasswordLength" xml:space="preserve"><value>أدخل كلمة مرور لا تتجاوز 256 حرفًا.</value></data>
   <data name="Login.ChallengeTitle" xml:space="preserve"><value>تحقّق من تسجيل الدخول</value></data>
   <data name="Login.ChallengeDetail" xml:space="preserve"><value>أدخل الرمز المكوّن من ستة أرقام من تطبيق المصادقة.</value></data>
@@ -406,7 +402,7 @@
   <data name="Recovery.Title.forgot" xml:space="preserve"><value>نسيت كلمة المرور؟</value></data>
   <data name="Recovery.Title.reset" xml:space="preserve"><value>إعادة تعيين كلمة المرور</value></data>
   <data name="Recovery.Title.change" xml:space="preserve"><value>تغيير كلمة المرور</value></data>
-  <data name="Recovery.Sent" xml:space="preserve"><value>إذا كان الحساب مؤهلًا، سيصلك رابط الاسترداد.</value></data>
+  <data name="Recovery.Sent" xml:space="preserve"><value>إذا كان العنوان مؤهلًا للاسترداد، فستصلك رسالة تتضمن رابطًا صالحًا لمدة 30 دقيقة. تحقّق أيضًا من مجلد البريد غير المرغوب فيه.</value></data>
   <data name="Recovery.LinkInvalid" xml:space="preserve"><value>رابط الاسترداد غير صالح أو انتهت صلاحيته.</value></data>
   <data name="Recovery.Done" xml:space="preserve"><value>تم تحديث كلمة المرور.</value></data>
   <data name="Recovery.CurrentRequired" xml:space="preserve"><value>أدخل كلمة المرور الحالية.</value></data>
@@ -442,7 +438,17 @@
   <data name="Platform.Result.Reauthenticate" xml:space="preserve"><value>أعد التحقق بكلمة المرور ورمز المصادقة للمتابعة.</value></data>
   <data name="Platform.Result.LastSuperAdmin" xml:space="preserve"><value>أبقِ على مشرف أعلى مؤهل واحد على الأقل لديه وصول إداري.</value></data>
   <data name="Platform.Actor" xml:space="preserve"><value>المنفّذ</value></data>
-  <data name="Platform.Target" xml:space="preserve"><value>الموظف المعني</value></data>
+  <data name="Platform.Target" xml:space="preserve"><value>السجل المعني</value></data>
+  <data name="Platform.NoTargetId" xml:space="preserve"><value>لم يُسجّل المعرّف</value></data>
+  <data name="Platform.UnknownActor" xml:space="preserve"><value>منفّذ غير معروف</value></data>
+  <data name="Platform.HiddenValue" xml:space="preserve"><value>القيمة محجوبة</value></data>
+  <data name="Platform.EntityType.AiProvider" xml:space="preserve"><value>مزوّد الذكاء الاصطناعي</value></data>
+  <data name="Platform.EntityType.AiPrompt" xml:space="preserve"><value>قالب التعليمات</value></data>
+  <data name="Platform.EntityType.AiWorker" xml:space="preserve"><value>عامل المعالجة</value></data>
+  <data name="Platform.EntityType.AiPlaygroundJob" xml:space="preserve"><value>تجربة الذكاء الاصطناعي</value></data>
+  <data name="Platform.UnknownAction" xml:space="preserve"><value>إجراء غير معروف</value></data>
+  <data name="Platform.UnknownTarget" xml:space="preserve"><value>نوع سجل غير معروف</value></data>
+  <data name="Platform.UnknownReason" xml:space="preserve"><value>سبب غير معروف</value></data>
   <data name="Platform.Before" xml:space="preserve"><value>القيمة السابقة</value></data>
   <data name="Platform.After" xml:space="preserve"><value>القيمة الجديدة</value></data>
   <data name="Platform.Reference" xml:space="preserve"><value>المرجع</value></data>
@@ -487,8 +493,8 @@
   <data name="Platform.Jobs.Read" xml:space="preserve"><value>عرض المهام</value></data>
   <data name="Platform.Jobs.Retry" xml:space="preserve"><value>إعادة محاولة المهام</value></data>
   <data name="Platform.Providers.Health.Read" xml:space="preserve"><value>عرض حالة المزوّدين</value></data>
-  <data name="Team.Scopes" xml:space="preserve"><value>حسابات التجار</value></data>
-  <data name="Team.EmptyScopes" xml:space="preserve"><value>لا توجد لديك حسابات تجار نشطة.</value></data>
+  <data name="Team.Scopes" xml:space="preserve"><value>مساحات عملك</value></data>
+  <data name="Team.EmptyScopes" xml:space="preserve"><value>لست عضوًا في مساحة عمل حاليًا. للانضمام، افتح دعوة يرسلها لك مالك الفريق أو مديره. يمكنك هنا إدارة إعداداتك الشخصية.</value></data>
   <data name="Team.Account" xml:space="preserve"><value>حساب التاجر</value></data>
   <data name="Team.Title" xml:space="preserve"><value>فريق التاجر</value></data>
   <data name="Team.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
@@ -502,9 +508,9 @@
   <data name="Team.Resend" xml:space="preserve"><value>إعادة إرسال الدعوة</value></data>
   <data name="Team.Audit" xml:space="preserve"><value>نشاط الفريق</value></data>
   <data name="Team.Accept" xml:space="preserve"><value>قبول الدعوة</value></data>
-  <data name="Team.Accepted" xml:space="preserve"><value>تم قبول الدعوة. يمكنك تسجيل الدخول أو فتح حسابات التجار.</value></data>
+  <data name="Team.Accepted" xml:space="preserve"><value>انضممت إلى الفريق. افتح حسابك للوصول إلى مساحة العمل.</value></data>
   <data name="Team.OpenEmail" xml:space="preserve"><value>افتح رابط الدعوة من بريدك الإلكتروني.</value></data>
-  <data name="Team.ExistingSignIn" xml:space="preserve"><value>تسجيل الدخول بحسابك الحالي</value></data>
+  <data name="Team.ExistingSignIn" xml:space="preserve"><value>لديك حساب؟ سجّل الدخول لقبول الدعوة</value></data>
   <data name="Team.Name" xml:space="preserve"><value>الاسم الكامل</value></data>
   <data name="Team.Password" xml:space="preserve"><value>كلمة المرور</value></data>
   <data name="Team.Confirmation" xml:space="preserve"><value>تأكيد كلمة المرور</value></data>
@@ -572,7 +578,7 @@
   <data name="Settings.EmailChanged" xml:space="preserve"><value>تغيّر عنوان بريدك. سجّل الدخول بالبريد الجديد.</value></data>
   <data name="Settings.ConfirmEmail" xml:space="preserve"><value>تأكيد تغيير البريد</value></data>
   <data name="Settings.OpenEmailLink" xml:space="preserve"><value>افتح الرابط من رسالة التأكيد للمتابعة.</value></data>
-  <data name="Settings.TenantTitle" xml:space="preserve"><value>إعدادات نطاق التاجر</value></data>
+  <data name="Settings.TenantTitle" xml:space="preserve"><value>إعدادات مساحة العمل</value></data>
   <data name="Settings.TenantName" xml:space="preserve"><value>اسم نطاق التاجر</value></data>
   <data name="Settings.Leave" xml:space="preserve"><value>مغادرة الفريق</value></data>
   <data name="Settings.LeaveImpact" xml:space="preserve"><value>ستفقد الوصول إلى هذا الفريق. ستظل عضوياتك الأخرى متاحة عند تسجيل الدخول مجددًا.</value></data>
@@ -582,7 +588,7 @@
   <data name="Settings.DeleteTenant" xml:space="preserve"><value>حذف نطاق التاجر</value></data>
   <data name="Settings.DeleteTenantImpact" xml:space="preserve"><value>يؤثر الطلب في فريق هذا النطاق ومشاريعه ورصيده. يتوقف بدء أعمال جديدة تستهلك الرصيد. يمكنك الإلغاء خلال 14 يومًا.</value></data>
   <data name="Settings.Deletion.Scheduled" xml:space="preserve"><value>سُجّل طلب الحذف. تنتهي مهلة الإلغاء في التوقيت العالمي الموضح أدناه.</value></data>
-  <data name="Settings.Deletion.AwaitingPolicy" xml:space="preserve"><value>انتهت مهلة الإلغاء. ينتظر التنفيذ النهائي اعتماد السياسات.</value></data>
+  <data name="Settings.Deletion.AwaitingPolicy" xml:space="preserve"><value>انتهت مهلة الإلغاء وطلب الحذف قيد المراجعة.</value></data>
   <data name="Settings.RequestDeletion" xml:space="preserve"><value>تأكيد طلب الحذف</value></data>
   <data name="Settings.CancelDeletion" xml:space="preserve"><value>تأكيد إلغاء طلب الحذف</value></data>
   <data name="Settings.DeletionRejected" xml:space="preserve"><value>تعذر تعديل طلب الحذف. تحقّق من بيانات إعادة التحقق والملكية ومهلة الإلغاء.</value></data>
@@ -602,21 +608,22 @@
   <data name="Ui.AuthLoginCaption" xml:space="preserve"><value>متجرك، ومنتجاتك، في مكان واحد.</value></data>
   <data name="Ui.AuthRegistrationCaption" xml:space="preserve"><value>الخطوة الأولى نحو كتالوج أوضح.</value></data>
   <data name="Ui.AuthRecoveryCaption" xml:space="preserve"><value>عُد إلى كتالوجك.</value></data>
-  <data name="Landing.Eyebrow" xml:space="preserve"><value>محتوى منتجات مدعوم بالذكاء الاصطناعي</value></data>
+  <data name="Landing.Eyebrow" xml:space="preserve"><value>رونق للتجّار</value></data>
   <data name="Landing.Headline" xml:space="preserve"><value>منتجاتك</value></data>
   <data name="Landing.HeadlineAccent" xml:space="preserve"><value>برونق جديد</value></data>
-  <data name="Landing.Intro" xml:space="preserve"><value>حسّن صور منتجاتك، وصُغ أوصافها، وجهّز كتالوجك للتصدير. ابدأ بملفاتك الأصلية وراجع النتائج قبل الرفع.</value></data>
-  <data name="Landing.Start" xml:space="preserve"><value>إنشاء حساب تاجر</value></data>
+  <data name="Landing.Intro" xml:space="preserve"><value>اجمع فريق متجرك في مساحة عمل واحدة. ادعُ أعضاء الفريق، وحدّد من يمكنه إجراء التغييرات، وأدِر الوصول من حسابك.</value></data>
+  <data name="Landing.Start" xml:space="preserve"><value>إنشاء حساب</value></data>
+  <data name="Landing.WorkflowNav" xml:space="preserve"><value>طريقة العمل</value></data>
   <data name="Landing.FeaturesNav" xml:space="preserve"><value>المزايا</value></data>
-  <data name="Landing.Features" xml:space="preserve"><value>الصور والأوصاف والكتالوج في مساحة واحدة</value></data>
+  <data name="Landing.Features" xml:space="preserve"><value>مساحة عمل تناسب فريق متجرك</value></data>
   <data name="Landing.Feature.Images" xml:space="preserve"><value>تحسين صور المنتجات</value></data>
   <data name="Landing.Feature.Images.Body" xml:space="preserve"><value>حسّن الإضاءة والعرض وقارن الصورة المقترحة بالأصل قبل اعتمادها.</value></data>
   <data name="Landing.Feature.Copy" xml:space="preserve"><value>صياغة الأوصاف</value></data>
   <data name="Landing.Feature.Copy.Body" xml:space="preserve"><value>راجع عناوين وأوصافًا بالعربية والإنجليزية مبنية على بيانات المنتج.</value></data>
   <data name="Landing.Feature.Catalog" xml:space="preserve"><value>تجهيز الكتالوج</value></data>
   <data name="Landing.Feature.Catalog.Body" xml:space="preserve"><value>جهّز ملفًا يضم المنتجات المراجعة للرفع اليدوي على المنصة المختارة.</value></data>
-  <data name="Landing.Workflow" xml:space="preserve"><value>كيف يعمل رونق؟</value></data>
-  <data name="Landing.Workflow.Body" xml:space="preserve"><value>من ملفاتك الأصلية إلى كتالوج راجعته وجاهز للرفع.</value></data>
+  <data name="Landing.Workflow" xml:space="preserve"><value>نظرة على رحلة الكتالوج القادمة</value></data>
+  <data name="Landing.Workflow.Body" xml:space="preserve"><value>تابع المنتج من الملف الأصلي إلى الكتالوج المُراجع. توضّح الأمثلة خطوات العمل القادمة، ولم تُتح معالجة الكتالوجات بعد.</value></data>
   <data name="Landing.Example" xml:space="preserve"><value>مثال توضيحي</value></data>
   <data name="Landing.Compare" xml:space="preserve"><value>مقارنة الصور</value></data>
   <data name="Landing.Compare.Help" xml:space="preserve"><value>حرّك الفاصل للمقارنة.</value></data>
@@ -642,32 +649,1588 @@
   <data name="Landing.Draft" xml:space="preserve"><value>مسودة الوصف</value></data>
   <data name="Landing.ImageApproved" xml:space="preserve"><value>الصورة معتمدة</value></data>
   <data name="Landing.CopyReview" xml:space="preserve"><value>الوصف للمراجعة</value></data>
-  <data name="Landing.Platforms" xml:space="preserve"><value>من الكتالوج إلى متجرك</value></data>
+  <data name="Landing.Platforms" xml:space="preserve"><value>منصات التصدير المرتقبة</value></data>
   <data name="Landing.PlatformsNav" xml:space="preserve"><value>المنصات</value></data>
-  <data name="Landing.Platforms.Body" xml:space="preserve"><value>المنصات المستهدفة للإصدار الأول. يعتمد التوافق بعد التحقق من قوالب الاستيراد الرسمية.</value></data>
+  <data name="Landing.Platforms.Body" xml:space="preserve"><value>نعمل على دعم ملفات سلة وزد وشوبيفاي. سيتاح التصدير لكل منصة بعد تجهيز قالبها.</value></data>
   <data name="Landing.Platform.Salla" xml:space="preserve"><value>سلة</value></data>
   <data name="Landing.Platform.Zid" xml:space="preserve"><value>زد</value></data>
   <data name="Landing.Platform.Shopify" xml:space="preserve"><value>شوبيفاي</value></data>
   <data name="Landing.Manual" xml:space="preserve"><value>ملف للرفع اليدوي</value></data>
-  <data name="Landing.Trial" xml:space="preserve"><value>التجربة المجانية في الإصدار الأول</value></data>
-  <data name="Landing.Trial.Body" xml:space="preserve"><value>للحسابات المؤهلة، من دون بطاقة دفع. تُتاح التجربة عند إطلاق معالجة الكتالوج.</value></data>
+  <data name="Landing.Trial" xml:space="preserve"><value>التجربة المجانية القادمة للكتالوج</value></data>
+  <data name="Landing.Trial.Body" xml:space="preserve"><value>عند إتاحة معالجة الكتالوجات، ستتوفر تجربة مجانية للحسابات المؤهلة. يمكنك اليوم إنشاء حساب لإدارة مساحة عملك وفريقك.</value></data>
   <data name="Landing.Limit.Products" xml:space="preserve"><value>منتجات</value></data>
   <data name="Landing.Limit.PerProduct" xml:space="preserve"><value>صور أصلية لكل منتج</value></data>
   <data name="Landing.Limit.Total" xml:space="preserve"><value>صور أصلية إجمالًا</value></data>
   <data name="Landing.Faq" xml:space="preserve"><value>الأسئلة الشائعة</value></data>
-  <data name="Landing.Faq.Files" xml:space="preserve"><value>ما الملفات التي أبدأ بها؟</value></data>
-  <data name="Landing.Faq.Files.Answer" xml:space="preserve"><value>ملف منتجات بصيغة Excel أو CSV وصور المنتجات الأصلية.</value></data>
-  <data name="Landing.Faq.AI" xml:space="preserve"><value>ماذا يحسّن الذكاء الاصطناعي؟</value></data>
-  <data name="Landing.Faq.AI.Answer" xml:space="preserve"><value>يساعد في تحسين عرض الصور وصياغة عناوين وأوصاف مقترحة. تراجع النتائج قبل اعتمادها.</value></data>
-  <data name="Landing.Faq.Export" xml:space="preserve"><value>كيف يصل الكتالوج إلى متجري؟</value></data>
-  <data name="Landing.Faq.Export.Answer" xml:space="preserve"><value>تنزّل ملف المنتجات المراجعة وترفعه يدويًا إلى المنصة المستهدفة.</value></data>
+  <data name="Landing.Faq.Files" xml:space="preserve"><value>ماذا يمكنني أن أفعل بحسابي اليوم؟</value></data>
+  <data name="Landing.Faq.Files.Answer" xml:space="preserve"><value>يمكنك إدارة مساحة عملك ودعوة فريقك وإعداد حماية حسابك. لا تحتاج إلى رفع كتالوج للبدء.</value></data>
+  <data name="Landing.Faq.AI" xml:space="preserve"><value>كيف ينضم زميلي إلى الفريق؟</value></data>
+  <data name="Landing.Faq.AI.Answer" xml:space="preserve"><value>يرسل المالك أو المدير دعوة عبر البريد. يستطيع المستلم قبولها خلال 48 ساعة باستخدام عنوان البريد نفسه.</value></data>
+  <data name="Landing.Faq.Export" xml:space="preserve"><value>هل يمكنني تصدير كتالوج الآن؟</value></data>
+  <data name="Landing.Faq.Export.Answer" xml:space="preserve"><value>التصدير ضمن المزايا القادمة. توضّح رحلة الكتالوج كيف ستراجع المنتجات قبل تنزيل الملف.</value></data>
   <data name="Landing.Faq.Trial" xml:space="preserve"><value>ما حدود التجربة المجانية؟</value></data>
-  <data name="Landing.Faq.Trial.Answer" xml:space="preserve"><value>ثلاثة منتجات لكل حساب مؤهل، حتى ثلاث صور أصلية لكل منتج وتسع صور إجمالًا.</value></data>
+  <data name="Landing.Faq.Trial.Answer" xml:space="preserve"><value>عند إتاحة المعالجة، يمكن للحسابات المؤهلة تجربة ثلاثة منتجات، وبحد أقصى ثلاث صور أصلية لكل منتج.</value></data>
   <data name="Redesign.Auth.Login" xml:space="preserve"><value>أدخل بياناتك للعودة إلى مساحة العمل.</value></data>
   <data name="Redesign.Auth.Staff" xml:space="preserve"><value>سجّل الدخول بحساب موظف للوصول إلى لوحة الإدارة.</value></data>
-  <data name="Redesign.Auth.Register" xml:space="preserve"><value>أنشئ حسابك لتجهيز منتجاتك للمراجعة والتصدير.</value></data>
+  <data name="Redesign.Auth.Register" xml:space="preserve"><value>أنشئ حسابك الشخصي ومساحة عمل خاصة بمتجرك.</value></data>
   <data name="Redesign.Auth.Recovery" xml:space="preserve"><value>أدخل البريد المرتبط بحسابك لطلب رابط إعادة التعيين.</value></data>
-  <data name="Redesign.Merchant.Intro" xml:space="preserve"><value>اختر نطاق التاجر الذي تريد العمل فيه.</value></data>
-  <data name="Redesign.Admin.Intro" xml:space="preserve"><value>انتقل إلى أدوات الإدارة المتاحة لصلاحياتك.</value></data>
+  <data name="Redesign.Merchant.Intro" xml:space="preserve"><value>اختر مساحة عمل لإدارة إعداداتها أو العمل مع فريقك.</value></data>
+  <data name="Redesign.Admin.Intro" xml:space="preserve"><value>أدِر وصول الموظفين وراجع النشاط واضبط أمان حسابك بحسب صلاحياتك.</value></data>
   <data name="Redesign.Admin.Audit" xml:space="preserve"><value>راجع الإجراءات المسجلة وأسبابها ومراجعها.</value></data>
+  <data name="Journey.OpenAccount" xml:space="preserve"><value>الدخول إلى حسابي</value></data>
+  <data name="Journey.Members" xml:space="preserve"><value>أعضاء الفريق</value></data>
+  <data name="Journey.Invitations" xml:space="preserve"><value>الدعوات المعلّقة</value></data>
+  <data name="Journey.NoInvitations" xml:space="preserve"><value>لا توجد دعوات بانتظار الرد.</value></data>
+  <data name="Journey.NotFound" xml:space="preserve"><value>تعذّر العثور على الصفحة</value></data>
+  <data name="Journey.NotFoundDetail" xml:space="preserve"><value>ربما تغيّر عنوان الصفحة. عُد إلى الرئيسية للوصول إلى حسابك أو اختيار صفحة أخرى.</value></data>
+  <data name="Journey.Wait" xml:space="preserve"><value>انتظر قليلًا قبل المحاولة مجددًا</value></data>
+  <data name="Journey.RequestExpired" xml:space="preserve"><value>تعذّر إكمال الطلب</value></data>
+  <data name="Journey.TryAgain" xml:space="preserve"><value>افتح الصفحة مجددًا من حسابك ثم أعد المحاولة.</value></data>
+  <data name="Journey.Confirm" xml:space="preserve"><value>تأكيد الإجراء</value></data>
+  <data name="Journey.Cancel" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Journey.Continue" xml:space="preserve"><value>تأكيد</value></data>
+  <data name="Journey.RemoveMember" xml:space="preserve"><value>هل تريد إنهاء وصول هذا العضو إلى مساحة العمل هذه؟ سيحتفظ بإمكانية الوصول إلى مساحاته الأخرى.</value></data>
+  <data name="Journey.CancelInvite" xml:space="preserve"><value>هل تريد إلغاء الدعوة؟ لن يتمكن المستلم من استخدام رابطها بعد ذلك.</value></data>
+  <data name="Journey.SignOutAll" xml:space="preserve"><value>هل تريد تسجيل الخروج من جميع الأجهزة، بما فيها هذا الجهاز؟ ستحتاج إلى تسجيل الدخول مجددًا.</value></data>
+  <data name="Journey.SignOutDevice" xml:space="preserve"><value>هل تريد إنهاء هذه الجلسة؟ سيتطلب استخدام الحساب على هذا الجهاز تسجيل الدخول مجددًا.</value></data>
+  <data name="Journey.DisableMfa" xml:space="preserve"><value>هل تريد إيقاف التحقق بخطوتين؟ لن يُطلب رمز تطبيق المصادقة عند تسجيل الدخول.</value></data>
+  <data name="Journey.ReplaceCodes" xml:space="preserve"><value>هل تريد إنشاء رموز احتياطية جديدة؟ ستتوقف الرموز الحالية عن العمل.</value></data>
+  <data name="Journey.NoStaff" xml:space="preserve"><value>لا توجد حسابات موظفين في هذه الصفحة.</value></data>
+  <data name="Journey.ActivityDetails" xml:space="preserve"><value>عرض تفاصيل الحدث</value></data>
+  <data name="Journey.SignInContinue" xml:space="preserve"><value>سجّل الدخول للمتابعة إلى الصفحة التي طلبتها.</value></data>
+  <data name="Landing.Feature.Workspace" xml:space="preserve"><value>مساحة مستقلة لكل متجر</value></data>
+  <data name="Landing.Feature.Workspace.Body" xml:space="preserve"><value>تنقّل بحساب واحد بين مساحات عملك. لكل متجر فريقه وإعداداته الخاصة.</value></data>
+  <data name="Landing.Feature.Team" xml:space="preserve"><value>امنح كل عضو الصلاحية المناسبة</value></data>
+  <data name="Landing.Feature.Team.Body" xml:space="preserve"><value>ادعُ زميلًا عبر البريد وحدّد دوره. يمكنك تعديل صلاحيات الوصول كلما تغيّرت مسؤوليات الفريق.</value></data>
+  <data name="Landing.Feature.Security" xml:space="preserve"><value>احمِ حسابك</value></data>
+  <data name="Landing.Feature.Security.Body" xml:space="preserve"><value>فعّل التحقق بخطوتين، وراجع الأجهزة المتصلة بحسابك، وأنهِ الجلسات التي لم تعد تحتاجها.</value></data>
+  <data name="Landing.AccountCta" xml:space="preserve"><value>اجمع فريق متجرك</value></data>
+  <data name="Landing.AccountCtaDetail" xml:space="preserve"><value>ابدأ بمساحة عمل، ثم ادعُ الأشخاص الذين يشاركونك إدارة المتجر.</value></data>
+  <data name="Journey.Personal" xml:space="preserve"><value>حسابي الشخصي</value></data>
+  <data name="Journey.EmailLink" xml:space="preserve"><value>افتح أحدث رابط وصلك عبر البريد، أو اطلب رابطًا جديدًا.</value></data>
+  <data name="Journey.AuditSearch" xml:space="preserve"><value>تصفية النشاط المعروض</value></data>
+  <data name="Journey.NoMatches" xml:space="preserve"><value>لا يوجد نشاط مطابق. جرّب البحث بكلمة أخرى.</value></data>
+  <data name="Journey.SessionSummary" xml:space="preserve"><value>راجع الأجهزة التي تستخدم حسابك وأنهِ أي جلسة لا تتعرّف عليها.</value></data>
+  <data name="Journey.RecoveryInstructions" xml:space="preserve"><value>أدخل أحد الرموز الاحتياطية التي حفظتها عند تفعيل التحقق بخطوتين. بعدها ستتمكن من ربط تطبيق المصادقة مجددًا.</value></data>
+  <data name="Team.LeftMessage" xml:space="preserve"><value>غادرت مساحة العمل. سجّل الدخول مجددًا لاستخدام حسابك الشخصي أو مساحات عملك الأخرى.</value></data>
+  <data name="Team.ConsentRequired" xml:space="preserve"><value>اقرأ الشروط وسياسة الخصوصية ووافق عليهما للانضمام إلى الفريق.</value></data>
+  <data name="Team.FormerMember" xml:space="preserve"><value>عضو سابق في الفريق</value></data>
+  <data name="Landing.PreviewTitle" xml:space="preserve"><value>منتج واحد، بطريقتين للعرض</value></data>
+  <data name="Landing.PreviewBody" xml:space="preserve"><value>حرّك الفاصل وقارن الإضاءة والألوان في هذا المثال. ثم اكتشف الخطوات التي نعمل على إتاحتها لإعداد الكتالوج.</value></data>
+  <data name="Team.UseMerchant" xml:space="preserve"><value>هذه الدعوة مخصّصة لحساب تاجر. سجّل الخروج ثم افتح الدعوة مجددًا باستخدام عنوان البريد الذي استلمها.</value></data>
+  <data name="Team.NameTooLong" xml:space="preserve"><value>أدخل اسمًا لا يزيد على 160 حرفًا.</value></data>
+  <data name="Login.Welcome" xml:space="preserve"><value>أهلًا برجوعك</value></data>
+  <data name="Login.Story" xml:space="preserve"><value>منتجك يستاهل</value></data>
+  <data name="Login.Shine" xml:space="preserve"><value>يلمع.</value></data>
+  <data name="Login.StoryDetail" xml:space="preserve"><value>متجرك وفريقك ومنتجاتك في مكان واحد، برونق جديد.</value></data>
+  <data name="Login.NoAccount" xml:space="preserve"><value>ليس لديك حساب؟</value></data>
+  <data name="RegisterArt.Title" xml:space="preserve"><value>إدارة متجرك على رونق</value></data>
+  <data name="RegisterArt.First" xml:space="preserve"><value>أول خطوة،</value></data>
+  <data name="RegisterArt.Store" xml:space="preserve"><value>ومتجرك</value></data>
+  <data name="RegisterArt.Shine" xml:space="preserve"><value>يلمع.</value></data>
+  <data name="RegisterArt.Workspace" xml:space="preserve"><value>مساحة عمل متجرك</value></data>
+  <data name="RegisterArt.Name" xml:space="preserve"><value>اسمك سيظهر هنا</value></data>
+  <data name="RegisterArt.Existing" xml:space="preserve"><value>لديك حساب؟</value></data>
+  <data name="Dash.Search" xml:space="preserve"><value>ابحث عن صفحة أو إجراء</value></data>
+  <data name="Dash.NoMatch" xml:space="preserve"><value>لا توجد وجهات مطابقة. جرّب كلمة أخرى.</value></data>
+  <data name="Crud.Search" xml:space="preserve"><value>ابحث في السجلات</value></data>
+  <data name="Crud.Filters" xml:space="preserve"><value>تصفية متقدمة</value></data>
+  <data name="Crud.All" xml:space="preserve"><value>الكل</value></data>
+  <data name="Crud.From" xml:space="preserve"><value>{0} · من</value></data>
+  <data name="Crud.Until" xml:space="preserve"><value>{0} · إلى</value></data>
+  <data name="Crud.Clear" xml:space="preserve"><value>مسح عوامل التصفية</value></data>
+  <data name="Crud.Range" xml:space="preserve"><value>عرض {0}–{1} من {2}</value></data>
+  <data name="Crud.PerPage" xml:space="preserve"><value>صفوف لكل صفحة</value></data>
+  <data name="Crud.Previous" xml:space="preserve"><value>السابق</value></data>
+  <data name="Crud.Next" xml:space="preserve"><value>التالي</value></data>
+  <data name="Crud.Discard" xml:space="preserve"><value>تجاهل التعديلات</value></data>
+  <data name="Crud.Actions" xml:space="preserve"><value>الإجراءات</value></data>
+  <data name="Crud.Details" xml:space="preserve"><value>التفاصيل</value></data>
+  <data name="Crud.Edit" xml:space="preserve"><value>تعديل الصلاحيات</value></data>
+  <data name="Crud.Name" xml:space="preserve"><value>الاسم</value></data>
+  <data name="Crud.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Crud.Date" xml:space="preserve"><value>التاريخ (UTC)</value></data>
+  <data name="Crud.Device" xml:space="preserve"><value>الجهاز</value></data>
+  <data name="Crud.Expired" xml:space="preserve"><value>منتهية</value></data>
+  <data name="Crud.Revoked" xml:space="preserve"><value>ملغاة</value></data>
+  <data name="Crud.TeamIntro" xml:space="preserve"><value>أدِر أعضاء مساحة العمل ودعواتهم وصلاحياتهم.</value></data>
+  <data name="Crud.StaffIntro" xml:space="preserve"><value>راجع صلاحيات الموظفين وأدِر أذونات كل موظف.</value></data>
+  <data name="Crud.StaffBatch" xml:space="preserve"><value>يشمل البحث والتصفية هذه المجموعة من الموظفين.</value></data>
+  <data name="Crud.AuditBatch" xml:space="preserve"><value>ابحث في أحدث الأنشطة المعروضة هنا.</value></data>
+  <data name="Crud.StaffList" xml:space="preserve"><value>دليل الموظفين</value></data>
+  <data name="Crud.Workspaces" xml:space="preserve"><value>مساحات عملك</value></data>
+  <data name="Crud.NoMembers" xml:space="preserve"><value>لا يوجد أعضاء لعرضهم.</value></data>
+  <data name="Crud.NoSessions" xml:space="preserve"><value>لا توجد جلسات لعرضها.</value></data>
+  <data name="Crud.Access" xml:space="preserve"><value>الصلاحيات</value></data>
+  <data name="Crud.Workspace" xml:space="preserve"><value>مساحة العمل</value></data>
+  <data name="Crud.SessionsList" xml:space="preserve"><value>الأجهزة والجلسات</value></data>
+  <data name="Crud.InviteExpires" xml:space="preserve"><value>انتهاء الدعوة (UTC)</value></data>
+  <data name="Crud.TenantIntro" xml:space="preserve"><value>أدِر إعدادات مساحة العمل وعضويتك فيها.</value></data>
+  <data name="Crud.ProfileIntro" xml:space="preserve"><value>أدِر بياناتك الشخصية وإشعاراتك وطرق تسجيل الدخول.</value></data>
+  <data name="Crud.NoOverrides" xml:space="preserve"><value>لا توجد استثناءات فردية للصلاحيات.</value></data>
+  <data name="Crud.NoMatches" xml:space="preserve"><value>لا توجد سجلات مطابقة. عدّل عوامل التصفية أو امسحها.</value></data>
+  <data name="Crud.History" xml:space="preserve"><value>النشاط الأخير</value></data>
+  <data name="Validation.DisplayName" xml:space="preserve"><value>أدخل اسمًا لا يتجاوز 160 حرفًا وخاليًا من محارف التحكم.</value></data>
+  <data name="Validation.NewPassword" xml:space="preserve"><value>استخدم عبارة مرور من 12 إلى 256 حرفًا. يمكنك تضمين مسافات. تجنّب فواصل الأسطر ومحارف التحكم.</value></data>
+  <data name="Validation.SaveFailed" xml:space="preserve"><value>تعذّر حفظ التغييرات. راجع البيانات ثم حاول مجددًا.</value></data>
+  <data name="Validation.MailUnavailable" xml:space="preserve"><value>تعذّر استلام طلب البريد الآن. حاول مجددًا بعد قليل.</value></data>
+  <data name="Validation.SessionEnded" xml:space="preserve"><value>تم تسجيل الخروج من الجلسة المحددة.</value></data>
+  <data name="Validation.SessionUnavailable" xml:space="preserve"><value>لم تعد هذه الجلسة متاحة لتسجيل الخروج منها. راجع القائمة المحدّثة.</value></data>
+  <data name="Validation.Review" xml:space="preserve"><value>راجع الحقول المحددة قبل المتابعة.</value></data>
+  <data name="Validation.InvalidValue" xml:space="preserve"><value>أدخل قيمة صحيحة أو اختر أحد الخيارات المتاحة.</value></data>
+  <data name="Validation.EnterValue" xml:space="preserve"><value>أكمل هذا الحقل قبل المتابعة.</value></data>
+  <data name="Validation.RecoveryCode" xml:space="preserve"><value>أدخل أحد أكواد الاسترداد التي لم تستخدمها من قبل. يُستخدم كل كود مرة واحدة.</value></data>
+  <data name="Validation.ChallengeExpired" xml:space="preserve"><value>انتهت جلسة التحقق. سجّل الدخول من جديد للمتابعة.</value></data>
+  <data name="Validation.WaitMinute" xml:space="preserve"><value>انتظر دقيقة قبل طلب رابط آخر.</value></data>
+  <data name="Validation.InvitationInvalid" xml:space="preserve"><value>رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب دعوة جديدة من مدير مساحة العمل.</value></data>
+  <data name="Validation.EmailLinkInvalid" xml:space="preserve"><value>الرابط غير صالح أو انتهت صلاحيته. اطلب تغيير البريد مجددًا من إعدادات الحساب.</value></data>
+  <data name="Validation.MfaDisabled" xml:space="preserve"><value>تم تعطيل المصادقة الثنائية. سجّل الدخول مجددًا للمتابعة.</value></data>
+  <data name="Validation.InviteQueued" xml:space="preserve"><value>أُدرجت الدعوة في قائمة الإرسال بالبريد الإلكتروني.</value></data>
+  <data name="Validation.InviteCancelled" xml:space="preserve"><value>أُلغيت الدعوة.</value></data>
+  <data name="Validation.InviteConflict" xml:space="preserve"><value>تحقّق من وجود دعوة سابقة لهذا البريد. لإعادة الإرسال، انتظر دقيقة من آخر طلب.</value></data>
+  <data name="Validation.MemberConflict" xml:space="preserve"><value>راجع الدور الحالي للعضو وصلاحياته ثم حاول مجددًا.</value></data>
+  <data name="Validation.Grants" xml:space="preserve"><value>يمكن تفويض صلاحية الشراء للمدير وصلاحية الاستهلاك للمحرر.</value></data>
+  <data name="Validation.SelectRole" xml:space="preserve"><value>اختر أحد الأدوار المتاحة.</value></data>
+  <data name="Validation.SelectPermission" xml:space="preserve"><value>اختر الصلاحية المطلوبة لهذا الإجراء.</value></data>
+  <data name="Validation.SelectReason" xml:space="preserve"><value>اختر سبب التغيير.</value></data>
+  <data name="Validation.DateRange" xml:space="preserve"><value>يجب أن يوافق تاريخ النهاية تاريخ البداية أو يليه.</value></data>
+  <data name="Validation.EmailLinkScript" xml:space="preserve"><value>لفتح رابط البريد الآمن، فعّل JavaScript في المتصفح ثم افتح الرابط الأصلي مجددًا.</value></data>
+  <data name="Validation.EmailRequest" xml:space="preserve"><value>إذا كان العنوان الجديد مؤهلًا، فتحقّق من وصول رابط التأكيد إليه. يظل بريدك الحالي معتمدًا حتى تؤكد التغيير.</value></data>
+  <data name="Validation.DeletionRequested" xml:space="preserve"><value>تم تسجيل طلب الحذف. يمكنك مراجعة حالته أدناه.</value></data>
+  <data name="Validation.DeletionCancelled" xml:space="preserve"><value>تم إلغاء طلب الحذف المجدول.</value></data>
+  <data name="Validation.DeletionConflict" xml:space="preserve"><value>تغيّرت حالة طلب الحذف أو انتهت مهلة إلغائه. راجع الحالة الحالية.</value></data>
+  <data name="Validation.ProofFailed" xml:space="preserve"><value>تحقّق من كلمة المرور الحالية وأدخل رمزًا جديدًا من تطبيق المصادقة إذا كان مطلوبًا.</value></data>
+  <data name="Validation.PendingInvitation" xml:space="preserve"><value>توجد دعوة معلّقة لهذا البريد في مساحة العمل. يمكنك إعادة إرسالها من قائمة الدعوات.</value></data>
+  <data name="Validation.AlreadyMember" xml:space="preserve"><value>هذا العضو موجود بالفعل في فريق مساحة العمل.</value></data>
+  <data name="Validation.DifferentEmail" xml:space="preserve"><value>أدخل بريدًا إلكترونيًا جديدًا. هذا هو البريد المستخدم حاليًا في حسابك.</value></data>
+  <data name="Ws.Unnamed" xml:space="preserve"><value>مساحة عمل بلا اسم</value></data>
+  <data name="Ws.New" xml:space="preserve"><value>+ مساحة عمل جديدة</value></data>
+  <data name="Ws.CreateTitle" xml:space="preserve"><value>مساحة عمل جديدة</value></data>
+  <data name="Ws.Create" xml:space="preserve"><value>إنشاء المساحة</value></data>
+  <data name="Ws.Created" xml:space="preserve"><value>أُنشئت مساحة عملك.</value></data>
+  <data name="Ws.BusinessName" xml:space="preserve"><value>اسم النشاط التجاري</value></data>
+  <data name="Ws.CreateDetail" xml:space="preserve"><value>ستكون مالك هذه المساحة. بياناتها وأعضاؤها مستقلون عن مساحات عملك الأخرى.</value></data>
+  <data name="Ws.All" xml:space="preserve"><value>عرض كل المساحات</value></data>
+  <data name="Ws.Current" xml:space="preserve"><value>المساحة الحالية</value></data>
+  <data name="Ws.Enter" xml:space="preserve"><value>دخول المساحة</value></data>
+  <data name="Ws.MembersCount" xml:space="preserve"><value>عدد أعضاء الفريق: {0}</value></data>
+  <data name="Ws.Incoming" xml:space="preserve"><value>دعوات في انتظارك</value></data>
+  <data name="Ws.InvitedAs" xml:space="preserve"><value>لديك دعوة للانضمام إلى «{0}» بدور {1}.</value></data>
+  <data name="Ws.Decline" xml:space="preserve"><value>رفض الدعوة</value></data>
+  <data name="Ws.DeclineConfirm" xml:space="preserve"><value>هل ترفض الدعوة؟ ستحتاج إلى دعوة جديدة للانضمام لاحقًا.</value></data>
+  <data name="Ws.Declined" xml:space="preserve"><value>رُفضت الدعوة.</value></data>
+  <data name="Ws.InviteLinkHelp" xml:space="preserve"><value>افتح الدعوة من بريدك الإلكتروني، أو الصق رابطها هنا للانضمام إلى «{0}».</value></data>
+  <data name="Ws.InviteLink" xml:space="preserve"><value>رابط الدعوة من بريدك الإلكتروني</value></data>
+  <data name="Ws.Basic" xml:space="preserve"><value>البيانات الأساسية</value></data>
+  <data name="Ws.Transfer" xml:space="preserve"><value>نقل الملكية</value></data>
+  <data name="Ws.TransferDetail" xml:space="preserve"><value>نقل الملكية غير متاح حاليًا. تظل مالكًا لهذه المساحة.</value></data>
+  <data name="Ws.DeletionStatus" xml:space="preserve"><value>طلب حذف مساحة العمل</value></data>
+  <data name="Ws.DaysLeft" xml:space="preserve"><value>الأيام المتبقية للإلغاء: {0}. ينتهي الإلغاء في الموعد التالي بالتوقيت العالمي:</value></data>
+  <data name="Ws.NameFirst" xml:space="preserve"><value>احفظ اسمًا لمساحة العمل أعلاه قبل طلب حذفها.</value></data>
+  <data name="Ws.DeleteTitle" xml:space="preserve"><value>هل تطلب حذف «{0}»؟</value></data>
+  <data name="Ws.CancelTitle" xml:space="preserve"><value>هل تلغي طلب حذف «{0}»؟</value></data>
+  <data name="Ws.CancelDetail" xml:space="preserve"><value>أكّد هويتك لإلغاء طلب الحذف.</value></data>
+  <data name="Ws.TypeName" xml:space="preserve"><value>اكتب اسم المساحة «{0}» للتأكيد.</value></data>
+  <data name="Ws.NameMismatch" xml:space="preserve"><value>أدخل اسم مساحة العمل الحالي كما يظهر تمامًا.</value></data>
+  <data name="Ws.LeaveTitle" xml:space="preserve"><value>هل تغادر «{0}»؟</value></data>
+  <data name="Ws.InviteAction" xml:space="preserve"><value>+ دعوة عضو</value></data>
+  <data name="Ws.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Ws.Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Ws.Pending" xml:space="preserve"><value>دعوة معلّقة</value></data>
+  <data name="Ws.EditAccess" xml:space="preserve"><value>تعديل الدور والصلاحيات</value></data>
+  <data name="Ws.RemoveTitle" xml:space="preserve"><value>هل تزيل {0}؟</value></data>
+  <data name="Ws.RemoveDetail" xml:space="preserve"><value>سيفقد هذا العضو الوصول إلى هذه المساحة. سيحتفظ بحسابه وعضوياته الأخرى، وسيبقى عمله السابق محفوظًا.</value></data>
+  <data name="Ws.Permission.View" xml:space="preserve"><value>عرض محتوى المساحة</value></data>
+  <data name="Ws.Permission.Edit" xml:space="preserve"><value>تعديل المحتوى</value></data>
+  <data name="Ws.Permission.Review" xml:space="preserve"><value>مراجعة المحتوى</value></data>
+  <data name="Ws.Permission.Export" xml:space="preserve"><value>تصدير المحتوى</value></data>
+  <data name="Ws.Permission.ViewTeam" xml:space="preserve"><value>عرض الفريق</value></data>
+  <data name="Ws.Permission.ViewBalance" xml:space="preserve"><value>عرض الرصيد</value></data>
+  <data name="Ws.Permission.Consume" xml:space="preserve"><value>استهلاك الرصيد</value></data>
+  <data name="Ws.Permission.Purchase" xml:space="preserve"><value>شراء الرصيد</value></data>
+  <data name="Ws.Permission.ManageFinancialGrants" xml:space="preserve"><value>إدارة صلاحيات الرصيد</value></data>
+  <data name="Ws.Permission.Audit" xml:space="preserve"><value>عرض سجل نشاط الفريق</value></data>
+  <data name="Team.Event.Declined" xml:space="preserve"><value>رُفضت الدعوة</value></data>
+  <data name="Platform.Action.WorkspaceCreated" xml:space="preserve"><value>إنشاء مساحة عمل</value></data>
+  <data name="Ws.DeleteWorkspace" xml:space="preserve"><value>حذف مساحة العمل</value></data>
+  <data name="Ws.Request" xml:space="preserve"><value>طلب حذف المساحة</value></data>
+  <data name="Ws.CancelRequest" xml:space="preserve"><value>إلغاء الحذف</value></data>
+  <data name="Ws.Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Ws.ManageTeam" xml:space="preserve"><value>إدارة أعضاء الفريق</value></data>
+  <data name="Ws.InviteTitle" xml:space="preserve"><value>دعوة عضو</value></data>
+  <data name="Ws.NameRequired" xml:space="preserve"><value>أدخل اسم مساحة العمل.</value></data>
+  <data name="Store.List" xml:space="preserve"><value>المتاجر</value></data>
+  <data name="Store.Add" xml:space="preserve"><value>إضافة متجر</value></data>
+  <data name="Store.Edit" xml:space="preserve"><value>تعديل المتجر</value></data>
+  <data name="Store.Details" xml:space="preserve"><value>عرض المتجر</value></data>
+  <data name="Store.Filters" xml:space="preserve"><value>تصفية المتاجر</value></data>
+  <data name="Store.Search" xml:space="preserve"><value>بحث</value></data>
+  <data name="Store.SearchHint" xml:space="preserve"><value>اسم المتجر أو فئته</value></data>
+  <data name="Store.Platform" xml:space="preserve"><value>المنصة التجارية</value></data>
+  <data name="Store.AllPlatforms" xml:space="preserve"><value>جميع المنصات</value></data>
+  <data name="Store.Sort" xml:space="preserve"><value>الترتيب حسب</value></data>
+  <data name="Store.Apply" xml:space="preserve"><value>تطبيق الفلاتر</value></data>
+  <data name="Store.ClearFilters" xml:space="preserve"><value>مسح الفلاتر</value></data>
+  <data name="Store.NoResults" xml:space="preserve"><value>لا توجد متاجر تطابق الفلاتر.</value></data>
+  <data name="Store.Empty" xml:space="preserve"><value>لا توجد متاجر نشطة في مساحة العمل هذه.</value></data>
+  <data name="Store.Pagination" xml:space="preserve"><value>صفحات المتاجر</value></data>
+  <data name="Store.Previous" xml:space="preserve"><value>السابق</value></data>
+  <data name="Store.Next" xml:space="preserve"><value>التالي</value></data>
+  <data name="Store.Page" xml:space="preserve"><value>صفحة {0} من {1}</value></data>
+  <data name="Store.Name" xml:space="preserve"><value>اسم المتجر</value></data>
+  <data name="Store.Category" xml:space="preserve"><value>فئة النشاط</value></data>
+  <data name="Store.Description" xml:space="preserve"><value>وصف المتجر</value></data>
+  <data name="Store.PlatformWebsite" xml:space="preserve"><value>المنصة والموقع</value></data>
+  <data name="Store.PlatformHelp" xml:space="preserve"><value>تُحفظ المنصة ضمن بيانات المتجر. لا يؤدي اختيارها إلى ربط حساب خارجي.</value></data>
+  <data name="Store.Website" xml:space="preserve"><value>موقع المتجر</value></data>
+  <data name="Store.None" xml:space="preserve"><value>غير محدد</value></data>
+  <data name="Store.Visual" xml:space="preserve"><value>الهوية البصرية</value></data>
+  <data name="Store.Logo" xml:space="preserve"><value>شعار المتجر</value></data>
+  <data name="Store.LogoHelp" xml:space="preserve"><value>PNG أو JPEG أو WebP. الحد 2 ميغابايت و2048 بكسل لكل ضلع. اختر الملف مجددًا إذا احتجت إلى إعادة الإرسال.</value></data>
+  <data name="Store.RemoveLogo" xml:space="preserve"><value>إزالة الشعار الحالي</value></data>
+  <data name="Store.PrimaryColor" xml:space="preserve"><value>اللون الأساسي</value></data>
+  <data name="Store.SecondaryColor" xml:space="preserve"><value>اللون الثانوي</value></data>
+  <data name="Store.Content" xml:space="preserve"><value>تفضيلات المحتوى</value></data>
+  <data name="Store.Audience" xml:space="preserve"><value>الجمهور المستهدف</value></data>
+  <data name="Store.Language" xml:space="preserve"><value>لغة المحتوى الافتراضية</value></data>
+  <data name="Store.Tone" xml:space="preserve"><value>نبرة الكتابة</value></data>
+  <data name="Store.Instructions" xml:space="preserve"><value>تعليمات إضافية</value></data>
+  <data name="Store.InstructionsHelp" xml:space="preserve"><value>احفظ إرشادات الهوية، مثل الكلمات المفضلة أو التي تودّ تجنّبها.</value></data>
+  <data name="Store.Save" xml:space="preserve"><value>حفظ المتجر</value></data>
+  <data name="Store.Reload" xml:space="preserve"><value>فتح أحدث نسخة</value></data>
+  <data name="Store.CreatedAt" xml:space="preserve"><value>تاريخ الإنشاء</value></data>
+  <data name="Store.UpdatedAt" xml:space="preserve"><value>آخر تحديث</value></data>
+  <data name="Store.Brand" xml:space="preserve"><value>ملف الهوية</value></data>
+  <data name="Store.NoBrand" xml:space="preserve"><value>لم تُحفظ تفضيلات الهوية بعد.</value></data>
+  <data name="Store.Archive" xml:space="preserve"><value>أرشفة المتجر</value></data>
+  <data name="Store.Restore" xml:space="preserve"><value>استعادة المتجر</value></data>
+  <data name="Store.ArchiveDetail" xml:space="preserve"><value>هل تريد أرشفة «{0}»؟ سيظل متاحًا ضمن المتاجر المؤرشفة مع جميع بياناته.</value></data>
+  <data name="Store.RestoreDetail" xml:space="preserve"><value>هل تريد إعادة «{0}» إلى قائمة المتاجر النشطة؟</value></data>
+  <data name="Store.Created" xml:space="preserve"><value>أُنشئ المتجر.</value></data>
+  <data name="Store.Saved" xml:space="preserve"><value>حُفظت تغييرات المتجر.</value></data>
+  <data name="Store.ArchivedDone" xml:space="preserve"><value>أُرشف المتجر.</value></data>
+  <data name="Store.Restored" xml:space="preserve"><value>استُعيد المتجر.</value></data>
+  <data name="Store.Conflict" xml:space="preserve"><value>تغيّر المتجر منذ فتحه. افتح أحدث نسخة قبل محاولة الحفظ مجددًا.</value></data>
+  <data name="Store.NameRequired" xml:space="preserve"><value>أدخل اسم المتجر.</value></data>
+  <data name="Store.InvalidText" xml:space="preserve"><value>تحقق من طول النص وأزل المحارف غير المدعومة.</value></data>
+  <data name="Store.InvalidChoice" xml:space="preserve"><value>اختر قيمة من الخيارات المتاحة.</value></data>
+  <data name="Store.InvalidColor" xml:space="preserve"><value>أدخل لون HEX من ست خانات مثل #2563EB.</value></data>
+  <data name="Store.InvalidWebsite" xml:space="preserve"><value>أدخل رابط موقع كاملًا يبدأ بـ HTTP أو HTTPS مثل https://example.com.</value></data>
+  <data name="Store.LogoFormat" xml:space="preserve"><value>اختر صورة ثابتة وصالحة بصيغة PNG أو JPEG أو WebP.</value></data>
+  <data name="Store.LogoSize" xml:space="preserve"><value>يجب ألا يتجاوز حجم الشعار 2 ميغابايت.</value></data>
+  <data name="Store.LogoDimensions" xml:space="preserve"><value>اختر صورة لا يتجاوز عرضها وارتفاعها 2048 بكسل.</value></data>
+  <data name="Store.LogoChoice" xml:space="preserve"><value>اختر صورة بديلة أو أزل الشعار الحالي.</value></data>
+  <data name="Store.StorageUnavailable" xml:space="preserve"><value>تعذّر حفظ الشعار. حاول مرة أخرى لاحقًا.</value></data>
+  <data name="Store.Platform.Salla" xml:space="preserve"><value>سلة</value></data>
+  <data name="Store.Platform.Zid" xml:space="preserve"><value>زد</value></data>
+  <data name="Store.Platform.Shopify" xml:space="preserve"><value>شوبيفاي</value></data>
+  <data name="Store.Platform.Other" xml:space="preserve"><value>أخرى</value></data>
+  <data name="Store.Status.Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Store.Status.Archived" xml:space="preserve"><value>مؤرشف</value></data>
+  <data name="Store.Status.All" xml:space="preserve"><value>جميع الحالات</value></data>
+  <data name="Store.Sort.Updated" xml:space="preserve"><value>آخر تحديث</value></data>
+  <data name="Store.Sort.Name" xml:space="preserve"><value>حسب الاسم</value></data>
+  <data name="Store.Sort.Newest" xml:space="preserve"><value>الأحدث إضافةً</value></data>
+  <data name="Store.Language.Arabic" xml:space="preserve"><value>العربية</value></data>
+  <data name="Store.Language.English" xml:space="preserve"><value>الإنجليزية</value></data>
+  <data name="Store.Language.Both" xml:space="preserve"><value>العربية والإنجليزية</value></data>
+  <data name="Store.Tone.Professional" xml:space="preserve"><value>احترافية</value></data>
+  <data name="Store.Tone.Friendly" xml:space="preserve"><value>ودودة</value></data>
+  <data name="Store.Tone.Luxury" xml:space="preserve"><value>راقية</value></data>
+  <data name="Store.Tone.Casual" xml:space="preserve"><value>عفوية</value></data>
+  <data name="Store.Tone.Persuasive" xml:space="preserve"><value>إقناعية</value></data>
+  <data name="Store.Tone.Custom" xml:space="preserve"><value>مخصصة</value></data>
+  <data name="Ws.Permission.ManageStores" xml:space="preserve"><value>إدارة المتاجر</value></data>
+  <data name="Ws.Permission.EditStoreBrand" xml:space="preserve"><value>تعديل تفضيلات هوية المتجر</value></data>
+  <data name="Platform.EntityType.Store" xml:space="preserve"><value>متجر</value></data>
+  <data name="Platform.Reason.StoreManagement" xml:space="preserve"><value>إدارة المتجر</value></data>
+  <data name="Platform.Action.StoreCreated" xml:space="preserve"><value>إنشاء متجر</value></data>
+  <data name="Platform.Action.StoreUpdated" xml:space="preserve"><value>تعديل متجر</value></data>
+  <data name="Platform.Action.StoreArchived" xml:space="preserve"><value>أرشفة متجر</value></data>
+  <data name="Platform.Action.StoreRestored" xml:space="preserve"><value>استعادة متجر</value></data>
+  <data name="Platform.EntityType.Project" xml:space="preserve"><value>مشروع</value></data>
+  <data name="Platform.EntityType.CreditWallet" xml:space="preserve"><value>محفظة أرصدة</value></data>
+  <data name="Platform.EntityType.CreditPurchase" xml:space="preserve"><value>طلب شراء أرصدة</value></data>
+  <data name="Platform.EntityType.CreditPackage" xml:space="preserve"><value>باقة أرصدة</value></data>
+  <data name="Platform.EntityType.PaymentChannel" xml:space="preserve"><value>وسيلة دفع</value></data>
+  <data name="Platform.EntityType.ServicePrice" xml:space="preserve"><value>سعر خدمة</value></data>
+  <data name="Platform.EntityType.AiProcessing" xml:space="preserve"><value>معالجة بالذكاء الاصطناعي</value></data>
+  <data name="Platform.Reason.CatalogIntake" xml:space="preserve"><value>استيراد الكتالوج ومراجعته</value></data>
+  <data name="Platform.Reason.Billing" xml:space="preserve"><value>الفوترة والأرصدة</value></data>
+  <data name="Platform.Reason.AiProcessing" xml:space="preserve"><value>عمليات الذكاء الاصطناعي</value></data>
+  <data name="Platform.Action.ProjectCreated" xml:space="preserve"><value>إنشاء مشروع</value></data>
+  <data name="Platform.Action.ProjectUpdated" xml:space="preserve"><value>تحديث مشروع</value></data>
+  <data name="Platform.Action.ProjectPreferencesSaved" xml:space="preserve"><value>حفظ تفضيلات المشروع</value></data>
+  <data name="Platform.Action.ProjectArchived" xml:space="preserve"><value>أرشفة مشروع</value></data>
+  <data name="Platform.Action.ProjectRestored" xml:space="preserve"><value>استعادة مشروع</value></data>
+  <data name="Platform.Action.ProjectUploadAdded" xml:space="preserve"><value>إضافة ملف إلى المشروع</value></data>
+  <data name="Platform.Action.ProjectUploadReplaced" xml:space="preserve"><value>استبدال ملف في المشروع</value></data>
+  <data name="Platform.Action.ProjectUploadRemoved" xml:space="preserve"><value>إزالة ملف من المشروع</value></data>
+  <data name="Platform.Action.ProjectMappingSaved" xml:space="preserve"><value>حفظ ربط الأعمدة</value></data>
+  <data name="Platform.Action.ProjectProductAdded" xml:space="preserve"><value>إضافة منتج إلى المشروع</value></data>
+  <data name="Platform.Action.ProjectProductEdited" xml:space="preserve"><value>تعديل منتج في المشروع</value></data>
+  <data name="Platform.Action.ProjectProductRemoved" xml:space="preserve"><value>إزالة منتج من المشروع</value></data>
+  <data name="Platform.Action.ProjectProductsRemoved" xml:space="preserve"><value>إزالة منتجات من المشروع</value></data>
+  <data name="Platform.Action.ProjectImagesMatched" xml:space="preserve"><value>مطابقة صور المشروع مع المنتجات</value></data>
+  <data name="Platform.Action.ProjectImageChanged" xml:space="preserve"><value>تعديل صورة في المشروع</value></data>
+  <data name="Platform.Action.ProjectImageRemoved" xml:space="preserve"><value>إزالة صورة من المشروع</value></data>
+  <data name="Platform.Action.ProjectImportConfirmed" xml:space="preserve"><value>تأكيد استيراد الكتالوج</value></data>
+  <data name="Platform.Action.ManualTopUp" xml:space="preserve"><value>شحن المحفظة يدويًا</value></data>
+  <data name="Platform.Action.PromotionalGrant" xml:space="preserve"><value>منح أرصدة ترويجية</value></data>
+  <data name="Platform.Action.AdministrativeAdjustment" xml:space="preserve"><value>تسوية رصيد المحفظة إداريًا</value></data>
+  <data name="Platform.Action.PurchaseRequested" xml:space="preserve"><value>تقديم طلب شراء أرصدة</value></data>
+  <data name="Platform.Action.PurchaseCancelled" xml:space="preserve"><value>إلغاء طلب شراء أرصدة</value></data>
+  <data name="Platform.Action.PurchaseApproved" xml:space="preserve"><value>الموافقة على طلب شراء أرصدة</value></data>
+  <data name="Platform.Action.PurchaseRejected" xml:space="preserve"><value>رفض طلب شراء أرصدة</value></data>
+  <data name="Platform.Action.PaymentReceiptAccessed" xml:space="preserve"><value>الاطلاع على إيصال الدفع</value></data>
+  <data name="Platform.Action.PackageSaved" xml:space="preserve"><value>حفظ باقة أرصدة</value></data>
+  <data name="Platform.Action.PaymentChannelSaved" xml:space="preserve"><value>حفظ وسيلة دفع</value></data>
+  <data name="Platform.Action.PriceVersionAdded" xml:space="preserve"><value>إضافة إصدار جديد لسعر خدمة</value></data>
+  <data name="Platform.Action.QuoteAccepted" xml:space="preserve"><value>قبول عرض السعر</value></data>
+  <data name="Platform.Action.ProcessingCreditsRefunded" xml:space="preserve"><value>إعادة أرصدة المعالجة إلى المحفظة</value></data>
+  <data name="Platform.Action.ProjectProcessingQueued" xml:space="preserve"><value>إضافة المشروع إلى قائمة انتظار المعالجة</value></data>
+  <data name="Platform.Action.ProjectProcessingCancelled" xml:space="preserve"><value>إلغاء معالجة المشروع</value></data>
+  <data name="Platform.Action.ProjectProcessingRetryRequested" xml:space="preserve"><value>طلب إعادة محاولة المعالجة</value></data>
+  <data name="Platform.Action.AiProviderSaved" xml:space="preserve"><value>حفظ إعدادات مزوّد الذكاء الاصطناعي</value></data>
+  <data name="Platform.Action.AiPromptSaved" xml:space="preserve"><value>حفظ قالب التعليمات</value></data>
+  <data name="Platform.Action.AiPromptActivated" xml:space="preserve"><value>تفعيل قالب التعليمات</value></data>
+  <data name="Platform.Action.AiWorkerSaved" xml:space="preserve"><value>حفظ إعدادات عامل المعالجة</value></data>
+  <data name="Platform.Action.AiPlaygroundQueued" xml:space="preserve"><value>إضافة اختبار الذكاء الاصطناعي إلى قائمة الانتظار</value></data>
+  <data name="Project.Actions" xml:space="preserve">
+    <value>الإجراءات</value>
+  </data>
+  <data name="Project.Add" xml:space="preserve">
+    <value>إنشاء مشروع</value>
+  </data>
+  <data name="Project.AddProduct" xml:space="preserve">
+    <value>إضافة منتج</value>
+  </data>
+  <data name="Project.All" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="Project.AllImages" xml:space="preserve">
+    <value>كل صور المشروع</value>
+  </data>
+  <data name="Project.AllStores" xml:space="preserve">
+    <value>إلغاء تصفية المتجر</value>
+  </data>
+  <data name="Project.Apply" xml:space="preserve">
+    <value>تطبيق</value>
+  </data>
+  <data name="Project.Archive" xml:space="preserve">
+    <value>أرشفة المشروع</value>
+  </data>
+  <data name="Project.ArchiveConfirm" xml:space="preserve">
+    <value>توقف الأرشفة التعديل وتبقي الكتالوج المستورد متاحًا للعرض.</value>
+  </data>
+  <data name="Project.Archived" xml:space="preserve">
+    <value>تمت أرشفة المشروع.</value>
+  </data>
+  <data name="Project.ArchiveImagesOnly" xml:space="preserve">
+    <value>استخدم أرشيف ZIP يحتوي فقط على مجلدات وصور JPG أو PNG أو WebP.</value>
+  </data>
+  <data name="Project.ArchiveInvalid" xml:space="preserve">
+    <value>أنشئ أرشيف ZIP جديدًا ثم أعد رفعه.</value>
+  </data>
+  <data name="Project.ArchiveLimits" xml:space="preserve">
+    <value>قسّم الأرشيف إلى ملفات ZIP أصغر تحتوي على عناصر أقل.</value>
+  </data>
+  <data name="Project.ArchivePath" xml:space="preserve">
+    <value>أعد تسمية مسارات الأرشيف غير الآمنة أو المكررة وأزل الروابط الرمزية قبل الرفع.</value>
+  </data>
+  <data name="Project.AskStore" xml:space="preserve">
+    <value>اطلب من مالك مساحة العمل أو مديرها إنشاء متجر أو استعادته.</value>
+  </data>
+  <data name="Project.ActionsFor" xml:space="preserve">
+    <value>إجراءات {0}</value>
+  </data>
+  <data name="Project.AssignImage" xml:space="preserve">
+    <value>تعيين الصورة</value>
+  </data>
+  <data name="Project.CloseImageEdit" xml:space="preserve">
+    <value>إغلاق محرر التعيين</value>
+  </data>
+  <data name="Project.FindUnassignedImages" xml:space="preserve">
+    <value>البحث عن الصور غير المعيّنة</value>
+  </data>
+  <data name="Project.PrimaryImage" xml:space="preserve">
+    <value>الصورة الرئيسية</value>
+  </data>
+  <data name="Project.RemoveImage" xml:space="preserve">
+    <value>إزالة الصورة</value>
+  </data>
+  <data name="Project.AssignProduct" xml:space="preserve">
+    <value>تعيين لمنتج</value>
+  </data>
+  <data name="Project.Attention" xml:space="preserve">
+    <value>منتجات تتطلب المراجعة</value>
+  </data>
+  <data name="Project.AutomaticCount" xml:space="preserve">
+    <value>صور مطابَقة تلقائيًا</value>
+  </data>
+  <data name="Project.BrandOverrides" xml:space="preserve">
+    <value>إعدادات هذا المشروع</value>
+  </data>
+  <data name="Project.Bytes" xml:space="preserve">
+    <value>{0:N0} بايت</value>
+  </data>
+  <data name="Project.Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Project.CancelUpload" xml:space="preserve">
+    <value>إلغاء الرفع المتبقي</value>
+  </data>
+  <data name="Project.CatalogFile" xml:space="preserve">
+    <value>ملف الكتالوج</value>
+  </data>
+  <data name="Project.ChooseStore" xml:space="preserve">
+    <value>اختر متجرًا نشطًا</value>
+  </data>
+  <data name="Project.ColumnLimit" xml:space="preserve">
+    <value>استخدم 128 عمودًا أو أقل في ورقة العمل.</value>
+  </data>
+  <data name="Project.ColumnNumber" xml:space="preserve">
+    <value>العمود {0}</value>
+  </data>
+  <data name="Project.Confirm" xml:space="preserve">
+    <value>تأكيد الاستيراد</value>
+  </data>
+  <data name="Project.ReplaceSelectedFile" xml:space="preserve">
+    <value>استبدال الملف</value>
+  </data>
+  <data name="Project.ReplaceCatalogConfirm" xml:space="preserve">
+    <value>يؤدي استبدال جدول البيانات هذا إلى إزالة المنتجات المستوردة منه وتعديلاتها. ستبقى صورها في المشروع لإعادة تعيينها. عيّن أعمدة الملف البديل لاستيراد منتجاته.</value>
+  </data>
+  <data name="Project.ReplaceImageFileConfirm" xml:space="preserve">
+    <value>بعد التحقق من الملف البديل، تُزال صور الملف المحفوظ من المشروع وتُلغى تعييناتها للمنتجات.</value>
+  </data>
+  <data name="Project.ReplaceFallback" xml:space="preserve">
+    <value>إذا اخترت ملفًا لاستبداله، فأكّد إزالة المنتجات أو الصور المستوردة منه من المشروع.</value>
+  </data>
+  <data name="Project.ReplaceConfirmationRequired" xml:space="preserve">
+    <value>راجع أثر استبدال الملف المحفوظ وأكّد الاستبدال قبل إعادة الرفع.</value>
+  </data>
+  <data name="Project.RemoveImageFileConfirm" xml:space="preserve">
+    <value>تؤدي إزالة هذا الملف إلى إزالة صوره من المشروع وإلغاء تعيينها للمنتجات.</value>
+  </data>
+  <data name="Project.RemoveCatalogConfirm" xml:space="preserve">
+    <value>تؤدي إزالة جدول البيانات هذا إلى إزالة المنتجات المستوردة منه وتعديلاتها. ستبقى صورها في المشروع لإعادة تعيينها.</value>
+  </data>
+  <data name="Project.RemoveUnmappedCatalogConfirm" xml:space="preserve">
+    <value>هل تريد إزالة جدول البيانات هذا من الملفات المحفوظة في المشروع؟</value>
+  </data>
+  <data name="Project.RemapAction" xml:space="preserve">
+    <value>استبدال المنتجات المستوردة</value>
+  </data>
+  <data name="Project.ConfirmImportPrompt" xml:space="preserve">
+    <value>أكّد استيراد {0} من المنتجات و{1} من الصور. بعد التحقق، ينتقل المشروع إلى حالة جاهز للمعالجة.</value>
+  </data>
+  <data name="Project.ConfirmConflicts" xml:space="preserve">
+    <value>قد تنتمي بعض الصور إلى أكثر من منتج. اختر منتجًا لكل صورة أو اترك الصورة دون تعيين.</value>
+  </data>
+  <data name="Project.Confirmed" xml:space="preserve">
+    <value>تم تأكيد الاستيراد. المشروع جاهز للمعالجة.</value>
+  </data>
+  <data name="Project.ConfirmEmpty" xml:space="preserve">
+    <value>استورد منتجًا واحدًا على الأقل أو أضفه قبل التأكيد.</value>
+  </data>
+  <data name="Project.DuplicateSku" xml:space="preserve">
+    <value>رمز المخزون مستخدم لمنتج آخر في هذا المشروع. أدخل رمزًا فريدًا أو اترك الحقل فارغًا.</value>
+  </data>
+  <data name="Project.ConfirmInvalid" xml:space="preserve">
+    <value>صحّح المنتجات التي تحتوي على أخطاء أو أزلها قبل تأكيد الاستيراد.</value>
+  </data>
+  <data name="Project.ConfirmMapping" xml:space="preserve">
+    <value>طابق أعمدة الجداول المتبقية قبل تأكيد الاستيراد.</value>
+  </data>
+  <data name="Project.Conflicts" xml:space="preserve">
+    <value>صور متعارضة</value>
+  </data>
+  <data name="Project.ContentEnhancements" xml:space="preserve">
+    <value>تحسينات المحتوى</value>
+  </data>
+  <data name="Project.Created" xml:space="preserve">
+    <value>تم إنشاء المشروع. اختر تفضيلات التحسين.</value>
+  </data>
+  <data name="Project.CreatedBy" xml:space="preserve">
+    <value>أنشأه</value>
+  </data>
+  <data name="Project.CreatorUnavailable" xml:space="preserve">
+    <value>الاسم غير متاح</value>
+  </data>
+  <data name="Project.CsvFormat" xml:space="preserve">
+    <value>احفظ CSV بترميز UTF-8 أو UTF-16 وتحقق من علامات الاقتباس والفواصل.</value>
+  </data>
+  <data name="Project.Details" xml:space="preserve">
+    <value>التفاصيل</value>
+  </data>
+  <data name="Project.DownloadImage" xml:space="preserve">
+    <value>تنزيل الأصل</value>
+  </data>
+  <data name="Project.PreviewImage" xml:space="preserve">
+    <value>معاينة الصورة</value>
+  </data>
+  <data name="Project.PreviewImageNamed" xml:space="preserve">
+    <value>معاينة صورة {0}</value>
+  </data>
+  <data name="Project.ImageLoading" xml:space="preserve">
+    <value>جارٍ تحميل الصورة الأصلية…</value>
+  </data>
+  <data name="Project.ImageUnavailable" xml:space="preserve">
+    <value>تعذر تحميل المعاينة. جرّب تنزيل الصورة الأصلية.</value>
+  </data>
+  <data name="Project.DropHelp" xml:space="preserve">
+    <value>اسحب الملفات إلى هنا أو اخترها من جهازك.</value>
+  </data>
+  <data name="Project.Edit" xml:space="preserve">
+    <value>تعديل المسودة</value>
+  </data>
+  <data name="Project.EditImage" xml:space="preserve">
+    <value>تعديل التعيين</value>
+  </data>
+  <data name="Project.EditProduct" xml:space="preserve">
+    <value>تعديل المنتج</value>
+  </data>
+  <data name="Project.Empty" xml:space="preserve">
+    <value>لا توجد مشاريع مطابقة لهذا العرض.</value>
+  </data>
+  <data name="Project.Example" xml:space="preserve">
+    <value>تنزيل قالب Excel تجريبي</value>
+  </data>
+  <data name="Project.Empty.ProjectResults" xml:space="preserve">
+    <value>لا توجد مشاريع تطابق عوامل التصفية</value>
+  </data>
+  <data name="Project.Empty.ProjectResultsHelp" xml:space="preserve">
+    <value>جرّب اسم مشروع آخر أو امسح عوامل التصفية.</value>
+  </data>
+  <data name="Project.Empty.ProjectHelp" xml:space="preserve">
+    <value>أنشئ مشروعًا لاستيراد منتجات أحد متاجرك وتنظيمها.</value>
+  </data>
+  <data name="Project.Empty.Store" xml:space="preserve">
+    <value>لا توجد متاجر نشطة</value>
+  </data>
+  <data name="Project.Empty.StoreResults" xml:space="preserve">
+    <value>لا توجد متاجر نشطة تطابق بحثك</value>
+  </data>
+  <data name="Project.Empty.StoreResultsHelp" xml:space="preserve">
+    <value>جرّب اسم متجر آخر أو امسح البحث لعرض المتاجر المتاحة.</value>
+  </data>
+  <data name="Project.Empty.Files" xml:space="preserve">
+    <value>لا توجد ملفات محفوظة بعد</value>
+  </data>
+  <data name="Project.Empty.FilesHelp" xml:space="preserve">
+    <value>ارفع جدول بيانات للمنتجات أو صورًا منفردة أو أرشيف ZIP للصور. يمكنك أيضًا إضافة المنتجات يدويًا.</value>
+  </data>
+  <data name="Project.Empty.Catalog" xml:space="preserve">
+    <value>لا يوجد جدول بيانات لتعيين أعمدته</value>
+  </data>
+  <data name="Project.Empty.InvalidCatalog" xml:space="preserve">
+    <value>معاينة الكتالوج غير متاحة</value>
+  </data>
+  <data name="Project.Empty.Sheet" xml:space="preserve">
+    <value>لا توجد صفوف منتجات في ورقة العمل هذه</value>
+  </data>
+  <data name="Project.Empty.SheetHelp" xml:space="preserve">
+    <value>اختر ورقة عمل تحتوي على صفوف منتجات أو ارفع ملفًا مصححًا.</value>
+  </data>
+  <data name="Project.Empty.Products" xml:space="preserve">
+    <value>لا توجد منتجات بعد</value>
+  </data>
+  <data name="Project.Empty.ProductsMapping" xml:space="preserve">
+    <value>طابق أعمدة جدول البيانات الذي رفعته لاستيراد المنتجات.</value>
+  </data>
+  <data name="Project.Empty.ProductsHelp" xml:space="preserve">
+    <value>ارفع كتالوج Excel أو CSV، أو أضف منتجًا يدويًا.</value>
+  </data>
+  <data name="Project.Empty.ProductResults" xml:space="preserve">
+    <value>لا توجد منتجات تطابق عوامل التصفية</value>
+  </data>
+  <data name="Project.Empty.ProductResultsHelp" xml:space="preserve">
+    <value>جرّب اسم منتج أو رمز SKU مختلفًا، أو امسح عوامل التصفية.</value>
+  </data>
+  <data name="Project.Empty.Images" xml:space="preserve">
+    <value>لا توجد صور مرفوعة بعد</value>
+  </data>
+  <data name="Project.Empty.ImagesHelp" xml:space="preserve">
+    <value>ارفع صور المنتجات منفردة أو في أرشيف ZIP.</value>
+  </data>
+  <data name="Project.Empty.ImageResults" xml:space="preserve">
+    <value>لا توجد صور تطابق عامل التصفية</value>
+  </data>
+  <data name="Project.Empty.ImageResultsHelp" xml:space="preserve">
+    <value>اختر حالة مطابقة أخرى أو امسح عامل التصفية لعرض مزيد من الصور.</value>
+  </data>
+  <data name="Project.Empty.ProductImages" xml:space="preserve">
+    <value>لم تُعيَّن صور لهذا المنتج</value>
+  </data>
+  <data name="Project.Empty.AssignImagesHelp" xml:space="preserve">
+    <value>افتح صور المشروع وعيّن إحداها لهذا المنتج.</value>
+  </data>
+  <data name="Project.Empty.AssignProduct" xml:space="preserve">
+    <value>أضف منتجًا قبل تعيين هذه الصورة.</value>
+  </data>
+  <data name="Project.FileEmpty" xml:space="preserve">
+    <value>اختر ملفًا يحتوي على بيانات أو افتح ورقة عمل أخرى.</value>
+  </data>
+  <data name="Project.FileInvalid" xml:space="preserve">
+    <value>تحقق من تنسيق الملف واحفظ نسخة جديدة قبل إعادة المحاولة.</value>
+  </data>
+  <data name="Project.FileName" xml:space="preserve">
+    <value>استخدم اسم ملف صالحًا ثم اختر الملف مرة أخرى.</value>
+  </data>
+  <data name="Project.FileSize" xml:space="preserve">
+    <value>تجاوز الملف حد الرفع. قسّمه أو قلّل حجمه ثم أعد المحاولة.</value>
+  </data>
+  <data name="Project.FileType" xml:space="preserve">
+    <value>اختر ملف XLSX أو CSV أو JPG أو PNG أو WebP أو ZIP.</value>
+  </data>
+  <data name="Project.Filter" xml:space="preserve">
+    <value>تصفية</value>
+  </data>
+  <data name="Project.FindStore" xml:space="preserve">
+    <value>ابحث عن متجر نشط بالاسم</value>
+  </data>
+  <data name="Project.Forbidden" xml:space="preserve">
+    <value>صلاحياتك في مساحة العمل لا تسمح بهذا الإجراء.</value>
+  </data>
+  <data name="Project.Ignore" xml:space="preserve">
+    <value>تجاوز هذا العمود</value>
+  </data>
+  <data name="Project.ImageEnhancements" xml:space="preserve">
+    <value>تحسينات الصور</value>
+  </data>
+  <data name="Project.ImageFormat" xml:space="preserve">
+    <value>استخدم صورة JPG أو PNG أو WebP صالحة بإطار واحد.</value>
+  </data>
+  <data name="Project.ImageLimit" xml:space="preserve">
+    <value>يتجاوز هذا الرفع حد صور المشروع. قلّل عدد الصور ثم أعد المحاولة.</value>
+  </data>
+  <data name="Project.ImageManager" xml:space="preserve">
+    <value>إدارة الصور</value>
+  </data>
+  <data name="Project.ImageOrder" xml:space="preserve">
+    <value>أدخل موضعًا للصورة بين 0 و25,000.</value>
+  </data>
+  <data name="Project.ImageProduct" xml:space="preserve">
+    <value>اختر منتجًا متاحًا في هذا المشروع.</value>
+  </data>
+  <data name="Project.ImageRemoved" xml:space="preserve">
+    <value>أزيلت الصورة من مراجعة المشروع.</value>
+  </data>
+  <data name="Project.Images" xml:space="preserve">
+    <value>الصور</value>
+  </data>
+  <data name="Project.ImageSaved" xml:space="preserve">
+    <value>تم حفظ تعيين الصورة.</value>
+  </data>
+  <data name="Project.ImageSize" xml:space="preserve">
+    <value>غيّر حجم الصورة ليتناسب مع حدود الأبعاد والبكسلات قبل الرفع.</value>
+  </data>
+  <data name="Project.ImportConfirmedAt" xml:space="preserve">
+    <value>وقت تأكيد الاستيراد</value>
+  </data>
+  <data name="Project.Information" xml:space="preserve">
+    <value>معلومات المشروع</value>
+  </data>
+  <data name="Project.Inherit" xml:space="preserve">
+    <value>استخدام إعداد المتجر ({0})</value>
+  </data>
+  <data name="Project.Invalid" xml:space="preserve">
+    <value>منتجات تحتوي على أخطاء</value>
+  </data>
+  <data name="Project.LanguageRequired" xml:space="preserve">
+    <value>اختر العربية أو الإنجليزية أو كلتيهما للمحتوى المُنشأ.</value>
+  </data>
+  <data name="Project.LeaveUnassigned" xml:space="preserve">
+    <value>ترك دون تعيين</value>
+  </data>
+  <data name="Project.List" xml:space="preserve">
+    <value>المشاريع</value>
+  </data>
+  <data name="Project.MakePrimary" xml:space="preserve">
+    <value>تعيين كصورة رئيسية</value>
+  </data>
+  <data name="Project.ManualCount" xml:space="preserve">
+    <value>صور مطابَقة يدويًا</value>
+  </data>
+  <data name="Project.ManualProduct" xml:space="preserve">
+    <value>أضيف يدويًا</value>
+  </data>
+  <data name="Project.MappedRow" xml:space="preserve">
+    <value>صف المصدر {0}</value>
+  </data>
+  <data name="Project.Mapping" xml:space="preserve">
+    <value>ربط البيانات والصور</value>
+  </data>
+  <data name="Project.MappingDuplicate" xml:space="preserve">
+    <value>اختر تفصيلًا مختلفًا لكل عمود، أو تجاوز الأعمدة التي لا تحتاجها.</value>
+  </data>
+  <data name="Project.MappingHelp" xml:space="preserve">
+    <value>راجع المطابقات المقترحة. اختر عمودًا لاسم المنتج وتجاوز الأعمدة التي لا تحتاجها.</value>
+  </data>
+  <data name="Project.MappingInvalid" xml:space="preserve">
+    <value>اختر أعمدة مصدر وحقول منتجات صالحة. يجب أن تكون عناوين الأعمدة خلايا عادية.</value>
+  </data>
+  <data name="Project.MappingName" xml:space="preserve">
+    <value>اختر اسم المنتج للعمود الذي يحتوي على أسماء منتجاتك.</value>
+  </data>
+  <data name="Project.MappingSaved" xml:space="preserve">
+    <value>تمت مطابقة الأعمدة</value>
+  </data>
+  <data name="Project.Matched" xml:space="preserve">
+    <value>اكتملت مطابقة الصور التلقائية.</value>
+  </data>
+  <data name="Project.MatchedProducts" xml:space="preserve">
+    <value>منتجات لها صور مطابَقة</value>
+  </data>
+  <data name="Project.UploadGuide" xml:space="preserve">
+    <value>ارفع جدول Excel أو CSV لمنتجاتك. أضف الصور منفردة أو مجمّعة في ملف ZIP.</value>
+  </data>
+  <data name="Project.UploadLimits" xml:space="preserve">
+    <value>أنواع الملفات المدعومة وحدود أحجامها</value>
+  </data>
+  <data name="Project.MoreBrandSettings" xml:space="preserve">
+    <value>المزيد من إعدادات الهوية</value>
+  </data>
+  <data name="Project.MoreProductDetails" xml:space="preserve">
+    <value>المزيد من تفاصيل المنتج</value>
+  </data>
+  <data name="Project.ImportProducts" xml:space="preserve">
+    <value>استيراد المنتجات</value>
+  </data>
+  <data name="Project.ImportAndContinue" xml:space="preserve">
+    <value>الاستيراد والمتابعة</value>
+  </data>
+  <data name="Project.MatchNextSpreadsheet" xml:space="preserve">
+    <value>مطابقة أعمدة الجدول التالي</value>
+  </data>
+  <data name="Project.ShowProductsToFix" xml:space="preserve">
+    <value>عرض المنتجات التي تحتاج إلى تصحيح</value>
+  </data>
+  <data name="Project.ImageMatchingDetails" xml:space="preserve">
+    <value>المزيد من تفاصيل مطابقة الصور</value>
+  </data>
+  <data name="Project.MatchImages" xml:space="preserve">
+    <value>تشغيل مطابقة الصور</value>
+  </data>
+  <data name="Project.Missing" xml:space="preserve">
+    <value>هذا السجل غير متاح. ارجع إلى قائمة مشاريع مساحة العمل.</value>
+  </data>
+  <data name="Project.Name" xml:space="preserve">
+    <value>اسم المشروع</value>
+  </data>
+  <data name="Project.Next" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="Project.NoCatalog" xml:space="preserve">
+    <value>ارفع جدول بيانات لإضافة عدة منتجات دفعة واحدة، أو تابع لإضافتها واحدًا تلو الآخر.</value>
+  </data>
+  <data name="Project.NoFiles" xml:space="preserve">
+    <value>لم تُحفظ ملفات في هذا المشروع.</value>
+  </data>
+  <data name="Project.NoImages" xml:space="preserve">
+    <value>لا توجد صور مطابقة لهذا العرض.</value>
+  </data>
+  <data name="Project.NoProducts" xml:space="preserve">
+    <value>لا توجد منتجات مطابقة لهذا العرض.</value>
+  </data>
+  <data name="Project.NoStores" xml:space="preserve">
+    <value>يلزم وجود متجر نشط لإنشاء مشروع.</value>
+  </data>
+  <data name="Project.OpenCatalog" xml:space="preserve">
+    <value>فتح الكتالوج</value>
+  </data>
+  <data name="Project.OpenSheet" xml:space="preserve">
+    <value>معاينة الورقة</value>
+  </data>
+  <data name="Project.Order" xml:space="preserve">
+    <value>موضع الصورة (0 للترتيب الافتراضي)</value>
+  </data>
+  <data name="Project.Original" xml:space="preserve">
+    <value>القيم الأصلية من الصف {0}</value>
+  </data>
+  <data name="Project.PageNumber" xml:space="preserve">
+    <value>الصفحة {0} من {1}</value>
+  </data>
+  <data name="Project.Pagination" xml:space="preserve">
+    <value>التنقل بين الصفحات</value>
+  </data>
+  <data name="Project.PreferenceHelp" xml:space="preserve">
+    <value>اختر ما تريد تحسينه. يستخدم هذا المشروع إعدادات متجرك المحفوظة ما لم تغيّرها هنا.</value>
+  </data>
+  <data name="Project.Preferences" xml:space="preserve">
+    <value>تفضيلات التحسين</value>
+  </data>
+  <data name="Project.PreferencesRequired" xml:space="preserve">
+    <value>اختر تحسينًا واحدًا على الأقل للصور أو المحتوى.</value>
+  </data>
+  <data name="Project.PreferencesSaved" xml:space="preserve">
+    <value>تم حفظ تفضيلات التحسين.</value>
+  </data>
+  <data name="Project.PreviewUnavailable" xml:space="preserve">
+    <value>هذه المعاينة غير متاحة. جرّب ورقة أخرى أو ارفع نسخة جديدة من الكتالوج.</value>
+  </data>
+  <data name="Project.Previous" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="Project.ProductChoices" xml:space="preserve">
+    <value>تظهر حتى 24 نتيجة. ابحث بالاسم أو رمز المنتج للعثور على منتج آخر.</value>
+  </data>
+  <data name="Project.ProductData" xml:space="preserve">
+    <value>معلومات المنتج</value>
+  </data>
+  <data name="Project.ProductDiscount" xml:space="preserve">
+    <value>يجب ألا يتجاوز سعر التخفيض السعر الأساسي.</value>
+  </data>
+  <data name="Project.ProductFormula" xml:space="preserve">
+    <value>تحتوي خلية مرتبطة على صيغة. أدخل القيمة المقصودة يدويًا أو أزل الصف.</value>
+  </data>
+  <data name="Project.ProductImages" xml:space="preserve">
+    <value>عرض صور هذا المنتج</value>
+  </data>
+  <data name="Project.ProductNameRequired" xml:space="preserve">
+    <value>أدخل اسم المنتج.</value>
+  </data>
+  <data name="Project.ProductNumber" xml:space="preserve">
+    <value>أدخل أرقامًا غير سالبة للسعر وسعر التخفيض والوزن.</value>
+  </data>
+  <data name="Project.Products" xml:space="preserve">
+    <value>المنتجات</value>
+  </data>
+  <data name="Project.ProductSaved" xml:space="preserve">
+    <value>تم حفظ المنتج.</value>
+  </data>
+  <data name="Project.ProductsRemoved" xml:space="preserve">
+    <value>أزيلت المنتجات المحددة.</value>
+  </data>
+  <data name="Project.ProductStock" xml:space="preserve">
+    <value>أدخل عددًا صحيحًا غير سالب لكمية المخزون.</value>
+  </data>
+  <data name="Project.ProductUrlInvalid" xml:space="preserve">
+    <value>أدخل رابط منتج صالحًا يبدأ بـ HTTPS أو HTTP.</value>
+  </data>
+  <data name="Project.ProductValue" xml:space="preserve">
+    <value>تحقق من طول حقول المنتج والأحرف غير المدعومة.</value>
+  </data>
+  <data name="Project.ReadOnly" xml:space="preserve">
+    <value>لا يمكن تعديل المشروع في حالته الحالية. ارجع إلى تفاصيله للتحقق من حالته.</value>
+  </data>
+  <data name="Project.RefreshUploads" xml:space="preserve">
+    <value>تحديث الملفات المحفوظة</value>
+  </data>
+  <data name="Project.RemapConfirm" xml:space="preserve">
+    <value>يستبدل تعيين الأعمدة الجديد المنتجات المستوردة من جدول البيانات هذا وتعديلاتها. راجع المنتجات الجديدة وأعد تعيين الصور المتأثرة.</value>
+  </data>
+  <data name="Project.Remove" xml:space="preserve">
+    <value>إزالة</value>
+  </data>
+  <data name="Project.RemoveFileConfirm" xml:space="preserve">
+    <value>هل تريد إزالة هذا الملف وصفوفه أو صوره المستوردة من المراجعة الحالية؟</value>
+  </data>
+  <data name="Project.RemoveImageConfirm" xml:space="preserve">
+    <value>هل تريد إزالة هذه الصورة من المشروع؟ سيُلغى تعيينها لأي منتج.</value>
+  </data>
+  <data name="Project.RemoveProduct" xml:space="preserve">
+    <value>إزالة المنتج</value>
+  </data>
+  <data name="Project.RemoveProductsConfirm" xml:space="preserve">
+    <value>هل تريد إزالة المنتجات المحددة من المشروع؟ ستظل صورها متاحة لإعادة التعيين.</value>
+  </data>
+  <data name="Project.RemoveProductConfirm" xml:space="preserve">
+    <value>هل تريد إزالة هذا المنتج من المشروع؟ ستظل صوره متاحة لإعادة التعيين.</value>
+  </data>
+  <data name="Project.RemoveSelected" xml:space="preserve">
+    <value>إزالة المنتجات المحددة</value>
+  </data>
+  <data name="Project.ResolveConflicts" xml:space="preserve">
+    <value>مراجعة الصور المتعارضة</value>
+  </data>
+  <data name="Project.Restore" xml:space="preserve">
+    <value>استعادة المشروع</value>
+  </data>
+  <data name="Project.RestoreConfirm" xml:space="preserve">
+    <value>هل تريد استعادة المشروع إلى حالته السابقة؟</value>
+  </data>
+  <data name="Project.Restored" xml:space="preserve">
+    <value>تمت استعادة المشروع.</value>
+  </data>
+  <data name="Project.ResultCount" xml:space="preserve">
+    <value>{0:N0} نتيجة</value>
+  </data>
+  <data name="Project.Resume" xml:space="preserve">
+    <value>متابعة المشروع</value>
+  </data>
+  <data name="Project.ResumeAt" xml:space="preserve">
+    <value>متابعة المشروع {0} من {1}</value>
+  </data>
+  <data name="Project.Review" xml:space="preserve">
+    <value>مراجعة المنتجات المستوردة</value>
+  </data>
+  <data name="Project.RowLimit" xml:space="preserve">
+    <value>يتجاوز الاستيراد حد المنتجات. قسّم الكتالوج إلى مشاريع أصغر.</value>
+  </data>
+  <data name="Project.RowSize" xml:space="preserve">
+    <value>اختصر الخلايا الطويلة أو قسّم الصف قبل إعادة المحاولة.</value>
+  </data>
+  <data name="Project.SampleValues" xml:space="preserve">
+    <value>قيم العينة</value>
+  </data>
+  <data name="Project.Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Project.SaveContinue" xml:space="preserve">
+    <value>حفظ ومتابعة</value>
+  </data>
+  <data name="Project.Saved" xml:space="preserve">
+    <value>تم حفظ المشروع.</value>
+  </data>
+  <data name="Project.SavedFiles" xml:space="preserve">
+    <value>الملفات المحفوظة</value>
+  </data>
+  <data name="Project.SaveMapping" xml:space="preserve">
+    <value>حفظ الربط والمراجعة</value>
+  </data>
+  <data name="Project.Search" xml:space="preserve">
+    <value>بحث باسم المشروع</value>
+  </data>
+  <data name="Project.SearchProducts" xml:space="preserve">
+    <value>بحث باسم المنتج أو رمزه</value>
+  </data>
+  <data name="Project.Select" xml:space="preserve">
+    <value>تحديد</value>
+  </data>
+  <data name="Project.SelectFile" xml:space="preserve">
+    <value>اختر الملفات</value>
+  </data>
+  <data name="Project.SelectionRequired" xml:space="preserve">
+    <value>حدّد منتجًا واحدًا على الأقل قبل الإزالة.</value>
+  </data>
+  <data name="Project.SelectProduct" xml:space="preserve">
+    <value>تحديد {0}</value>
+  </data>
+  <data name="Project.Sheet" xml:space="preserve">
+    <value>ورقة العمل</value>
+  </data>
+  <data name="Project.SheetInvalid" xml:space="preserve">
+    <value>اختر ورقة عمل من هذا المصنف.</value>
+  </data>
+  <data name="Project.Sort" xml:space="preserve">
+    <value>الترتيب حسب</value>
+  </data>
+  <data name="Project.SourceColumn" xml:space="preserve">
+    <value>العمود في جدولك</value>
+  </data>
+  <data name="Project.Stale" xml:space="preserve">
+    <value>تغيّر المشروع في طلب آخر. أعد تحميل الصفحة قبل الحفظ مجددًا.</value>
+  </data>
+  <data name="Project.Steps" xml:space="preserve">
+    <value>خطوات إنشاء المشروع</value>
+  </data>
+  <data name="Project.StorageUnavailable" xml:space="preserve">
+    <value>التخزين الخاص غير متاح مؤقتًا. أعد المحاولة بعد قليل.</value>
+  </data>
+  <data name="Project.Store" xml:space="preserve">
+    <value>المتجر</value>
+  </data>
+  <data name="Project.StoreLimit" xml:space="preserve">
+    <value>يظهر حتى 40 متجرًا نشطًا. ابحث للعثور على متجر آخر.</value>
+  </data>
+  <data name="Project.StoreRequired" xml:space="preserve">
+    <value>اختر متجرًا نشطًا من مساحة العمل الحالية.</value>
+  </data>
+  <data name="Project.TargetField" xml:space="preserve">
+    <value>تفصيل المنتج</value>
+  </data>
+  <data name="Project.TransferCancelled" xml:space="preserve">
+    <value>أُلغي الرفع. حدّث القائمة للاطلاع على الملفات المحفوظة.</value>
+  </data>
+  <data name="Project.TransferDone" xml:space="preserve">
+    <value>انتهت محاولات الرفع. راجع نتيجة كل ملف وحدّث قائمة الملفات المحفوظة.</value>
+  </data>
+  <data name="Project.TransferFailed" xml:space="preserve">
+    <value>تعذر رفع الملف. تحقق من الاتصال وحجم الملف ثم أعد المحاولة.</value>
+  </data>
+  <data name="Project.TransferValidating" xml:space="preserve">
+    <value>جارٍ التحقق من الملف المرفوع وحفظه…</value>
+  </data>
+  <data name="Project.Unmatched" xml:space="preserve">
+    <value>صور دون تعيين</value>
+  </data>
+  <data name="Project.UnnamedProduct" xml:space="preserve">
+    <value>منتج بلا اسم</value>
+  </data>
+  <data name="Project.Upload" xml:space="preserve">
+    <value>رفع الملفات</value>
+  </data>
+  <data name="Project.UploadHelp" xml:space="preserve">
+    <value>يمكن رفع ملفات Excel وCSV حتى {0} ميبيبايت، وصور JPG أو PNG أو WebP حتى {1} ميبيبايت، وملفات ZIP حتى {2} ميبيبايت.</value>
+  </data>
+  <data name="Project.UploadLimit" xml:space="preserve">
+    <value>بلغ المشروع حد الرفع. أزل ملفًا غير مستخدم أو أعد المحاولة بعد انتهاء الرفع المعلّق.</value>
+  </data>
+  <data name="Project.UploadProgress" xml:space="preserve">
+    <value>تقدّم الرفع</value>
+  </data>
+  <data name="Project.UploadRemoved" xml:space="preserve">
+    <value>أزيل الملف من مراجعة المشروع.</value>
+  </data>
+  <data name="Project.UploadRetry" xml:space="preserve">
+    <value>اختر الملف مجددًا لإعادة الرفع.</value>
+  </data>
+  <data name="Project.UploadSaved" xml:space="preserve">
+    <value>تم حفظ الملف.</value>
+  </data>
+  <data name="Project.UploadSubmit" xml:space="preserve">
+    <value>رفع</value>
+  </data>
+  <data name="Project.Valid" xml:space="preserve">
+    <value>صالح</value>
+  </data>
+  <data name="Project.Validation" xml:space="preserve">
+    <value>التحقق</value>
+  </data>
+  <data name="Project.WorkbookFormat" xml:space="preserve">
+    <value>احفظ المصنف بصيغة XLSX قياسية مع ورقة عمل واحدة على الأقل.</value>
+  </data>
+  <data name="Project.Status.Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Project.Status.Importing" xml:space="preserve">
+    <value>الاستيراد قيد المراجعة</value>
+  </data>
+  <data name="Project.Status.MappingRequired" xml:space="preserve">
+    <value>الربط مطلوب</value>
+  </data>
+  <data name="Project.Status.ReadyForProcessing" xml:space="preserve">
+    <value>جاهز للمعالجة</value>
+  </data>
+  <data name="Project.Status.Queued" xml:space="preserve">
+    <value>في قائمة الانتظار</value>
+  </data>
+  <data name="Project.Status.Processing" xml:space="preserve">
+    <value>قيد المعالجة</value>
+  </data>
+  <data name="Project.Status.AwaitingReview" xml:space="preserve">
+    <value>بانتظار المراجعة</value>
+  </data>
+  <data name="Project.Status.Completed" xml:space="preserve">
+    <value>مكتمل</value>
+  </data>
+  <data name="Project.Status.Failed" xml:space="preserve">
+    <value>فشل</value>
+  </data>
+  <data name="Project.Status.Archived" xml:space="preserve">
+    <value>مؤرشف</value>
+  </data>
+  <data name="Project.Enhancement.RemoveBackground" xml:space="preserve">
+    <value>إزالة الخلفية</value>
+  </data>
+  <data name="Project.Enhancement.ImproveLighting" xml:space="preserve">
+    <value>تحسين الإضاءة والجودة</value>
+  </data>
+  <data name="Project.Enhancement.ResizeImages" xml:space="preserve">
+    <value>تغيير حجم الصور وتوحيدها</value>
+  </data>
+  <data name="Project.Enhancement.GenerateBackground" xml:space="preserve">
+    <value>إنشاء خلفية احترافية</value>
+  </data>
+  <data name="Project.Enhancement.OverlayDimensions" xml:space="preserve">
+    <value>إظهار أبعاد المنتج على الصور</value>
+  </data>
+  <data name="Project.Enhancement.ImproveTitle" xml:space="preserve">
+    <value>تحسين عنوان المنتج</value>
+  </data>
+  <data name="Project.Enhancement.ShortDescription" xml:space="preserve">
+    <value>وصف قصير</value>
+  </data>
+  <data name="Project.Enhancement.DetailedDescription" xml:space="preserve">
+    <value>وصف مفصّل</value>
+  </data>
+  <data name="Project.Enhancement.Seo" xml:space="preserve">
+    <value>تحسين الظهور في محركات البحث</value>
+  </data>
+  <data name="Project.Enhancement.GenerateContent" xml:space="preserve">
+    <value>إنشاء محتوى باللغة المختارة</value>
+  </data>
+  <data name="Project.Field.Sku" xml:space="preserve">
+    <value>رمز المنتج (SKU)</value>
+  </data>
+  <data name="Project.Field.Name" xml:space="preserve">
+    <value>اسم المنتج</value>
+  </data>
+  <data name="Project.Field.Identifier" xml:space="preserve">
+    <value>معرّف المنتج</value>
+  </data>
+  <data name="Project.Field.Description" xml:space="preserve">
+    <value>الوصف</value>
+  </data>
+  <data name="Project.Field.Category" xml:space="preserve">
+    <value>الفئة</value>
+  </data>
+  <data name="Project.Field.Brand" xml:space="preserve">
+    <value>العلامة التجارية</value>
+  </data>
+  <data name="Project.Field.Price" xml:space="preserve">
+    <value>السعر</value>
+  </data>
+  <data name="Project.Field.DiscountedPrice" xml:space="preserve">
+    <value>سعر التخفيض</value>
+  </data>
+  <data name="Project.Field.Stock" xml:space="preserve">
+    <value>كمية المخزون</value>
+  </data>
+  <data name="Project.Field.Weight" xml:space="preserve">
+    <value>الوزن</value>
+  </data>
+  <data name="Project.Field.Dimensions" xml:space="preserve">
+    <value>الأبعاد</value>
+  </data>
+  <data name="Project.Field.ProductUrl" xml:space="preserve">
+    <value>رابط المنتج</value>
+  </data>
+  <data name="Project.Field.ImageReferences" xml:space="preserve">
+    <value>مراجع الصور</value>
+  </data>
+  <data name="Project.Field.Attributes" xml:space="preserve">
+    <value>خصائص إضافية</value>
+  </data>
+  <data name="Project.Filter.All" xml:space="preserve">
+    <value>كل المنتجات</value>
+  </data>
+  <data name="Project.Filter.Incomplete" xml:space="preserve">
+    <value>يتطلب المراجعة</value>
+  </data>
+  <data name="Project.Filter.Invalid" xml:space="preserve">
+    <value>أخطاء التحقق</value>
+  </data>
+  <data name="Project.Filter.WithoutImages" xml:space="preserve">
+    <value>دون صور</value>
+  </data>
+  <data name="Project.Match.Unmatched" xml:space="preserve">
+    <value>دون تعيين</value>
+  </data>
+  <data name="Project.Match.Automatic" xml:space="preserve">
+    <value>مطابَقة تلقائيًا</value>
+  </data>
+  <data name="Project.Match.Conflict" xml:space="preserve">
+    <value>مطابقات متعارضة</value>
+  </data>
+  <data name="Project.Match.Manual" xml:space="preserve">
+    <value>تمت المراجعة يدويًا</value>
+  </data>
+  <data name="Project.Sort.Updated" xml:space="preserve">
+    <value>آخر تحديث</value>
+  </data>
+  <data name="Project.Sort.Created" xml:space="preserve">
+    <value>الأحدث أولًا</value>
+  </data>
+  <data name="Project.Sort.Name" xml:space="preserve">
+    <value>اسم المشروع</value>
+  </data>
+  <data name="Project.UploadKind.Catalog" xml:space="preserve">
+    <value>جدول بيانات</value>
+  </data>
+  <data name="Project.UploadKind.Image" xml:space="preserve">
+    <value>صورة</value>
+  </data>
+  <data name="Project.UploadKind.Archive" xml:space="preserve">
+    <value>أرشيف صور</value>
+  </data>
+  <data name="Project.ReplaceKind" xml:space="preserve">
+    <value>اختر ملفًا من النوع نفسه للملف النشط الذي تريد استبداله.</value>
+  </data>
+  <data name="Project.ReplaceDuplicate" xml:space="preserve">
+    <value>هذا الملف موجود بالفعل في المشروع. اختر ملفًا بديلًا مختلفًا أو أزل الملف السابق.</value>
+  </data>
+  <data name="Project.ReplaceFile" xml:space="preserve">
+    <value>استبدال ملف مرفوع</value>
+  </data>
+  <data name="Project.AddFiles" xml:space="preserve">
+    <value>إضافة كملفات جديدة</value>
+  </data>
+  <data name="Project.ReplaceOne" xml:space="preserve">
+    <value>اختر ملفًا واحدًا لاستبدال الملف المحدد.</value>
+  </data>
+  <data name="Project.MatchCandidates" xml:space="preserve">
+    <value>المنتجات المرشحة للمطابقة</value>
+  </data>
+  <data name="Project.FilterStores" xml:space="preserve">
+    <value>ابحث عن متجر بالاسم</value>
+  </data>
+  <data name="Project.StoreFilterLimit" xml:space="preserve">
+    <value>يعرض مرشح المتاجر حتى 40 خيارًا. ابحث للعثور على متجر آخر.</value>
+  </data>
+  <data name="Project.CreatedFrom" xml:space="preserve">
+    <value>تاريخ الإنشاء من (UTC)</value>
+  </data>
+  <data name="Project.CreatedThrough" xml:space="preserve">
+    <value>تاريخ الإنشاء إلى (UTC)</value>
+  </data>
+  <data name="Project.NameRequired" xml:space="preserve">
+    <value>أدخل اسم المشروع.</value>
+  </data>
+  <data name="Project.View" xml:space="preserve">
+    <value>طريقة عرض المشاريع</value>
+  </data>
+  <data name="Project.Cards" xml:space="preserve">
+    <value>بطاقات</value>
+  </data>
+  <data name="Project.Table" xml:space="preserve">
+    <value>جدول</value>
+  </data>
+  <data name="Project.StepOf" xml:space="preserve">
+    <value>الخطوة {0} من {1}</value>
+  </data>
+  <data name="Project.ContinueToMapping" xml:space="preserve">
+    <value>المتابعة إلى المطابقة</value>
+  </data>
+  <data name="Project.ContinueToReview" xml:space="preserve">
+    <value>المتابعة إلى مراجعة المنتجات</value>
+  </data>
+  <data name="Project.AddManually" xml:space="preserve">
+    <value>إضافة منتج يدويًا</value>
+  </data>
+  <data name="Project.ImportProgress" xml:space="preserve">
+    <value>تقدّم الاستيراد</value>
+  </data>
+  <data name="Project.CatalogsMapped" xml:space="preserve">
+    <value>جداول تمت مطابقتها</value>
+  </data>
+  <data name="Project.NoCatalogFiles" xml:space="preserve">
+    <value>لا توجد جداول بيانات محفوظة</value>
+  </data>
+  <data name="Project.TransferringFile" xml:space="preserve">
+    <value>جارٍ رفع الملف…</value>
+  </data>
+  <data name="Project.TransferPosition" xml:space="preserve">
+    <value>الملف {0} من {1}</value>
+  </data>
+  <data name="Project.BytesSent" xml:space="preserve">
+    <value>البايتات المُرسلة</value>
+  </data>
+  <data name="Project.MatchingInProgress" xml:space="preserve">
+    <value>جارٍ مطابقة صور المنتجات…</value>
+  </data>
+  <data name="Project.MappingInProgress" xml:space="preserve">
+    <value>جارٍ قراءة الصفوف وحفظ الكتالوج…</value>
+  </data>
+  <data name="Project.ConfirmationInProgress" xml:space="preserve">
+    <value>جارٍ التحقق من الاستيراد وتأكيده…</value>
+  </data>
+  <data name="Project.UploadInProgress" xml:space="preserve">
+    <value>جارٍ رفع الملف وحفظه…</value>
+  </data>
+  <data name="Project.NoSampleValues" xml:space="preserve">
+    <value>لا توجد قيم في العينة</value>
+  </data>
+  <data name="Billing.Wallet" xml:space="preserve"><value>المحفظة والفوترة</value></data>
+  <data name="Billing.Administration" xml:space="preserve"><value>إدارة الفوترة</value></data>
+  <data name="Billing.Available" xml:space="preserve"><value>الرصيد المتاح</value></data>
+  <data name="Billing.Reserved" xml:space="preserve"><value>الرصيد المحجوز</value></data>
+  <data name="Billing.Purchased" xml:space="preserve"><value>الرصيد المشترى</value></data>
+  <data name="Billing.Consumed" xml:space="preserve"><value>الرصيد المستهلك</value></data>
+  <data name="Billing.Promotional" xml:space="preserve"><value>الرصيد الترويجي</value></data>
+  <data name="Billing.Refunded" xml:space="preserve"><value>الرصيد المسترد</value></data>
+  <data name="Billing.Trial" xml:space="preserve"><value>التجربة المجانية</value></data>
+  <data name="Billing.TrialProducts" xml:space="preserve"><value>المنتجات المستخدمة: {0} من 3. المحجوزة: {1}.</value></data>
+  <data name="Billing.TrialImages" xml:space="preserve"><value>الصور الأصلية المستخدمة: {0} من 9. المحجوزة: {1}.</value></data>
+  <data name="Billing.TrialUnavailable" xml:space="preserve"><value>هذه الهوية غير مؤهلة حاليًا للتجربة المجانية.</value></data>
+  <data name="Billing.CardBalance" xml:space="preserve"><value>{0} رصيد متاح</value></data>
+  <data name="Billing.Buy" xml:space="preserve"><value>شراء رصيد</value></data>
+  <data name="Billing.Ledger" xml:space="preserve"><value>المعاملات</value></data>
+  <data name="Billing.Usage" xml:space="preserve"><value>الاستهلاك حسب المشروع</value></data>
+  <data name="Billing.Purchases" xml:space="preserve"><value>طلبات الشراء</value></data>
+  <data name="Billing.Search" xml:space="preserve"><value>بحث</value></data>
+  <data name="Billing.From" xml:space="preserve"><value>من تاريخ</value></data>
+  <data name="Billing.Through" xml:space="preserve"><value>إلى تاريخ</value></data>
+  <data name="Billing.Type" xml:space="preserve"><value>نوع المعاملة</value></data>
+  <data name="Billing.All" xml:space="preserve"><value>الكل</value></data>
+  <data name="Billing.Oldest" xml:space="preserve"><value>الأقدم أولًا</value></data>
+  <data name="Billing.Lowest" xml:space="preserve"><value>الأقل استهلاكًا أولًا</value></data>
+  <data name="Billing.Empty" xml:space="preserve"><value>لا توجد سجلات لهذا العرض.</value></data>
+  <data name="Billing.Previous" xml:space="preserve"><value>السابق</value></data>
+  <data name="Billing.Next" xml:space="preserve"><value>التالي</value></data>
+  <data name="Billing.Pagination" xml:space="preserve"><value>صفحات النتائج</value></data>
+  <data name="Billing.CancelPurchase" xml:space="preserve"><value>إلغاء الطلب</value></data>
+  <data name="Billing.CancelConfirm" xml:space="preserve"><value>هل تريد إلغاء طلب الشراء المعلّق؟</value></data>
+  <data name="Billing.PurchaseCancelled" xml:space="preserve"><value>تم إلغاء طلب الشراء.</value></data>
+  <data name="Billing.PurchaseRequested" xml:space="preserve"><value>تم تقديم طلب الشراء للتحقق.</value></data>
+  <data name="Billing.PurchasesUnavailable" xml:space="preserve"><value>شراء الرصيد غير متاح حاليًا لمساحة العمل هذه.</value></data>
+  <data name="Billing.Package" xml:space="preserve"><value>باقة الرصيد</value></data>
+  <data name="Billing.PackageCredits" xml:space="preserve"><value>{0} رصيد أساسي و{1} رصيد إضافي</value></data>
+  <data name="Billing.Featured" xml:space="preserve"><value>مميزة</value></data>
+  <data name="Billing.Instructions" xml:space="preserve"><value>تعليمات الدفع</value></data>
+  <data name="Billing.Channel" xml:space="preserve"><value>طريقة الدفع</value></data>
+  <data name="Billing.PaymentReference" xml:space="preserve"><value>مرجع الدفع</value></data>
+  <data name="Billing.OptionalReceipt" xml:space="preserve"><value>إيصال الدفع (اختياري)</value></data>
+  <data name="Billing.Receipt" xml:space="preserve"><value>تنزيل الإيصال</value></data>
+  <data name="Billing.ReceiptHelp" xml:space="preserve"><value>استخدم صورة JPG أو PNG أو WebP بحجم يصل إلى 8 ميبيبايت.</value></data>
+  <data name="Billing.PurchaseConfirm" xml:space="preserve"><value>هل تريد تقديم الطلب ليتحقق الموظفون من الدفع الخارجي؟</value></data>
+  <data name="Billing.RequestPurchase" xml:space="preserve"><value>تقديم طلب الشراء</value></data>
+  <data name="Billing.Select" xml:space="preserve"><value>اختر</value></data>
+  <data name="Billing.Reference" xml:space="preserve"><value>المرجع</value></data>
+  <data name="Billing.Credits" xml:space="preserve"><value>الرصيد</value></data>
+  <data name="Billing.By" xml:space="preserve"><value>منفّذ العملية</value></data>
+  <data name="Billing.Date" xml:space="preserve"><value>التاريخ</value></data>
+  <data name="Billing.Reason" xml:space="preserve"><value>السبب</value></data>
+  <data name="Billing.Quote" xml:space="preserve"><value>عرض سعر المشروع</value></data>
+  <data name="Billing.QuoteAccepted" xml:space="preserve"><value>تم قبول عرض السعر</value></data>
+  <data name="Billing.Estimate" xml:space="preserve"><value>حساب عرض السعر</value></data>
+  <data name="Billing.Service" xml:space="preserve"><value>الخدمة</value></data>
+  <data name="Billing.Services" xml:space="preserve"><value>خدمات التحسين</value></data>
+  <data name="Billing.Quantity" xml:space="preserve"><value>الكمية</value></data>
+  <data name="Billing.UnitCredit" xml:space="preserve"><value>الرصيد لكل وحدة</value></data>
+  <data name="Billing.Subtotal" xml:space="preserve"><value>المجموع الفرعي</value></data>
+  <data name="Billing.TrialDeduction" xml:space="preserve"><value>خصم التجربة</value></data>
+  <data name="Billing.Required" xml:space="preserve"><value>الرصيد المطلوب</value></data>
+  <data name="Billing.Remaining" xml:space="preserve"><value>الرصيد المتبقي تقديريًا</value></data>
+  <data name="Billing.Shortage" xml:space="preserve"><value>الرصيد الناقص</value></data>
+  <data name="Billing.ValidThrough" xml:space="preserve"><value>صالح حتى {0}.</value></data>
+  <data name="Billing.Accept" xml:space="preserve"><value>قبول عرض السعر</value></data>
+  <data name="Billing.AcceptConfirm" xml:space="preserve"><value>هل تريد حفظ هذه الأسعار والإعدادات للمعالجة المستقبلية؟ لا تحجز هذه الخطوة الرصيد ولا تخصمه.</value></data>
+  <data name="Billing.SelectionHelp" xml:space="preserve"><value>عرض {0} من {1} منتج مطابق. امسح التحديد لحساب عرض سعر المشروع بالكامل.</value></data>
+  <data name="Billing.SelectedProducts" xml:space="preserve"><value>المنتجات المحددة</value></data>
+  <data name="Billing.ServiceSelection" xml:space="preserve"><value>اختر الخدمات أو اترك كل المربعات فارغة لاستخدام تفضيلات المشروع المحفوظة.</value></data>
+  <data name="Billing.Variations" xml:space="preserve"><value>النسخ الإضافية لكل صورة أصلية</value></data>
+  <data name="Billing.UseTrial" xml:space="preserve"><value>استخدام حصة التجربة المتاحة</value></data>
+  <data name="Billing.Reverify" xml:space="preserve"><value>تحقق من كلمة المرور ورمز المصادقة للمتابعة.</value></data>
+  <data name="Billing.WorkspaceId" xml:space="preserve"><value>معرّف مساحة العمل</value></data>
+  <data name="Billing.Approve" xml:space="preserve"><value>الموافقة وإضافة الرصيد</value></data>
+  <data name="Billing.Reject" xml:space="preserve"><value>رفض الطلب</value></data>
+  <data name="Billing.ApproveConfirm" xml:space="preserve"><value>هل تريد تأكيد الدفع المتحقق منه وإضافة الرصيد إلى مساحة العمل؟</value></data>
+  <data name="Billing.RejectConfirm" xml:space="preserve"><value>هل تريد رفض طلب الشراء وتسجيل السبب؟</value></data>
+  <data name="Billing.AdjustConfirm" xml:space="preserve"><value>هل تريد تسجيل قيد دائم في السجل بهذا السبب؟</value></data>
+  <data name="Billing.ConfigConfirm" xml:space="preserve"><value>هل تريد حفظ هذا الإعداد المالي؟</value></data>
+  <data name="Billing.Saved" xml:space="preserve"><value>تم حفظ التغيير المالي.</value></data>
+  <data name="Billing.Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Billing.Inactive" xml:space="preserve"><value>غير نشط</value></data>
+  <data name="Billing.AddPackage" xml:space="preserve"><value>إضافة باقة</value></data>
+  <data name="Billing.AddChannel" xml:space="preserve"><value>إضافة طريقة دفع</value></data>
+  <data name="Billing.ArabicName" xml:space="preserve"><value>الاسم بالعربية</value></data>
+  <data name="Billing.EnglishName" xml:space="preserve"><value>الاسم بالإنجليزية</value></data>
+  <data name="Billing.ArabicDescription" xml:space="preserve"><value>الوصف بالعربية</value></data>
+  <data name="Billing.EnglishDescription" xml:space="preserve"><value>الوصف بالإنجليزية</value></data>
+  <data name="Billing.ArabicInstructions" xml:space="preserve"><value>تعليمات الدفع بالعربية</value></data>
+  <data name="Billing.EnglishInstructions" xml:space="preserve"><value>تعليمات الدفع بالإنجليزية</value></data>
+  <data name="Billing.Bonus" xml:space="preserve"><value>الرصيد الإضافي</value></data>
+  <data name="Billing.Price" xml:space="preserve"><value>السعر</value></data>
+  <data name="Billing.Currency" xml:space="preserve"><value>رمز العملة</value></data>
+  <data name="Billing.Order" xml:space="preserve"><value>ترتيب العرض</value></data>
+  <data name="Billing.StartsUtc" xml:space="preserve"><value>متاحة من (UTC)</value></data>
+  <data name="Billing.EndsUtc" xml:space="preserve"><value>متاحة حتى (UTC)</value></data>
+  <data name="Billing.Version" xml:space="preserve"><value>الإصدار</value></data>
+  <data name="Billing.EffectiveUtc" xml:space="preserve"><value>تاريخ السريان (UTC)</value></data>
+  <data name="Billing.Unconfigured" xml:space="preserve"><value>السعر غير محدد</value></data>
+  <data name="Billing.NoEffectiveDate" xml:space="preserve"><value>لم يُحدّد تاريخ السريان</value></data>
+  <data name="Billing.Scheduled" xml:space="preserve"><value>مجدول</value></data>
+  <data name="Billing.Free" xml:space="preserve"><value>مجاني</value></data>
+  <data name="Billing.TrialIncluded" xml:space="preserve"><value>مشمولة في التجربة</value></data>
+  <data name="Billing.TrialExcluded" xml:space="preserve"><value>خارج التجربة</value></data>
+  <data name="Billing.PricingUnit" xml:space="preserve"><value>وحدة التسعير</value></data>
+  <data name="Billing.FreeHelp" xml:space="preserve"><value>السعر الفارغ غير محدد. أدخل 0 لاعتماد خدمة مجانية.</value></data>
+  <data name="Billing.ProviderCost" xml:space="preserve"><value>تكلفة المزوّد الداخلية</value></data>
+  <data name="Billing.Invalid" xml:space="preserve"><value>تحقق من الحقول المرسلة وحاول مرة أخرى.</value></data>
+  <data name="Billing.Conflict" xml:space="preserve"><value>تغيّر السجل أو سبق استخدام الطلب. حدّث الصفحة وحاول مرة أخرى.</value></data>
+  <data name="Billing.AmountInvalid" xml:space="preserve"><value>أدخل مبلغًا صالحًا ضمن النطاق المسموح.</value></data>
+  <data name="Billing.DateInvalid" xml:space="preserve"><value>أدخل تاريخًا أو نطاقًا زمنيًا صالحًا.</value></data>
+  <data name="Billing.CurrencyInvalid" xml:space="preserve"><value>أدخل رمز عملة من ثلاثة أحرف.</value></data>
+  <data name="Billing.Limit" xml:space="preserve"><value>تم الوصول إلى حد الإعدادات.</value></data>
+  <data name="Billing.Forbidden" xml:space="preserve"><value>صلاحياتك لا تسمح بهذا الإجراء.</value></data>
+  <data name="Billing.Missing" xml:space="preserve"><value>السجل المطلوب غير متاح.</value></data>
+  <data name="Billing.PackageUnavailable" xml:space="preserve"><value>اختر باقة متاحة حاليًا وتحقق من سعرها الحالي.</value></data>
+  <data name="Billing.ChannelUnavailable" xml:space="preserve"><value>اختر طريقة دفع متاحة حاليًا.</value></data>
+  <data name="Billing.ReferenceInvalid" xml:space="preserve"><value>أدخل مرجع دفع صالحًا لطريقة الدفع المختارة.</value></data>
+  <data name="Billing.ReferenceUsed" xml:space="preserve"><value>سبق اعتماد مرجع الدفع هذا لطريقة الدفع المختارة.</value></data>
+  <data name="Billing.ReceiptInvalid" xml:space="preserve"><value>اختر إيصال JPEG أو PNG أو WebP صالحًا ضمن حد الحجم.</value></data>
+  <data name="Billing.ReceiptUnavailable" xml:space="preserve"><value>تعذر حفظ الإيصال. أعد محاولة الرفع.</value></data>
+  <data name="Billing.ReasonRequired" xml:space="preserve"><value>أدخل سببًا لهذا الإجراء المالي.</value></data>
+  <data name="Billing.Insufficient" xml:space="preserve"><value>الرصيد المتاح غير كافٍ لهذا الإجراء.</value></data>
+  <data name="Billing.SelectionInvalid" xml:space="preserve"><value>تحقق من المنتجات والصور واللغات والنسخ الإضافية المختارة.</value></data>
+  <data name="Billing.ProjectUnavailable" xml:space="preserve"><value>أكّد الكتالوج المستورد واختر منتجات من هذا المشروع.</value></data>
+  <data name="Billing.MissingPrice" xml:space="preserve"><value>يجب إعداد أسعار الخدمات قبل حساب عرض السعر.</value></data>
+  <data name="Billing.QuoteExpired" xml:space="preserve"><value>انتهت صلاحية عرض السعر. احسب عرضًا جديدًا.</value></data>
+  <data name="Billing.QuoteChanged" xml:space="preserve"><value>تغيّر المشروع. احسب عرض سعر جديدًا.</value></data>
+  <data name="Billing.TrialChanged" xml:space="preserve"><value>تغيّرت حصة التجربة المتاحة. احسب عرض سعر جديدًا.</value></data>
+  <data name="Billing.Admin.wallets" xml:space="preserve"><value>محافظ مساحات العمل</value></data>
+  <data name="Billing.Admin.ledger" xml:space="preserve"><value>سجل الرصيد</value></data>
+  <data name="Billing.Admin.purchases" xml:space="preserve"><value>طلبات الشراء</value></data>
+  <data name="Billing.Admin.adjustments" xml:space="preserve"><value>إضافة الرصيد وتسويته</value></data>
+  <data name="Billing.Admin.packages" xml:space="preserve"><value>باقات الرصيد</value></data>
+  <data name="Billing.Admin.pricing" xml:space="preserve"><value>تسعير الخدمات</value></data>
+  <data name="Billing.Admin.history" xml:space="preserve"><value>سجل الأسعار</value></data>
+  <data name="Billing.Admin.trial" xml:space="preserve"><value>خدمات التجربة</value></data>
+  <data name="Billing.Admin.channels" xml:space="preserve"><value>طرق الدفع</value></data>
+  <data name="Billing.Kind.Purchase" xml:space="preserve"><value>شراء</value></data>
+  <data name="Billing.Kind.ManualTopUp" xml:space="preserve"><value>إضافة يدوية</value></data>
+  <data name="Billing.Kind.PromotionalGrant" xml:space="preserve"><value>منحة ترويجية</value></data>
+  <data name="Billing.Kind.TrialGrant" xml:space="preserve"><value>استخدام حصة التجربة</value></data>
+  <data name="Billing.Kind.Reservation" xml:space="preserve"><value>حجز</value></data>
+  <data name="Billing.Kind.Consumption" xml:space="preserve"><value>استهلاك</value></data>
+  <data name="Billing.Kind.ReservationRelease" xml:space="preserve"><value>تحرير الحجز</value></data>
+  <data name="Billing.Kind.Refund" xml:space="preserve"><value>استرداد الرصيد</value></data>
+  <data name="Billing.Kind.AdministrativeAdjustment" xml:space="preserve"><value>تسوية إدارية</value></data>
+  <data name="Billing.State.Pending" xml:space="preserve"><value>قيد التحقق</value></data>
+  <data name="Billing.State.Approved" xml:space="preserve"><value>معتمد</value></data>
+  <data name="Billing.State.Rejected" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Billing.State.Cancelled" xml:space="preserve"><value>ملغى</value></data>
+  <data name="Billing.Unit.Product" xml:space="preserve"><value>منتج</value></data>
+  <data name="Billing.Unit.Image" xml:space="preserve"><value>صورة</value></data>
+  <data name="Billing.Unit.Output" xml:space="preserve"><value>نتيجة</value></data>
+  <data name="Billing.Unit.Language" xml:space="preserve"><value>وحدة لغة</value></data>
+  <data name="Billing.Unit.Operation" xml:space="preserve"><value>عملية</value></data>
+  <data name="Billing.Reason.ProjectReservation" xml:space="preserve"><value>حجز رصيد المشروع</value></data>
+  <data name="Billing.Reason.ProjectSettlement" xml:space="preserve"><value>أعمال المشروع الناجحة</value></data>
+  <data name="Billing.Reason.ProjectReservationExpired" xml:space="preserve"><value>انتهاء حجز لم يبدأ تنفيذه</value></data>
+  <data name="Billing.Reason.ProjectReservationCompleted" xml:space="preserve"><value>تحرير الرصيد المتبقي للمشروع</value></data>
+  <data name="Billing.Reason.ProjectTrialUsage" xml:space="preserve"><value>أعمال التجربة الناجحة</value></data>
+  <data name="Billing.Service.BackgroundRemoval" xml:space="preserve"><value>إزالة الخلفية</value></data>
+  <data name="Billing.Service.ImageEnhancement" xml:space="preserve"><value>تحسين الصورة</value></data>
+  <data name="Billing.Service.LightingCorrection" xml:space="preserve"><value>تصحيح الإضاءة</value></data>
+  <data name="Billing.Service.BackgroundGeneration" xml:space="preserve"><value>توليد خلفية</value></data>
+  <data name="Billing.Service.ImageResize" xml:space="preserve"><value>تغيير مقاس الصورة</value></data>
+  <data name="Billing.Service.DimensionOverlay" xml:space="preserve"><value>إظهار أبعاد المنتج</value></data>
+  <data name="Billing.Service.ImageVariation" xml:space="preserve"><value>نسخ إضافية للصور</value></data>
+  <data name="Billing.Service.ProductTitle" xml:space="preserve"><value>توليد عنوان المنتج</value></data>
+  <data name="Billing.Service.ShortDescription" xml:space="preserve"><value>توليد وصف قصير</value></data>
+  <data name="Billing.Service.LongDescription" xml:space="preserve"><value>توليد وصف تفصيلي</value></data>
+  <data name="Billing.Service.SeoTitle" xml:space="preserve"><value>توليد عنوان لمحركات البحث</value></data>
+  <data name="Billing.Service.SeoDescription" xml:space="preserve"><value>توليد وصف لمحركات البحث</value></data>
+  <data name="Billing.Service.Keywords" xml:space="preserve"><value>توليد الكلمات المفتاحية</value></data>
+  <data name="Billing.Service.Translation" xml:space="preserve"><value>الترجمة</value></data>
+  <data name="Billing.Service.BilingualContent" xml:space="preserve"><value>توليد محتوى ثنائي اللغة</value></data>
+  <data name="Billing.ReferencePending" xml:space="preserve"><value>يوجد طلب قيد التحقق يستخدم مرجع الدفع هذا في مساحة العمل.</value></data>
+  <data name="Billing.AlreadyStarted" xml:space="preserve"><value>بدأ تنفيذ العمل لهذا الحجز. تحقّق من نتيجة العملية الحالية.</value></data>
+  <data name="Ws.Permission.ViewCreditHistory" xml:space="preserve"><value>عرض سجل معاملات الرصيد</value></data>
+  <data name="Platform.Pricing.Read" xml:space="preserve"><value>عرض أسعار الخدمات</value></data>
+  <data name="Platform.Pricing.Write" xml:space="preserve"><value>إدارة أسعار الخدمات وخدمات التجربة</value></data>
+  <data name="Platform.Payments.Channels.Write" xml:space="preserve"><value>إدارة طرق الدفع اليدوي</value></data>
+  <data name="Ai.Administration" xml:space="preserve"><value>إدارة الذكاء الاصطناعي</value></data>
+  <data name="Ai.Processing" xml:space="preserve"><value>معالجة المشروع</value></data>
+  <data name="Ai.Readiness" xml:space="preserve"><value>جاهزية المعالجة</value></data>
+  <data name="Ai.ProductImageQuantity" xml:space="preserve"><value>الكتالوج المؤكّد: {0} منتج و{1} صورة أصلية.</value></data>
+  <data name="Ai.TrialBenefit" xml:space="preserve"><value>خصم رصيد التجربة: {0}.</value></data>
+  <data name="Ai.WorkerUnavailable" xml:space="preserve"><value>بانتظار عامل مصرّح له تتوفر لديه إمكانات الصور أو النموذج المطلوب.</value></data>
+  <data name="Ai.ProviderUnavailable" xml:space="preserve"><value>لم يُهيأ مسار يضم مزوّدًا متوافقًا وعاملًا مصرّحًا له للخدمات المحددة.</value></data>
+  <data name="Ai.ProjectChanged" xml:space="preserve"><value>تغيّر المشروع أو كتالوجه المؤكّد. ارجع إلى المشروع وأعد حساب عرض السعر.</value></data>
+  <data name="Ai.QuoteRequired" xml:space="preserve"><value>اقبل عرض سعر لهذا المشروع قبل بدء المعالجة.</value></data>
+  <data name="Ai.QuoteMismatch" xml:space="preserve"><value>لا يتطابق عرض السعر مع مدخلات المعالجة المتاحة. أعد حساب عرض السعر.</value></data>
+  <data name="Ai.OperationLimit" xml:space="preserve"><value>يتجاوز التحديد حد المعالجة. اختر عددًا أقل من المنتجات أو الصور.</value></data>
+  <data name="Ai.Start" xml:space="preserve"><value>بدء المعالجة</value></data>
+  <data name="Ai.StartConfirm" xml:space="preserve"><value>هل تريد إضافة المشروع إلى قائمة المعالجة وحجز الرصيد وحصة التجربة وفق عرض السعر المقبول؟</value></data>
+  <data name="Ai.NoJob" xml:space="preserve"><value>لا توجد عملية معالجة لهذا المشروع بعد.</value></data>
+  <data name="Ai.Refresh" xml:space="preserve"><value>تحديث الحالة</value></data>
+  <data name="Ai.ResultsUpdated" xml:space="preserve"><value>اكتملت المعالجة. حدّث الصفحة لعرض النتائج المحفوظة.</value></data>
+  <data name="Ai.CancelPending" xml:space="preserve"><value>إلغاء العمليات المعلّقة</value></data>
+  <data name="Ai.CancelConfirm" xml:space="preserve"><value>هل تريد إلغاء العمليات التي لم تبدأ؟ يمكن للعمليات الجارية أن تنتهي وتُسوّى تكلفة الأعمال الناجحة.</value></data>
+  <data name="Ai.Retry" xml:space="preserve"><value>إعادة محاولة العمليات المؤهلة الآن</value></data>
+  <data name="Ai.Results" xml:space="preserve"><value>معاينات النتائج</value></data>
+  <data name="Ai.ResultImage" xml:space="preserve"><value>معاينة صورة المنتج المعالجة</value></data>
+  <data name="Ai.MissingFacts" xml:space="preserve"><value>معلومات ناقصة</value></data>
+  <data name="Ai.BackgroundReview" xml:space="preserve"><value>راجع الحواف وتفاصيل المنتج الدقيقة قبل استخدام الصورة المعزولة.</value></data>
+  <data name="Ai.TranslationReview" xml:space="preserve"><value>تحقّق من أن صياغة الترجمة تحافظ على المعنى الأصلي قبل النشر.</value></data>
+  <data name="Ai.Forbidden" xml:space="preserve"><value>صلاحياتك لا تسمح بهذا الإجراء.</value></data>
+  <data name="Ai.Missing" xml:space="preserve"><value>السجل المطلوب غير متاح.</value></data>
+  <data name="Ai.LeaseDenied" xml:space="preserve"><value>حجز العامل غير متاح أو منتهي الصلاحية.</value></data>
+  <data name="Ai.InvalidImage" xml:space="preserve"><value>اختر صورة مدعومة وصالحة ضمن حدود الحجم والأبعاد.</value></data>
+  <data name="Ai.Saved" xml:space="preserve"><value>تم حفظ الإعداد.</value></data>
+  <data name="Ai.Reverify" xml:space="preserve"><value>تحقّق من كلمة مرور الموظف ورمز المصادقة قبل تغيير إعدادات الذكاء الاصطناعي أو تشغيل اختبار.</value></data>
+  <data name="Ai.Empty" xml:space="preserve"><value>لا توجد سجلات متاحة في هذا العرض.</value></data>
+  <data name="Ai.Name" xml:space="preserve"><value>الاسم المعروض</value></data>
+  <data name="Ai.Priority" xml:space="preserve"><value>أولوية التوجيه</value></data>
+  <data name="Ai.ProviderType" xml:space="preserve"><value>نوع المزوّد</value></data>
+  <data name="Ai.ProviderAndModel" xml:space="preserve"><value>المزوّد والنموذج</value></data>
+  <data name="Ai.Model" xml:space="preserve"><value>معرّف النموذج</value></data>
+  <data name="Ai.AddProvider" xml:space="preserve"><value>إضافة مزوّد</value></data>
+  <data name="Ai.Timeout" xml:space="preserve"><value>مهلة الطلب بالثواني</value></data>
+  <data name="Ai.Retries" xml:space="preserve"><value>الحد الأقصى للمحاولات الإضافية</value></data>
+  <data name="Ai.Concurrency" xml:space="preserve"><value>عمليات التنفيذ المتزامنة</value></data>
+  <data name="Ai.DailyLimit" xml:space="preserve"><value>الحد اليومي للمحاولات</value></data>
+  <data name="Ai.Environment" xml:space="preserve"><value>البيئة المسموح بها</value></data>
+  <data name="Ai.Fallback" xml:space="preserve"><value>السماح بمسار بديل متوافق عند عدم اتصال هذا المسار</value></data>
+  <data name="Ai.ConfigConfirm" xml:space="preserve"><value>هل تريد حفظ تغيير الإعدادات؟</value></data>
+  <data name="Ai.WorkerSeen" xml:space="preserve"><value>آخر إشارة اتصال</value></data>
+  <data name="Ai.AddWorker" xml:space="preserve"><value>تسجيل عامل</value></data>
+  <data name="Ai.WorkerDigest" xml:space="preserve"><value>بصمة بيانات اعتماد العامل</value></data>
+  <data name="Ai.WorkerDigestHelp" xml:space="preserve"><value>أدخل بصمة SHA-256 من أمر إعداد العامل. اتركها فارغة للاحتفاظ ببيانات الاعتماد الحالية.</value></data>
+  <data name="Ai.WorkerConfirm" xml:space="preserve"><value>هل تريد حفظ إعداد العامل؟ يؤدي إلغاء الاعتماد أو تدويره إلى إنهاء حجزه الحالي.</value></data>
+  <data name="Ai.PromptTemplate" xml:space="preserve"><value>قالب المطالبة</value></data>
+  <data name="Ai.SaveVersion" xml:space="preserve"><value>حفظ إصدار جديد</value></data>
+  <data name="Ai.Preview" xml:space="preserve"><value>معاينة المطالبة بعد إدراج القيم</value></data>
+  <data name="Ai.Activate" xml:space="preserve"><value>تفعيل هذا الإصدار</value></data>
+  <data name="Ai.JobCounts" xml:space="preserve"><value>المعلّقة {0} · الجارية {1} · الناجحة {2} · الفاشلة {3} · الملغاة {4}</value></data>
+  <data name="Ai.UsagePeriod" xml:space="preserve"><value>الاستخدام المسجل خلال آخر 30 يومًا. تشمل مجاميع الرموز المحاولات التي أبلغت عن عدد الرموز.</value></data>
+  <data name="Ai.Attempts" xml:space="preserve"><value>المحاولات والإخفاقات</value></data>
+  <data name="Ai.Tokens" xml:space="preserve"><value>رموز الإدخال / الإخراج</value></data>
+  <data name="Ai.Duration" xml:space="preserve"><value>مدة التنفيذ (مللي ثانية)</value></data>
+  <data name="Ai.PlaygroundHelp" xml:space="preserve"><value>يمكن للاختبارات المحلية استخدام بياناتك. يستخدم Gemini العينة الاصطناعية المضمنة فقط عند تفعيل المسار غير المفوتر. لا تستهلك الاختبارات رصيد التاجر أو حصة تجربته.</value></data>
+  <data name="Ai.Input" xml:space="preserve"><value>مدخل الاختبار الأصلي</value></data>
+  <data name="Ai.DefaultPrompt" xml:space="preserve"><value>استخدام الإصدار النشط</value></data>
+  <data name="Ai.ApprovedSample" xml:space="preserve"><value>استخدام العينة الاصطناعية المضمنة</value></data>
+  <data name="Ai.SampleName" xml:space="preserve"><value>اسم المنتج في العينة</value></data>
+  <data name="Ai.SampleDescription" xml:space="preserve"><value>وصف العينة</value></data>
+  <data name="Ai.TemporaryInstructions" xml:space="preserve"><value>تعليمات أسلوب محلية مؤقتة</value></data>
+  <data name="Ai.ImageSize" xml:space="preserve"><value>حجم المخرج (بكسل)</value></data>
+  <data name="Ai.Padding" xml:space="preserve"><value>الهامش (بكسل)</value></data>
+  <data name="Ai.ImageQuality" xml:space="preserve"><value>جودة ترميز الصورة</value></data>
+  <data name="Ai.BackgroundColor" xml:space="preserve"><value>لون الخلفية الموحّد (#RRGGBB)</value></data>
+  <data name="Ai.Brightness" xml:space="preserve"><value>تصحيح السطوع</value></data>
+  <data name="Ai.Contrast" xml:space="preserve"><value>تصحيح التباين</value></data>
+  <data name="Ai.Format" xml:space="preserve"><value>صيغة المخرج</value></data>
+  <data name="Ai.SampleConfirm" xml:space="preserve"><value>هل تريد تشغيل الاختبار بالمزوّد والنموذج المحددين؟</value></data>
+  <data name="Ai.RunTest" xml:space="preserve"><value>تشغيل الاختبار</value></data>
+  <data name="Ai.InvalidSettings" xml:space="preserve"><value>تحقّق من الإعدادات واختر قيمًا مدعومة.</value></data>
+  <data name="Ai.ExternalDisabled" xml:space="preserve"><value>يتطلب Gemini مشروعًا غير مفوتر ونموذجًا معتمدًا في إعدادات الخادم. يتيح هذا المسار العينة المضمنة فقط.</value></data>
+  <data name="Ai.Conflict" xml:space="preserve"><value>تغيّر السجل. حدّث الصفحة وحاول مجددًا.</value></data>
+  <data name="Ai.InvalidPrompt" xml:space="preserve"><value>أدخل مطالبة صالحة تتضمن العناصر النائبة المدعومة.</value></data>
+  <data name="Ai.InvalidWorkerHash" xml:space="preserve"><value>أدخل بصمة التسجيل السداسية العشرية المكوّنة من 64 حرفًا.</value></data>
+  <data name="Ai.SampleNameRequired" xml:space="preserve"><value>أدخل اسم منتج للعينة أو اختر العينة المضمنة.</value></data>
+  <data name="Ai.PlaygroundLimit" xml:space="preserve"><value>بلغت حد الاختبارات المسموح به. حاول مرة أخرى لاحقًا.</value></data>
+  <data name="Ai.Admin.providers" xml:space="preserve"><value>المزوّدون</value></data>
+  <data name="Ai.Admin.models" xml:space="preserve"><value>النماذج</value></data>
+  <data name="Ai.Admin.routing" xml:space="preserve"><value>توجيه الخدمات</value></data>
+  <data name="Ai.Admin.prompts" xml:space="preserve"><value>قوالب المطالبات</value></data>
+  <data name="Ai.Admin.jobs" xml:space="preserve"><value>عمليات المعالجة</value></data>
+  <data name="Ai.Admin.workers" xml:space="preserve"><value>العاملون</value></data>
+  <data name="Ai.Admin.usage" xml:space="preserve"><value>الاستخدام</value></data>
+  <data name="Ai.Admin.playground" xml:space="preserve"><value>بيئة اختبار الذكاء الاصطناعي</value></data>
+  <data name="Ai.Admin.errors" xml:space="preserve"><value>سجل الأخطاء</value></data>
+  <data name="Ai.Provider.LocalImage" xml:space="preserve"><value>معالج الصور المحلي الحتمي</value></data>
+  <data name="Ai.Provider.Ollama" xml:space="preserve"><value>Ollama المحلي</value></data>
+  <data name="Ai.Provider.Gemini" xml:space="preserve"><value>Gemini للعينة الاصطناعية فقط</value></data>
+  <data name="Ai.Environment.All" xml:space="preserve"><value>جميع البيئات المهيأة</value></data>
+  <data name="Ai.Environment.Development" xml:space="preserve"><value>التطوير</value></data>
+  <data name="Ai.Environment.Staging" xml:space="preserve"><value>البيئة التجريبية</value></data>
+  <data name="Ai.Environment.Production" xml:space="preserve"><value>الإنتاج</value></data>
+  <data name="Ai.Job.Pending" xml:space="preserve"><value>في قائمة الانتظار</value></data>
+  <data name="Ai.Job.Running" xml:space="preserve"><value>قيد المعالجة</value></data>
+  <data name="Ai.Job.AwaitingReview" xml:space="preserve"><value>جاهزة للمراجعة</value></data>
+  <data name="Ai.Job.Failed" xml:space="preserve"><value>تعذرت المعالجة</value></data>
+  <data name="Ai.Job.Cancelled" xml:space="preserve"><value>أُلغيت</value></data>
+  <data name="Ai.Operation.Pending" xml:space="preserve"><value>معلّقة</value></data>
+  <data name="Ai.Operation.Running" xml:space="preserve"><value>جارية</value></data>
+  <data name="Ai.Operation.Succeeded" xml:space="preserve"><value>ناجحة</value></data>
+  <data name="Ai.Operation.Failed" xml:space="preserve"><value>فاشلة</value></data>
+  <data name="Ai.Operation.Cancelled" xml:space="preserve"><value>ملغاة</value></data>
+  <data name="Ai.Count.pending" xml:space="preserve"><value>المتبقية</value></data>
+  <data name="Ai.Count.running" xml:space="preserve"><value>الجارية</value></data>
+  <data name="Ai.Count.succeeded" xml:space="preserve"><value>الناجحة</value></data>
+  <data name="Ai.Count.failed" xml:space="preserve"><value>الفاشلة</value></data>
+  <data name="Ai.Count.cancelled" xml:space="preserve"><value>الملغاة</value></data>
+  <data name="Ai.Failure.Unavailable" xml:space="preserve"><value>تعذر الوصول إلى المزوّد أو مدخل العامل.</value></data>
+  <data name="Ai.Failure.Quota" xml:space="preserve"><value>تم بلوغ حصة المزوّد. تنتظر الأعمال المعلقة الفترة التالية.</value></data>
+  <data name="Ai.Failure.InvalidOutput" xml:space="preserve"><value>لم تجتز النتيجة التحقق من المحتوى.</value></data>
+  <data name="Ai.Failure.InvalidImage" xml:space="preserve"><value>لم تجتز الصورة التحقق.</value></data>
+  <data name="Ai.Failure.AmbiguousBackground" xml:space="preserve"><value>يتعذر فصل الخلفية بأمان باستخدام معالج الصور المحلي.</value></data>
+  <data name="Ai.Failure.MissingDimensions" xml:space="preserve"><value>يتطلب عرض الأبعاد قياسات متحقّقًا منها.</value></data>
+  <data name="Ai.Failure.TimedOut" xml:space="preserve"><value>انتهت مهلة العملية.</value></data>
+  <data name="Ai.Failure.Interrupted" xml:space="preserve"><value>انقطع اتصال العامل أو توقفت العملية.</value></data>
+  <data name="Ai.Failure.AccessRevoked" xml:space="preserve"><value>صلاحية التاجر الذي بدأ العملية لم تعد صالحة.</value></data>
+  <data name="Ai.Failure.Rejected" xml:space="preserve"><value>رفض المزوّد الطلب.</value></data>
+  <data name="Ai.Cost.Unknown" xml:space="preserve"><value>غير معروف</value></data>
+  <data name="Ai.Cost.Estimated" xml:space="preserve"><value>تقديري</value></data>
+  <data name="Ai.Cost.Measured" xml:space="preserve"><value>مقاس</value></data>
+  <data name="Billing.Service.ProductAttributes" xml:space="preserve"><value>استخراج خصائص المنتج</value></data>
+  <data name="Platform.AI.Read" xml:space="preserve"><value>عرض عمليات الذكاء الاصطناعي</value></data>
+  <data name="Platform.AI.Manage" xml:space="preserve"><value>إدارة إعدادات الذكاء الاصطناعي وتشغيل الاختبارات</value></data>
+  <data name="Ai.Job.Cancelling" xml:space="preserve"><value>بانتظار انتهاء العمليات الجارية</value></data>
 </root>

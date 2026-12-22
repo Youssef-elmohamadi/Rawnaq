@@ -104,6 +104,8 @@ internal sealed class MerchantInvitationWorker(IServiceScopeFactory scopes, Time
                 if (!ready)
                 {
                     var database = scope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
+                    if (string.IsNullOrWhiteSpace(database.Database.GetConnectionString()))
+                        continue;
                     ready = (await database.Database.GetAppliedMigrationsAsync(stoppingToken))
                         .Any(name => name.EndsWith("_MerchantInvitationOutbox", StringComparison.Ordinal));
                 }

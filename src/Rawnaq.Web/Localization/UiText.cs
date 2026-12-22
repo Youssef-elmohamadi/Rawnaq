@@ -9,7 +9,17 @@ public sealed class UiText(IStringLocalizer<SharedResources> resources)
         get
         {
             var value = resources[key, args];
-            return value.ResourceNotFound ? resources["Ui.Unavailable"].Value : value.Value;
+            if (!value.ResourceNotFound) return value.Value;
+
+            // An older or newer audit writer may use a code this build does not know.
+            var fallback = key switch
+            {
+                _ when key.StartsWith("Platform.Action.", StringComparison.Ordinal) => "Platform.UnknownAction",
+                _ when key.StartsWith("Platform.EntityType.", StringComparison.Ordinal) => "Platform.UnknownTarget",
+                _ when key.StartsWith("Platform.Reason.", StringComparison.Ordinal) => "Platform.UnknownReason",
+                _ => "Ui.Unavailable"
+            };
+            return resources[fallback].Value;
         }
     }
 }

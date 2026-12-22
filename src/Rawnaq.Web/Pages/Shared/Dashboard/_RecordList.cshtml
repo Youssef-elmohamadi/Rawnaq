@@ -1,0 +1,72 @@
+@model DashboardList
+<section class="records @(Model.ServerPaged ? "records-server-paged" : null)" data-record-list="@(Model.ServerPaged ? null : Model.Id)"
+         data-list-owner="@(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)" aria-labelledby="@(Model.Id)-title">
+    <header class="@(Model.ServerPaged ? "sr-only" : "records-heading")">
+        <h2 id="@(Model.Id)-title">@Text[Model.Title]</h2>
+        @if (Model.ScopeNote is { } note) { <p>@Text[note]</p> }
+    </header>
+    @if (Model.Count == 0)
+    {
+        <div class="records-empty"><partial name="Components/_Icon" model='new IconSpec("inbox")' /><p>@Text[Model.EmptyMessage]</p></div>
+    }
+    else
+    {
+        @if (!Model.ServerPaged)
+        {
+        <form class="records-filters" data-filters hidden>
+            <div class="records-search">
+                <input type="search" name="q" maxlength="160" autocomplete="off" aria-label="@Text["Crud.Search"]" placeholder="@Text["Crud.Search"]" />
+                <button type="submit" aria-label="@Text["Crud.Search"]"><partial name="Components/_Icon" model='new IconSpec("search")' /></button>
+            </div>
+            @if (Model.Facet != null || Model.DateLabel != null)
+            {
+                <details class="records-advanced">
+                    <summary>@Text["Crud.Filters"] <partial name="Components/_Icon" model='new IconSpec("chevron-down")' /></summary>
+                    <div class="records-grid">
+                        @if (Model.Facet is { } facet)
+                        {
+                            <label class="ui-field">@Text[facet]<select name="facet"><option value="">@Text["Crud.All"]</option></select></label>
+                        }
+                        @if (Model.RoleFilter)
+                        {
+                            <label class="ui-field">@Text["Team.Role"]<select name="role"><option value="">@Text["Crud.All"]</option></select></label>
+                        }
+                        @if (Model.DateLabel is { } date)
+                        {
+                            <label class="ui-field">@Text["Crud.From", Text[date]]<input type="date" name="from" /></label>
+                            <label class="ui-field">@Text["Crud.Until", Text[date]]<input type="date" name="until" /></label>
+                        }
+                    </div>
+                </details>
+            }
+            <button type="reset" class="records-link" data-clear hidden>@Text["Crud.Clear"]</button>
+            <span data-range-error role="alert" class="field-validation-error" hidden>@Text["Validation.DateRange"]</span>
+            <output data-applied></output>
+        </form>
+        }
+        <div class="records-scroll" tabindex="0" role="region" aria-labelledby="@(Model.Id)-title">
+            <table class="records-table" role="@(Model.ServerPaged ? "table" : null)" aria-labelledby="@(Model.Id)-title">
+                <thead role="@(Model.ServerPaged ? "rowgroup" : null)"><tr role="@(Model.ServerPaged ? "row" : null)">
+                    @for (var i = 0; i < Model.Columns.Length; i++)
+                    {
+                        <th scope="col" role="@(Model.ServerPaged ? "columnheader" : null)"
+                            data-sortable="@(Model.Sortable?.Contains(i) == true ? "true" : null)">@Text[Model.Columns[i]]</th>
+                    }
+                </tr></thead>
+                <tbody role="@(Model.ServerPaged ? "rowgroup" : null)"><partial name="@Model.RowsPartial" model="@Model.PageData" /></tbody>
+            </table>
+        </div>
+        @if (!Model.ServerPaged)
+        {
+        <p class="records-empty" data-no-records hidden>@Text["Crud.NoMatches"]</p>
+        <footer class="records-footer" hidden>
+            <span role="status" data-range data-format="@Text["Crud.Range", "{start}", "{end}", "{total}"]"></span>
+            <label>@Text["Crud.PerPage"] <select data-size>
+                @foreach (var size in new[] { 10, 25, 50 }) { <option value="@size">@size</option> }
+            </select></label>
+            <button type="button" data-prev>@Text["Crud.Previous"]</button>
+            <button type="button" data-next>@Text["Crud.Next"]</button>
+        </footer>
+        }
+    }
+</section>

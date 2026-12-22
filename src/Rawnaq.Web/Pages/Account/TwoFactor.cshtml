@@ -1,31 +1,44 @@
 @page
 @model Rawnaq.Web.Pages.Account.TwoFactorModel
-@{ Layout = "_AuthenticationLayout"; }
-<section class="ui-stack">
-    <h1>@Text["Mfa.Title"]</h1>
+
+<section class="ui-stack account-flow">
+    <partial name="Dashboard/_PageHeader" model='new DashboardHeading(Text["Mfa.Title"])' />
+    @if (!ViewData.ModelState.IsValid) { <partial name="Components/_ValidationSummary" /> }
     @if (Model.Message is { } message) { <p role="alert">@Text[message]</p> }
     @if (Model.Codes is { } codes)
     {
         <section class="ui-card ui-stack" data-mfa-recovery>
             <h2>@Text["Mfa.SaveCodes"]</h2>
             <p>@Text["Mfa.SaveCodesDetail"]</p>
-            <ul dir="ltr">
+            <ul dir="ltr" class="mfa-codes-grid">
                 @foreach (var code in codes) { <li><code data-mfa-code>@code</code></li> }
             </ul>
-            <button type="button" class="ui-button ui-button--secondary" data-mfa-download>@Text["Mfa.Download"]</button>
-            <button type="button" class="ui-button ui-button--secondary" data-mfa-print>@Text["Mfa.Print"]</button>
-            <a asp-page="@(Model.Staff ? "/Admin/Login" : "/Account/Login")"
-               asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Login.Submit"]</a>
+            <div class="ui-row">
+                <button type="button" class="ui-button ui-button--secondary" data-mfa-download>
+                    <partial name="Components/_Icon" model='new IconSpec("download")' />
+                    <span>@Text["Mfa.Download"]</span>
+                </button>
+                <button type="button" class="ui-button ui-button--secondary" data-mfa-print>
+                    <partial name="Components/_Icon" model='new IconSpec("printer")' />
+                    <span>@Text["Mfa.Print"]</span>
+                </button>
+            </div>
+            <div>
+                <a class="ui-button ui-button--primary" asp-page="@(Model.Regenerated ? "/Account/Settings" : Model.Staff ? "/Admin/Login" : "/Account/Login")"
+                   asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text[Model.Regenerated ? "Settings.Title" : "Login.Submit"]</a>
+            </div>
         </section>
     }
     else if (Model.Setup is { } setup)
     {
         <p>@Text["Mfa.Scan"]</p>
-        <img src="@Url.Page("/Account/TwoFactor", "Qr", new { culture = CultureInfo.CurrentUICulture.Name })"
-             alt="@Text["Mfa.QrAlt"]" width="228" height="228" />
+        <div class="mfa-qr-frame">
+            <img src="@Url.Page("/Account/TwoFactor", "Qr", new { culture = CultureInfo.CurrentUICulture.Name })"
+                 alt="@Text["Mfa.QrAlt"]" width="228" height="228" />
+        </div>
         <label class="ui-field">@Text["Mfa.ManualKey"] <input dir="ltr" readonly value="@setup.Key" /></label>
-        <form method="post" asp-page-handler="Finish" asp-route-staff="@Model.Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
-            <partial name="_TwoFactorCode" />
+        <form method="post" novalidate asp-page-handler="Finish" asp-route-workspace="@Request.Query["workspace"].ToString()" asp-route-staff="@Model.Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+            <partial name="_TwoFactorCode" model='@("factor")' />
             <partial name="Components/_Button" model='new ButtonSpec(Text["Mfa.Enable"], Submit: true)' />
         </form>
     }
@@ -34,17 +47,18 @@
         @if (!status.Enabled || status.Restricted)
         {
             <p>@Text[status.Restricted ? "Mfa.Restricted" : "Mfa.Optional"]</p>
-            <form method="post" asp-page-handler="Start" asp-route-staff="@Model.Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+            <form method="post" novalidate asp-page-handler="Start" asp-route-workspace="@Request.Query["workspace"].ToString()" asp-route-staff="@Model.Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
                 @if (status.RequiresEnrollmentCode)
                 {
                     <label class="ui-field">@Text["Mfa.StaffEnrollment"]
                         <input name="enrollmentCode" type="password" dir="ltr" maxlength="32" required
                                data-required-message="@Text["Mfa.StaffEnrollmentRequired"]" />
                     </label>
+                    <partial name="Components/_FieldIssue" model='@("factor.enrollmentCode")' />
                 }
                 else if (!status.Restricted)
                 {
-                    <partial name="_TwoFactorPassword" />
+                    <partial name="_TwoFactorPassword" model='@("factor")' />
                 }
                 <partial name="Components/_Button" model='new ButtonSpec(Text["Mfa.Start"], Submit: true)' />
             </form>
@@ -52,13 +66,13 @@
         else
         {
             <p>@Text["Mfa.Remaining"] <bdi>@status.RecoveryCodes</bdi></p>
-            <form method="post" asp-page-handler="Regenerate" asp-route-staff="@Model.Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
-                <partial name="_TwoFactorPassword" />
-                <partial name="_TwoFactorCode" />
+            <form method="post" novalidate asp-page-handler="Regenerate" asp-route-workspace="@Request.Query["workspace"].ToString()" data-confirm="@Text["Journey.ReplaceCodes"]" asp-route-staff="@Model.Staff" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
+                <partial name="_TwoFactorPassword" model='@("factor")' />
+                <partial name="_TwoFactorCode" model='@("factor")' />
                 <partial name="Components/_Button" model='new ButtonSpec(Text["Mfa.Regenerate"], Submit: true)' />
                 @if (!status.Staff)
                 {
-                    <button type="submit" class="ui-button ui-button--secondary" asp-page-handler="Disable">@Text["Mfa.Disable"]</button>
+                    <button type="submit" class="ui-button ui-button--secondary" asp-page-handler="Disable" data-danger data-confirm="@Text["Journey.DisableMfa"]">@Text["Mfa.Disable"]</button>
                 }
             </form>
         }

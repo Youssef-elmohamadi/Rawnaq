@@ -1,0 +1,41 @@
+@model ProjectImageActions
+@{
+    var pageModel = Model.Page;
+    var image = Model.Image;
+    var workspace = pageModel.Workspace;
+    var project = pageModel.ProjectId;
+    var culture = pageModel.Culture;
+    var canChange = pageModel.CanEdit && pageModel.View.Row.Step >= ProjectStep.Upload;
+    var download = Url.Page("./Images", "Content", new { tenantId = workspace, projectId = project, image = image.Id, culture, download = true });
+    var fragment = $"image-{image.Id}";
+}
+<details class="ui-dropdown ws-menu project-action-menu">
+    <summary aria-label="@Text["Project.ActionsFor", image.Name]"><span aria-hidden="true">•••</span></summary>
+    <div class="ws-menu-items">
+        <a asp-page="./Images" asp-page-handler="Content" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+           asp-route-image="@image.Id" asp-route-culture="@culture"
+           data-project-image-preview data-image-label="@image.Name" data-image-download="@download">@Text["Project.PreviewImage"]</a>
+        <a href="@download">@Text["Project.DownloadImage"]</a>
+        @if (canChange)
+        {
+            <a asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-productId="@Model.ProductId"
+               asp-route-filter="@Model.Filter" asp-route-p="@Model.PageNumber" asp-route-culture="@culture"
+               asp-route-edit="@(Model.Editing ? (long?)null : image.Id)" asp-fragment="@fragment">
+                @Text[Model.Editing ? "Project.CloseImageEdit" : image.ProductId.HasValue ? "Project.EditImage" : "Project.AssignImage"]
+            </a>
+            <form method="post" asp-page="./Images" asp-page-handler="Change" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                  asp-route-culture="@culture" data-single-submit>
+                <input type="hidden" name="image" value="@image.Id" />
+                <input type="hidden" name="version" value="@pageModel.View.Version" />
+                <input type="hidden" name="product" value="@image.ProductId" />
+                <input type="hidden" name="filter" value="@Model.Filter" />
+                <input type="hidden" name="productId" value="@Model.ProductId" />
+                <input type="hidden" name="p" value="@Model.PageNumber" />
+                @if (image.ProductId.HasValue && image.Order != 0)
+                { <button type="submit" name="primary" value="true">@Text["Project.MakePrimary"]</button> }
+                <button type="submit" class="ws-danger-text" name="remove" value="true" data-confirm="@Text["Project.RemoveImageConfirm"]"
+                        data-record="@image.Name" data-danger>@Text["Project.RemoveImage"]</button>
+            </form>
+        }
+    </div>
+</details>

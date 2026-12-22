@@ -1,0 +1,19 @@
+@model ProjectImportProgress
+<section class="ws-panel project-import-progress" data-project-import-progress aria-labelledby="project-import-progress">
+    <h2 id="project-import-progress">@Text["Project.ImportProgress"]</h2>
+    <dl class="project-import-counts">
+        <div>
+            <dt>@Text["Project.SavedFiles"]</dt>
+            <dd data-project-saved-count>@Model.Files</dd>
+        </div>
+        <div>
+            <dt id="project-mapping-progress-label">@Text["Project.CatalogsMapped"]</dt>
+            <dd>
+                <bdi data-project-mapped-count hidden="@(Model.Catalogs == 0)">@Model.MappedCatalogs / @Model.Catalogs</bdi>
+                <span data-project-no-catalogs hidden="@(Model.Catalogs > 0)">@Text["Project.NoCatalogFiles"]</span>
+            </dd>
+        </div>
+    </dl>
+    <progress aria-labelledby="project-mapping-progress-label" data-project-mapping-progress
+              max="@Math.Max(1, Model.Catalogs)" value="@Model.MappedCatalogs" hidden="@(Model.Catalogs == 0)"></progress>
+</section>

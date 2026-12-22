@@ -15,5 +15,11 @@ appsettings.*.Local.json
 secrets.json
 *.pfx
 *.p12
+*.pubxml
+*.publishsettings
+*.dpapi
+*.key
+*.dump
+*.bak
 
 /src/Rawnaq.Web/wwwroot/generated/

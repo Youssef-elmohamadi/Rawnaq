@@ -8,12 +8,18 @@ using Rawnaq.Infrastructure.Accounts;
 using Rawnaq.Application.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 using Rawnaq.Infrastructure.Persistence;
+using Rawnaq.Infrastructure.Stores;
+using Rawnaq.Application.Stores;
+using Rawnaq.Application.Storage;
+using Rawnaq.Infrastructure.Storage;
+using Rawnaq.Application.Projects;
+using Rawnaq.Infrastructure.Projects;
 
 namespace Rawnaq.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddStagingEmail(this IServiceCollection services)
+    public static IServiceCollection AddTransactionalEmail(this IServiceCollection services)
     {
         services.Replace(ServiceDescriptor.Singleton<IEmailService, SmtpVerificationEmail>());
         return services;
@@ -67,7 +73,25 @@ public static class DependencyInjection
         services.AddScoped<AccountEmailDispatcher>();
         services.AddHostedService<AccountEmailWorker>();
         services.AddScoped<IAccountSessions, AccountSessions>();
-        services.AddScoped<IMerchantTeam, MerchantTeam>();
+        services.AddScoped<MerchantTeam>();
+        services.AddScoped<IMerchantTeam>(provider => provider.GetRequiredService<MerchantTeam>());
+        services.TryAddSingleton<IFileStorage, PrivateFileStorage>();
+        services.AddScoped<IStores, StoreService>();
+        services.AddScoped<IProjects, ProjectService>();
+        services.AddScoped<Rawnaq.Infrastructure.Projects.ProjectBillingCatalog>();
+        services.AddScoped<Rawnaq.Infrastructure.Billing.BillingOperations>();
+        services.AddScoped<Rawnaq.Application.Billing.IMerchantBilling>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Billing.BillingOperations>());
+        services.AddScoped<Rawnaq.Application.Billing.IFinanceAdministration>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Billing.BillingOperations>());
+        services.AddScoped<Rawnaq.Application.Billing.IProcessingCredits>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Billing.BillingOperations>());
+        services.AddScoped<Rawnaq.Infrastructure.Projects.ProcessingCatalog>();
+        services.AddScoped<Rawnaq.Infrastructure.Processing.GeminiDemoAdapter>();
+        services.AddScoped<Rawnaq.Infrastructure.Processing.ProcessingRetentionNotices>();
+        services.AddScoped<Rawnaq.Infrastructure.Processing.ProcessingService>();
+        services.AddScoped<Rawnaq.Application.Processing.IProcessingOrchestrator>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Processing.ProcessingService>());
+        services.AddScoped<Rawnaq.Application.Processing.IProcessingQueue>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Processing.ProcessingService>());
+        services.AddScoped<Rawnaq.Application.Processing.IProcessingAdministration>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Processing.ProcessingService>());
+        services.AddScoped<Rawnaq.Application.Processing.IProcessingMaintenance>(provider => provider.GetRequiredService<Rawnaq.Infrastructure.Processing.ProcessingService>());
+        services.AddScoped<CatalogUploadCleanup>();
         services.AddScoped<MerchantInvitationDispatcher>();
         services.AddHostedService<MerchantInvitationWorker>();
         services.AddScoped<PlatformStaffAccess>();

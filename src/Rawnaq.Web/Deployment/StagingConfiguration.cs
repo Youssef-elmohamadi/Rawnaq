@@ -5,7 +5,31 @@ namespace Rawnaq.Web.Deployment;
 
 internal static class StagingConfiguration
 {
+    internal static void ValidateEnvironment(IWebHostEnvironment environment)
+    {
+        var aspnet = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        var dotnet = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        static bool IsStaging(string? value) => string.Equals(value, Environments.Staging, StringComparison.OrdinalIgnoreCase);
+
+        if ((IsStaging(aspnet) || IsStaging(dotnet) || environment.IsStaging()) &&
+            (!environment.IsStaging() || (aspnet is not null && !IsStaging(aspnet)) ||
+                (dotnet is not null && !IsStaging(dotnet))))
+            throw new InvalidOperationException("Rawnaq STG-ENVIRONMENT: set ASPNETCORE_ENVIRONMENT to Staging and set DOTNET_ENVIRONMENT to Staging or leave it unset.");
+    }
+
     internal static string ConnectionDatabase(IConfiguration configuration)
+    {
+        var expected = configuration["Database:StagingName"];
+        if (string.IsNullOrWhiteSpace(expected))
+            throw new InvalidOperationException("Rawnaq STG-DB-TARGET: set Database__StagingName to the dedicated Staging schema.");
+
+        var database = ReadTlsDatabase(configuration);
+        if (!string.Equals(database, expected, StringComparison.Ordinal))
+            throw new InvalidOperationException("Rawnaq STG-DB-TARGET: ConnectionStrings__Rawnaq must select the schema pinned by Database__StagingName.");
+        return database;
+    }
+
+    private static string ReadTlsDatabase(IConfiguration configuration)
     {
         try
         {
@@ -26,8 +50,8 @@ internal static class StagingConfiguration
                     return connection.Database;
             }
         }
-        catch (ArgumentException) { }
-        throw new InvalidOperationException("Set the Staging database connection with credentials and SslMode=VerifyFull.");
+        catch (Exception error) when (error is ArgumentException or FormatException) { }
+        throw new InvalidOperationException("Rawnaq STG-DB-TLS: set ConnectionStrings__Rawnaq with the verified TLS hostname, database, credentials and SslMode=VerifyFull.");
     }
 
     internal static async Task<int> InitializeAsync(WebApplication app, string? confirmation)

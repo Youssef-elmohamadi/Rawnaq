@@ -1,0 +1,8 @@
+@model StoreLogoSpec
+<span class="store-logo">
+    @if (Model.HasLogo)
+    {
+        <img src="@Url.Page("/Account/Stores/Details", "Logo", new { tenantId = Model.Workspace, storeId = Model.Store, culture = CultureInfo.CurrentUICulture.Name })" width="56" height="56" loading="lazy" alt="" />
+    }
+    else { <partial name="Components/_Icon" model='new IconSpec("store")' /> }
+</span>

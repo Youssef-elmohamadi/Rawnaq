@@ -1,0 +1,401 @@
+@page "/Admin/AI/{panel?}"
+@using Rawnaq.Application.Processing
+@using Rawnaq.Domain.Billing
+@using Rawnaq.Domain.Processing
+@using Rawnaq.Web.Pages.Admin.Billing
+@model Rawnaq.Web.Pages.Admin.AI.IndexModel
+@{
+    Layout = "_AdministrationLayout";
+    var culture = Model.Culture;
+    var area = Model.Area;
+    var edit = Model.Verified;
+    var field = "/Pages/Admin/Billing/_Field.cshtml";
+    ViewData["Title"] = Text["Ai.Administration"];
+
+    string PanelIcon(string name) => name switch
+    {
+        "providers" => "cpu",
+        "models" => "layers",
+        "routing" => "sliders-horizontal",
+        "prompts" => "file-text",
+        "workers" => "zap",
+        "playground" => "sparkles",
+        "jobs" => "activity",
+        "usage" => "coins",
+        "errors" => "triangle-alert",
+        _ => "layers"
+    };
+}
+<section class="ws-page project-page billing-page">
+    <header class="ws-heading">
+        <div>
+            <p>@Text["Ui.Administration"]</p>
+            <h1>@Text["Ai.Administration"]</h1>
+        </div>
+    </header>
+
+    <nav class="billing-tabs" aria-label="@Text["Ai.Administration"]">
+        @foreach (var item in Rawnaq.Web.Pages.Admin.AI.IndexModel.Sections.Where(item => item != "playground" || Model.Manage))
+        {
+            <a asp-route-panel="@item" asp-route-culture="@culture" aria-current="@(area == item ? "page" : null)">
+                <partial name="Components/_Icon" model="new IconSpec(PanelIcon(item))" />
+                <span>@Text["Ai.Admin." + item]</span>
+            </a>
+        }
+    </nav>
+
+    <h2 class="sr-only">@Text["Ai.Admin." + area]</h2>
+    <partial name="Components/_ValidationSummary" />
+    @if (Model.AiNotice is { } notice)
+    {
+        <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], FeedbackKind.Success)' />
+    }
+
+    @if (Model.Manage && !edit && area is "providers" or "models" or "routing" or "prompts" or "workers" or "playground")
+    {
+        <form class="dash-verify-card" method="post" asp-page-handler="Verify" asp-route-culture="@culture" data-single-submit>
+            <h3>
+                <partial name="Components/_Icon" model='new IconSpec("shield-alert")' />
+                <span>@Text["Platform.Verify"]</span>
+            </h3>
+            <p>@Text["Ai.Reverify"]</p>
+            <partial name="Components/_Password" model='new FieldSpec("ai-password", Text["Platform.Password"], Name: "password",
+                Required: true, Autocomplete: "current-password", MaximumLength: 1024)' />
+            <partial name="Components/_FieldIssue" model='@("verify.password")' />
+            <div class="ui-field">
+                <label for="ai-code">@Text["Platform.Code"]</label>
+                <input id="ai-code" name="code" dir="ltr" inputmode="numeric" required placeholder="000000"
+                       autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" />
+            </div>
+            <partial name="Components/_FieldIssue" model='@("verify.code")' />
+            <div><button type="submit" class="ui-button ws-primary">@Text["Platform.Verify"]</button></div>
+        </form>
+    }
+
+    @if (area is "providers" or "models" or "routing")
+    {
+        @if (Model.Providers.Count == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("cpu")' />
+                <p>@Text["Ai.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var row in Model.Providers)
+                {
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h3><bdi>@row.Settings.Name</bdi></h3>
+                            <span class="billing-badge" data-tone="@(row.Settings.Active ? "success" : "quiet")">@Text[row.Settings.Active ? "Billing.Active" : "Billing.Inactive"]</span>
+                        </div>
+                        <dl class="billing-purchase-meta">
+                            <div><dt>@Text["Ai.ProviderType"]</dt><dd>@Text["Ai.Provider." + row.Settings.Kind]</dd></div>
+                            <div><dt>@Text["Ai.Model"]</dt><dd class="billing-mono"><bdi>@row.Settings.Model</bdi></dd></div>
+                            <div><dt>@Text["Ai.Priority"]</dt><dd class="billing-num">@row.Settings.Priority</dd></div>
+                        </dl>
+                        <p class="billing-subtext">@string.Join(" · ", row.Settings.Services.Select(service => Text["Billing.Service." + service]))</p>
+                        @if (edit)
+                        {
+                            <div class="ws-row">
+                                <a class="ui-button ws-secondary" asp-route-id="@row.Id" asp-route-culture="@culture">@Text["Project.Edit"]</a>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+        @if (edit)
+        {
+            var provider = Model.Provider?.Settings;
+            @if (provider is not null)
+            {
+                <div><a class="ui-button ws-secondary" asp-route-id="" asp-route-culture="@culture">@Text["Ai.AddProvider"]</a></div>
+            }
+            <form method="post" asp-page-handler="Provider" asp-route-id="@Model.Provider?.Id" asp-route-culture="@culture" class="ws-panel" data-single-submit>
+                <h3>@Text[provider is null ? "Ai.AddProvider" : "Project.Edit"]</h3>
+                <input type="hidden" name="Provider.Version" value="@(provider?.Version ?? Guid.Empty)" />
+                <div class="billing-form-grid">
+                    <partial name="@field" model='new FinanceField("Provider.Name", "Ai.Name", provider?.Name)' />
+                    <div class="ui-field">
+                        <label for="provider-kind">@Text["Ai.ProviderType"]</label>
+                        @Html.DropDownList("Provider.Kind", Enum.GetValues<AiProviderKind>().Select(kind =>
+                            new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Provider." + kind], kind.ToString(),
+                                kind == (provider?.Kind ?? AiProviderKind.LocalImage))), new { id = "provider-kind" })
+                    </div>
+                    <partial name="@field" model='new FinanceField("Provider.Model", "Ai.Model", provider?.Model)' />
+                    <div class="ui-field">
+                        <label for="provider-environment">@Text["Ai.Environment"]</label>
+                        @Html.DropDownList("Provider.Environment", new[] { "All", "Development", "Staging", "Production" }.Select(value =>
+                            new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Environment." + value], value, value == (provider?.Environment ?? "Staging"))),
+                            new { id = "provider-environment" })
+                    </div>
+                    <div class="ui-field billing-form-wide">
+                        <label for="provider-services">@Text["Billing.Services"]</label>
+                        @Html.ListBox("Provider.Services", Enum.GetValues<BillingService>().Select(service =>
+                            new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Billing.Service." + service], service.ToString(),
+                                provider?.Services.Contains(service) == true)), new { id = "provider-services" })
+                        <partial name="Components/_FieldIssue" model='@("Provider.Services")' />
+                    </div>
+                    <partial name="@field" model='new FinanceField("Provider.Priority", "Ai.Priority", provider?.Priority ?? 10, "number")' />
+                    <partial name="@field" model='new FinanceField("Provider.TimeoutSeconds", "Ai.Timeout", provider?.TimeoutSeconds ?? 45, "number")' />
+                    <partial name="@field" model='new FinanceField("Provider.Retries", "Ai.Retries", provider?.Retries ?? 1, "number")' />
+                    <partial name="@field" model='new FinanceField("Provider.Concurrency", "Ai.Concurrency", provider?.Concurrency ?? 1, "number")' />
+                    <partial name="@field" model='new FinanceField("Provider.DailyLimit", "Ai.DailyLimit", provider?.DailyLimit, "number")' />
+                    <partial name="@field" model='new FinanceField("Provider.EstimatedCost", "Billing.ProviderCost", provider?.EstimatedCost, "number", "0.000001")' />
+                    <partial name="@field" model='new FinanceField("Provider.Currency", "Billing.Currency", provider?.Currency)' />
+                </div>
+                <div class="ws-row">
+                    <label>@Html.CheckBox("Provider.Active", provider?.Active ?? false) @Text["Billing.Active"]</label>
+                    <label>@Html.CheckBox("Provider.AllowFallback", provider?.AllowFallback ?? false) @Text["Ai.Fallback"]</label>
+                </div>
+                <div class="ws-row">
+                    <button type="submit" class="ui-button ws-primary" data-confirm="@Text["Ai.ConfigConfirm"]">@Text["Project.Save"]</button>
+                </div>
+            </form>
+        }
+    }
+
+    @if (area == "workers")
+    {
+        @if (Model.Workers.Count == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("zap")' />
+                <p>@Text["Ai.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var row in Model.Workers)
+                {
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h3><bdi>@row.Settings.Name</bdi></h3>
+                            <span class="billing-badge" data-tone="@(row.Settings.Active ? "success" : "quiet")">@Text[row.Settings.Active ? "Billing.Active" : "Billing.Inactive"]</span>
+                        </div>
+                        <p class="billing-mono billing-subtext"><bdi>@row.Id</bdi></p>
+                        <p class="billing-subtext">@Text["Ai.WorkerSeen"] @(row.SeenUtc is { } seen ? seen.ToString("g") + " UTC" : Text["Ai.WorkerUnavailable"])</p>
+                        @if (row.Models.Length > 0)
+                        {
+                            <p class="billing-mono billing-subtext"><bdi>@string.Join(" · ", row.Models)</bdi></p>
+                        }
+                        @if (edit)
+                        {
+                            <div class="ws-row">
+                                <a class="ui-button ws-secondary" asp-route-worker="@row.Id" asp-route-culture="@culture">@Text["Project.Edit"]</a>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+        @if (edit)
+        {
+            var worker = Model.Worker;
+            @if (worker is not null)
+            {
+                <div><a class="ui-button ws-secondary" asp-route-worker="" asp-route-culture="@culture">@Text["Ai.AddWorker"]</a></div>
+            }
+            <form method="post" asp-page-handler="Worker" asp-route-worker="@worker?.Id" asp-route-culture="@culture" class="ws-panel" data-single-submit>
+                <h3>@Text[worker is null ? "Ai.AddWorker" : "Project.Edit"]</h3>
+                <input name="Worker.Version" type="hidden" value="@(worker?.Settings.Version ?? Guid.Empty)" />
+                <div class="billing-form-grid">
+                    <partial name="@field" model='new FinanceField("Worker.Name", "Ai.Name", worker?.Settings.Name)' />
+                    <div class="ui-field">
+                        <label for="worker-digest">@Text["Ai.WorkerDigest"]</label>
+                        <input id="worker-digest" name="digest" maxlength="64" autocomplete="off" dir="ltr" aria-describedby="worker-digest-help" />
+                        <small id="worker-digest-help" class="billing-subtext">@Text["Ai.WorkerDigestHelp"]</small>
+                        <partial name="Components/_FieldIssue" model='@("Digest")' />
+                    </div>
+                </div>
+                <div class="ws-row">
+                    <label>@Html.CheckBox("Worker.Active", worker?.Settings.Active ?? false) @Text["Billing.Active"]</label>
+                    <label>@Html.CheckBox("Worker.Images", worker?.Settings.Images ?? true) @Text["Project.Images"]</label>
+                    <label>@Html.CheckBox("Worker.Text", worker?.Settings.Text ?? false) @Text["Ai.Provider.Ollama"]</label>
+                </div>
+                <div class="ws-row">
+                    <button type="submit" class="ui-button ws-primary" data-confirm="@Text["Ai.WorkerConfirm"]">@Text["Project.Save"]</button>
+                </div>
+            </form>
+        }
+    }
+
+    @if (area == "prompts")
+    {
+        <form method="get" class="billing-filters">
+            <input type="hidden" name="culture" value="@culture" />
+            <div class="ui-field">
+                <label for="prompt-service">@Text["Billing.Service"]</label>
+                <select id="prompt-service" name="service">
+                    @foreach (var service in Enum.GetValues<BillingService>().Where(service => !AiContracts.IsImage(service)))
+                    {
+                        <option value="@service" selected="@(Model.Service == service)">@Text["Billing.Service." + service]</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="ui-button ws-secondary">@Text["Project.Apply"]</button>
+        </form>
+        @if (Model.Preview is { } preview)
+        {
+            <pre class="ws-panel billing-mono project-original"><bdi>@preview</bdi></pre>
+        }
+        @if (edit)
+        {
+            var latest = Model.Prompts.OrderByDescending(row => row.Version).FirstOrDefault();
+            <form method="post" asp-page-handler="Prompt" asp-route-culture="@culture" class="ws-panel project-fields" data-single-submit>
+                <input type="hidden" name="service" value="@Model.Service" />
+                <input type="hidden" name="expectedVersion" value="@(latest?.Version ?? 0)" />
+                <partial name="@field" model='new FinanceField("Template", "Ai.PromptTemplate", latest?.Template ?? AiContracts.TemplateFor(Model.Service), "textarea")' />
+                <div class="ws-row"><button type="submit" class="ui-button ws-primary">@Text["Ai.SaveVersion"]</button></div>
+            </form>
+        }
+        <div class="billing-card-grid">
+            @foreach (var row in Model.Prompts)
+            {
+                <article class="billing-purchase-card">
+                    <div class="billing-package-head">
+                        <h3>@Text["Billing.Version"] @row.Version</h3>
+                        <span class="billing-badge" data-tone="@(row.Active ? "success" : "quiet")">@Text[row.Active ? "Billing.Active" : "Billing.Inactive"]</span>
+                    </div>
+                    <p class="project-original billing-subtext"><bdi>@row.Template</bdi></p>
+                    <div class="ws-row">
+                        <a class="ui-button ws-secondary" asp-route-preview="@row.Id" asp-route-service="@row.Service" asp-route-culture="@culture">@Text["Ai.Preview"]</a>
+                        @if (edit && !row.Active)
+                        {
+                            <form method="post" asp-page-handler="Activate" asp-route-culture="@culture">
+                                <input type="hidden" name="id" value="@row.Id" />
+                                <input type="hidden" name="service" value="@row.Service" />
+                                <button class="ui-button ws-secondary" type="submit" data-confirm="@Text["Ai.ConfigConfirm"]">@Text["Ai.Activate"]</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+
+    @if (area == "playground" && edit)
+    {
+        <partial name="_Playground" model="Model" />
+    }
+
+    @if (area == "jobs")
+    {
+        @if (Model.Jobs.Count == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("activity")' />
+                <p>@Text["Ai.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var row in Model.Jobs)
+                {
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h3 class="billing-mono"><bdi>@row.Id.ToString("N")[..10]</bdi></h3>
+                            <span class="billing-badge" data-tone="@(row.State == AiJobState.AwaitingReview ? "success" : row.State == AiJobState.Failed ? "danger" : row.State == AiJobState.Cancelling ? "warning" : row.State is AiJobState.Pending or AiJobState.Running ? "info" : "quiet")">@Text["Ai.Job." + row.State]</span>
+                        </div>
+                        <p class="billing-subtext">@row.CreatedUtc.ToString("g") UTC</p>
+                        <p>@Text["Ai.JobCounts", row.Pending, row.Running, row.Succeeded, row.Failed, row.Cancelled]</p>
+                        @if (row.Workspace.HasValue)
+                        {
+                            <p class="billing-subtext">@Text["Billing.WorkspaceId"] @row.Workspace · @Text["Project.Information"] @row.Project</p>
+                        }
+                        else
+                        {
+                            <span class="billing-badge">@Text["Ai.Admin.playground"]</span>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    }
+
+    @if (area == "usage")
+    {
+        <p class="billing-subtext">@Text["Ai.UsagePeriod"]</p>
+        <div class="billing-table-wrap records-scroll" role="region" aria-label="@Text["Ai.Admin.usage"]" tabindex="0">
+            <table class="records-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@Text["Ai.Model"]</th>
+                        <th scope="col">@Text["Billing.Service"]</th>
+                        <th scope="col">@Text["Ai.Attempts"]</th>
+                        <th scope="col">@Text["Ai.Tokens"]</th>
+                        <th scope="col">@Text["Project.Images"]</th>
+                        <th scope="col">@Text["Ai.Duration"]</th>
+                        <th scope="col">@Text["Billing.Consumed"]</th>
+                        <th scope="col">@Text["Billing.ProviderCost"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Usage)
+                {
+                    <tr>
+                        <th scope="row"><bdi>@row.Name · @row.Model</bdi></th>
+                        <td>@Text["Billing.Service." + row.Service]</td>
+                        <td class="billing-num">@row.Attempts · @row.Failures @Text["Ai.Count.failed"]</td>
+                        <td class="billing-mono"><bdi>@(row.InputTokens?.ToString() ?? "—") / @(row.OutputTokens?.ToString() ?? "—")</bdi></td>
+                        <td class="billing-num">@row.Images</td>
+                        <td class="billing-num">@(row.DurationMs?.ToString() ?? "—")</td>
+                        <td class="billing-num">@row.MerchantCredits</td>
+                        <td>@Text["Ai.Cost." + row.CostKind] @if (row.ProviderCost.HasValue) { <bdi>@row.ProviderCost @row.Currency</bdi> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            @if (Model.Usage.Count == 0)
+            {
+                <div class="records-empty">
+                    <partial name="Components/_Icon" model='new IconSpec("inbox")' />
+                    <p>@Text["Ai.Empty"]</p>
+                </div>
+            }
+        </div>
+    }
+
+    @if (area == "errors")
+    {
+        @if (Model.Errors.Count == 0)
+        {
+            <div class="billing-empty">
+                <partial name="Components/_Icon" model='new IconSpec("circle-check")' />
+                <p>@Text["Ai.Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="billing-card-grid">
+                @foreach (var row in Model.Errors)
+                {
+                    <article class="billing-purchase-card">
+                        <div class="billing-package-head">
+                            <h3>@Text["Ai.Failure." + row.Failure]</h3>
+                            <span class="billing-badge" data-tone="danger">@Text["Billing.Service." + row.Service]</span>
+                        </div>
+                        <p class="billing-mono billing-subtext"><bdi>@row.Model</bdi></p>
+                        <p class="billing-mono billing-subtext"><bdi>@row.Job · @row.Operation</bdi></p>
+                        <p class="billing-subtext">@row.AtUtc.ToString("g") UTC</p>
+                    </article>
+                }
+            </div>
+        }
+    }
+
+    @if (area is "jobs" or "errors" or "prompts")
+    {
+        <nav class="billing-pagination" aria-label="@Text["Billing.Pagination"]">
+            @if (Model.PageNumber > 1)
+            { <a class="ui-button ws-secondary" asp-route-p="@(Model.PageNumber - 1)" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Billing.Previous"]</a> }
+            @if (Model.Jobs.Count == 24 || Model.Errors.Count == 24 || Model.Prompts.Count == 24)
+            { <a class="ui-button ws-secondary" asp-route-p="@(Model.PageNumber + 1)" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Billing.Next"]</a> }
+        </nav>
+    }
+</section>

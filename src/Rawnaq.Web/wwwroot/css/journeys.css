@@ -1,0 +1,182 @@
+/* Account journeys share the unified design system tokens without overriding shell layouts. */
+.journey-document, .journey-notice {
+  max-inline-size: 40rem;
+  margin: clamp(2rem, 8vh, 5rem) auto;
+  padding: clamp(1.5rem, 4.5vw, 2.75rem);
+  border-radius: 1rem;
+  box-shadow: var(--elevation);
+}
+.journey-notice { border-block-start: 3px solid var(--primary); text-align: center; justify-items: center; }
+.journey-notice .ui-row { justify-content: center; }
+.journey-confirm {
+  inset: 0;
+  margin: auto;
+  inline-size: min(28rem, calc(100% - 2rem));
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--elevation);
+  padding: 1.5rem;
+}
+.journey-confirm:not([open]) { display: none; }
+.journey-confirm::backdrop { background: rgb(9 22 43 / .62); backdrop-filter: blur(3px); }
+.journey-confirm p { margin-block: .65rem 1.25rem; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+.journey-confirm h2 { margin-block: .5rem .25rem; font-size: 1.18rem; font-weight: 800; }
+.journey-confirm [data-confirm-record] { display: block; overflow-wrap: anywhere; font-weight: 700; color: var(--ink); }
+.journey-confirm [data-confirm-record][hidden] { display: none; }
+.journey-confirm [value="continue"][data-danger] { background: var(--danger-solid, #dc2626); color: #fff; border-color: transparent; }
+.journey-confirm [value="continue"][aria-busy="true"] { color: transparent; }
+
+.journey-sections {
+  display: inline-flex;
+  gap: .25rem;
+  flex-wrap: wrap;
+  padding: .25rem;
+  background: var(--panel, var(--surface));
+  border: 1px solid var(--line, var(--border));
+  border-radius: .75rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+.journey-sections a {
+  padding: .45rem .85rem;
+  color: var(--secondary, var(--muted));
+  border-radius: .5rem;
+  font-size: .86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 140ms ease, color 140ms ease;
+}
+.journey-sections a:hover { background: var(--accent-surface); color: var(--primary); text-decoration: none; }
+.ui-account-settings :is(form, section)[id] { scroll-margin-block-start: 5.5rem; }
+.ui-account-settings .ui-field { max-inline-size: 34rem; }
+.journey-session-times { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); margin: 0; }
+.journey-session-times dt { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.journey-session-times dd { margin: .12rem 0 0; font-size: .84rem; }
+.journey-hint { border-inline-start: 3px solid var(--primary); padding-inline-start: .85rem; color: var(--muted); font-size: .9rem; }
+
+/* Auth layout refinements (no conflicting header overrides) */
+.ui-auth-content .ui-stack { gap: .75rem; }
+.ui-auth-content .ui-field:has(+ span:empty) + span:empty { display: none; }
+.ui-auth-content h1 { text-wrap: balance; }
+.ui-stack > .validation-summary-valid, .validation-summary-valid { display: none; }
+.journey-mail-step { justify-items: start; }
+
+/* In-button loading spinner (standalone text hidden visually, kept for screen readers) */
+.ui-button[aria-busy="true"] { position: relative; color: transparent !important; cursor: progress; pointer-events: none; }
+.ui-button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 1.05em;
+  block-size: 1.05em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: journey-spin .7s linear infinite;
+  color: var(--ink);
+}
+.ui-button--primary[aria-busy="true"]::after,
+.ws-primary[aria-busy="true"]::after,
+.ws-danger[aria-busy="true"]::after,
+.ui-button--destructive[aria-busy="true"]::after {
+  color: #fff;
+  border-color: #fff;
+  border-inline-end-color: transparent;
+}
+[data-submit-status]:not([hidden]) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes journey-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ui-button[aria-busy="true"]::after { animation: none; } }
+
+/* Language picker */
+.language-picker { position: relative; }
+.language-picker summary, .language-picker a {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: 2.35rem;
+  padding-inline: .65rem;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+}
+.language-picker summary {
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--surface);
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.language-picker summary:hover { background: var(--surface-subtle); }
+.language-picker summary::-webkit-details-marker { display: none; }
+.language-picker img:not(.ui-icon) { inline-size: 1.15rem; block-size: auto; border-radius: 2px; }
+.language-picker summary .ui-icon { inline-size: .85rem; block-size: .85rem; }
+.language-picker nav {
+  position: absolute;
+  z-index: 50;
+  inset-block-start: calc(100% + .35rem);
+  inset-inline-end: 0;
+  min-inline-size: 8.5rem;
+  padding: .3rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface);
+  box-shadow: var(--elevation);
+}
+.language-picker a:is(:hover, [aria-current]) { background: var(--accent-surface); color: var(--primary); border-radius: .45rem; text-decoration: none; }
+@media (max-width: 47.99rem) { .landing-page .language-picker nav { inset-block: auto calc(100% + .35rem); } }
+
+/* Validation */
+[data-field-error]:not(:empty), .field-validation-error {
+  display: block;
+  color: var(--danger);
+  font-size: .82rem;
+  font-weight: 500;
+}
+.field-validation-valid:empty, [data-client-summary][hidden], [data-server-summary][hidden] { display: none; }
+:is(input, select, textarea)[aria-invalid="true"], .input-validation-error {
+  border-color: var(--danger) !important;
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent);
+}
+.ui-feedback ul { margin: 0; padding-inline-start: 1.15rem; }
+.ui-feedback p { margin: 0; }
+
+/* MFA Recovery Codes Grid */
+.mfa-codes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: .5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mfa-codes-grid code {
+  display: block;
+  text-align: center;
+  padding: .5rem .65rem;
+  border-radius: .5rem;
+  background: var(--canvas, var(--surface-subtle));
+  border: 1px solid var(--line, var(--border));
+  font-size: .88rem;
+  font-weight: 700;
+}
+.mfa-qr-frame {
+  display: inline-grid;
+  place-items: center;
+  inline-size: fit-content;
+  padding: .75rem;
+  border-radius: .9rem;
+  background: #fff;
+  border: 1px solid var(--line, var(--border));
+}

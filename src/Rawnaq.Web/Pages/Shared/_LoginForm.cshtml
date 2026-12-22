@@ -1,29 +1,50 @@
-﻿@model Rawnaq.Web.Accounts.LoginPageModel
+@model Rawnaq.Web.Accounts.LoginPageModel
 <div class="ui-stack">
-    <form method="post" class="ui-stack" data-single-submit>
+    @if (Model.CanRegister)
+    {
+        <nav class="ui-auth-switcher" aria-label="@Text["Ui.Navigation"]">
+            <a asp-page="/Account/Login" asp-route-culture="@Model.Locale" aria-current="page">@Text["Login.Submit"]</a>
+            <a asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Landing.Start"]</a>
+        </nav>
+    }
+    <form method="post" class="ui-stack" data-single-submit data-inline-validation novalidate>
         <header class="ui-auth-heading">
-            <h1>@Text[Model.IsStaff ? "Login.StaffTitle" : "Login.MerchantTitle"]</h1>
+            <h1>@Text[Model.IsStaff ? "Login.StaffTitle" : "Login.Submit"]</h1>
             <p>@Text[Model.IsStaff ? "Redesign.Auth.Staff" : "Redesign.Auth.Login"]</p>
         </header>
+        @if (ViewContext.TempData["MfaDisabled"] is true)
+        { <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Validation.MfaDisabled"], FeedbackKind.Success)' /> }
+        @if (ViewContext.TempData["ChallengeExpired"] is true)
+        { <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Validation.ChallengeExpired"], FeedbackKind.Warning)' /> }
+        @if (!Model.IsStaff && ViewContext.TempData["WorkspaceLeft"] is true)
+        {
+            <p role="status">@Text["Team.LeftMessage"]</p>
+        }
+        @if (!string.IsNullOrEmpty(Model.ReturnUrl))
+        {
+            <p class="journey-hint">@Text["Journey.SignInContinue"]</p>
+        }
         <input asp-for="ReturnUrl" type="hidden" />
         <partial name="Components/_ValidationSummary" />
         <div class="ui-field">
             <label asp-for="Input.Email">@Text["Registration.Email"]</label>
-            <input asp-for="Input.Email" type="email" dir="ltr" autocomplete="username" required maxlength="256"
+            <input asp-for="Input.Email" type="email" placeholder="name@store.com" dir="ltr" autocomplete="username" required maxlength="256"
                    aria-describedby="login-email-error" data-required-message="@Text["Registration.EmailRequired"]"
                    data-type-message="@Text["Registration.EmailInvalid"]" />
             <span asp-validation-for="Input.Email" id="login-email-error"></span>
         </div>
+        <div class="login-password-group">
         <partial name="Components/_Password" model='new FieldSpec("login-password", Text["Ui.Password"],
             Name: "Input.Password", Required: true, MaximumLength: 256, ErrorId: "login-password-error",
             RequiredMessage: Text["Registration.PasswordRequired"], LengthMessage: Text["Login.PasswordLength"], Autocomplete: "current-password")' />
         <span asp-validation-for="Input.Password" id="login-password-error"></span>
+        </div>
         <div class="ui-auth-options">
             @if (!Model.IsStaff)
             {
                 <label class="ui-check"><input asp-for="Input.Remember" /> @Text["Login.Remember"]</label>
             }
-            <a asp-page="/Account/Password" asp-route-mode="forgot" asp-route-culture="@Model.Locale">@Text["Recovery.Title.forgot"]</a>
+            <a class="login-forgot" asp-page="/Account/Password" asp-route-mode="forgot" asp-route-culture="@Model.Locale">@Text["Recovery.Title.forgot"]</a>
         </div>
         <partial name="Components/_Button" model='new ButtonSpec(Text["Login.Submit"], Submit: true)' />
         <p role="status" data-submit-status hidden>@Text["Ui.Loading"]</p>
@@ -31,9 +52,15 @@
     <div class="ui-row ui-auth-links">
         @if (Model.CanRegister)
         {
-            <a class="ui-button ui-button--secondary" asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Registration.Title"]</a>
+            <a asp-page="/Account/Register" asp-route-culture="@Model.Locale">@Text["Registration.Title"]</a>
         }
-        <a asp-page="@(Model.IsStaff ? "/Admin/Login" : "/Account/Login")" asp-route-culture="@Model.OtherLocale"
-           asp-route-returnUrl="@Model.ReturnUrl" lang="@Model.OtherLocale">@Text["Registration.OtherLanguage"]</a>
+        @if (Model.IsStaff)
+        {
+            <a asp-page="/Account/Login" asp-route-culture="@Model.Locale">@Text["Login.MerchantTitle"]</a>
+        }
+        @if (Model.CanRegister)
+        {
+            <a asp-page="/Account/Resend" asp-route-culture="@Model.Locale">@Text["Registration.ResendTitle"]</a>
+        }
     </div>
 </div>

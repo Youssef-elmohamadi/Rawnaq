@@ -16,20 +16,46 @@ using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Rawnaq.Application.Accounts;
+using Rawnaq.Application.Billing;
+using Rawnaq.Application.Processing;
 using Rawnaq.Infrastructure;
+using Rawnaq.Infrastructure.Projects;
 using Rawnaq.Web.Accounts;
 using Rawnaq.Web.Deployment;
 using Rawnaq.Web.Localization;
+using Rawnaq.Web.Processing;
 
 var bootstrapRequested = args.Contains("--platform-bootstrap", StringComparer.Ordinal);
 var sealRequested = args.Contains("--seal-authenticators", StringComparer.Ordinal);
+var cleanupProjectUploads = args.Contains("--cleanup-project-uploads", StringComparer.Ordinal);
+var releaseCreditHolds = args.Contains("--release-unstarted-credit-reservations", StringComparer.Ordinal);
+var cleanupAiAssets = args.Contains("--cleanup-processing-assets", StringComparer.Ordinal);
 const string initFlag = "--initialize-staging-db";
 var initIndex = Array.IndexOf(args, initFlag);
 var initializeDatabase = initIndex >= 0;
 var expectedDatabase = initializeDatabase && initIndex + 1 < args.Length ? args[initIndex + 1] : null;
 var builder = WebApplication.CreateBuilder(args.Where((argument, index) =>
-    argument is not ("--platform-bootstrap" or "--seal-authenticators") &&
+    argument is not ("--platform-bootstrap" or "--seal-authenticators" or "--cleanup-project-uploads" or "--release-unstarted-credit-reservations" or "--cleanup-processing-assets") &&
     (!initializeDatabase || index != initIndex && index != initIndex + 1)).ToArray());
+StagingConfiguration.ValidateEnvironment(builder.Environment);
+if (cleanupProjectUploads && (initializeDatabase || bootstrapRequested || sealRequested))
+{
+    Console.Error.WriteLine("Use --cleanup-project-uploads separately from schema and identity maintenance.");
+    Environment.ExitCode = 1;
+    return;
+}
+if (releaseCreditHolds && (initializeDatabase || bootstrapRequested || sealRequested || cleanupProjectUploads))
+{
+    Console.Error.WriteLine("Use --release-unstarted-credit-reservations as a separate maintenance command.");
+    Environment.ExitCode = 1;
+    return;
+}
+if (cleanupAiAssets && (initializeDatabase || bootstrapRequested || sealRequested || cleanupProjectUploads || releaseCreditHolds))
+{
+    Console.Error.WriteLine("Use --cleanup-processing-assets as a separate maintenance command.");
+    Environment.ExitCode = 1;
+    return;
+}
 if (initializeDatabase && (!builder.Environment.IsStaging() || expectedDatabase is null ||
     expectedDatabase.StartsWith("--", StringComparison.Ordinal) || bootstrapRequested || sealRequested))
 {
@@ -40,6 +66,8 @@ if (initializeDatabase && (!builder.Environment.IsStaging() || expectedDatabase 
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
+// Request-start diagnostics run before the application can remove unsolicited query proofs.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 if (!initializeDatabase)
     ConfigureDataProtection(builder.Services, builder.Configuration, builder.Environment);
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
@@ -57,6 +85,8 @@ builder.Services.AddRazorPages(options =>
                 "/Admin/Index" => PlatformAccess.Home,
                 "/Admin/Staff" => PlatformAccess.ManageStaff,
                 "/Admin/Audit" => PlatformAccess.ReadAudit,
+                "/Admin/AI/Index" => PlatformAccess.ReadAi,
+                "/Admin/Billing/Index" => IdentityAccess.StaffMfaPolicy,
                 _ => "Platform.Deny"
             };
             model.Filters.Add(new AuthorizeFilter(permission));
@@ -66,6 +96,24 @@ builder.Services.AddRazorPages(options =>
     })
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResources)));
+
+// Binding failures can contain submitted values and CLR property names. Localize at request time.
+builder.Services.AddOptions<Microsoft.AspNetCore.Mvc.MvcOptions>()
+    .Configure<IStringLocalizer<SharedResources>>((options, strings) =>
+    {
+        var messages = options.ModelBindingMessageProvider;
+        string Invalid() => strings["Validation.InvalidValue"].Value;
+        messages.SetAttemptedValueIsInvalidAccessor((_, _) => Invalid());
+        messages.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => Invalid());
+        messages.SetUnknownValueIsInvalidAccessor(_ => Invalid());
+        messages.SetNonPropertyUnknownValueIsInvalidAccessor(Invalid);
+        messages.SetValueMustNotBeNullAccessor(_ => Invalid());
+        messages.SetValueIsInvalidAccessor(_ => Invalid());
+        messages.SetMissingBindRequiredValueAccessor(_ => Invalid());
+        messages.SetMissingKeyOrValueAccessor(Invalid);
+        messages.SetValueMustBeANumberAccessor(_ => Invalid());
+        messages.SetNonPropertyValueMustBeANumberAccessor(Invalid);
+    });
 
 builder.Services.AddOptions<ForwardedHeadersOptions>()
     .Configure<IConfiguration>((options, configuration) =>
@@ -89,7 +137,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     options.SetDefaultCulture(SiteLanguage.English)
         .AddSupportedCultures(SiteLanguage.English, SiteLanguage.Arabic)
         .AddSupportedUICultures(SiteLanguage.English, SiteLanguage.Arabic);
-    options.RequestCultureProviders.Insert(1, new CustomRequestCultureProvider(context =>
+    options.RequestCultureProviders.Insert(2, new CustomRequestCultureProvider(context =>
     {
         var culture = context.User.FindFirst(IdentityAccess.LocaleClaim)?.Value;
         return Task.FromResult(culture is "en" or "ar" ? new ProviderCultureResult(culture) : null);
@@ -108,18 +156,14 @@ builder.Services.AddAntiforgery(options =>
 
 builder.Services.AddInfrastructure(provider =>
     provider.GetRequiredService<IConfiguration>().GetConnectionString("Rawnaq"));
+if (requiresHttpsCookies && !initializeDatabase)
+    builder.Services.AddTransactionalEmail();
 if (builder.Environment.IsStaging() && !initializeDatabase)
 {
     _ = StagingConfiguration.ConnectionDatabase(builder.Configuration);
-    builder.Services.AddStagingEmail();
     builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
-    var spool = Path.GetFullPath(builder.Configuration["RecoveryQueue:Directory"]
-        ?? throw new InvalidOperationException("Configure a private Staging recovery queue."), builder.Environment.ContentRootPath);
-    if (IsInsideDirectory(spool, builder.Environment.ContentRootPath) ||
-        (!string.IsNullOrEmpty(builder.Environment.WebRootPath) && IsInsideDirectory(spool, builder.Environment.WebRootPath)))
-        throw new InvalidOperationException("The Staging recovery queue must reside outside the application content and web root.");
-    Directory.CreateDirectory(spool);
-    builder.Configuration["RecoveryQueue:Directory"] = spool;
+    if (!bootstrapRequested && !sealRequested)
+        builder.Configuration["RecoveryQueue:Directory"] = ConfigureStagingRecoveryQueue(builder.Configuration, builder.Environment);
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -154,6 +198,15 @@ if (initializeDatabase)
         Environment.ExitCode = await StagingConfiguration.InitializeAsync(app, expectedDatabase);
     return;
 }
+if (requiresHttpsCookies && !bootstrapRequested && !sealRequested)
+{
+    using var scope = app.Services.CreateScope();
+    var registrationSite = scope.ServiceProvider.GetRequiredService<RegistrationSite>();
+    registrationSite.LogStartup(app.Logger,
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+    if (app.Environment.IsStaging())
+        registrationSite.ValidateStaging();
+}
 if (requiresHttpsCookies)
 {
     try { ValidateDataProtection(app.Services); }
@@ -167,7 +220,7 @@ if (requiresHttpsCookies)
     }
     if (app.Environment.IsStaging() && !string.IsNullOrWhiteSpace(app.Configuration["DataProtection:CertificatePath"]))
         app.Logger.LogInformation("Staging Data Protection PFX loaded with {KeyStorageFlags} and encrypted key-ring probe passed. Build {Build}.",
-            StagingDataProtectionCertificate.ImportFlags,
+            HostedDataProtectionCertificate.ImportFlags,
             typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 }
 
@@ -177,8 +230,33 @@ if (bootstrapRequested || sealRequested)
         await PlatformBootstrapCommand.RunAsync(app.Services, app.Configuration, sealRequested);
     return;
 }
+if (cleanupProjectUploads)
+{
+    var removed = await CatalogUploadMaintenance.CleanupAsync(app.Services);
+    app.Logger.LogInformation("Cleaned {Count} abandoned project uploads.", removed);
+    return;
+}
+if (releaseCreditHolds)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var released = await scope.ServiceProvider.GetRequiredService<IProcessingCredits>().ReleaseAbandonedAsync(CancellationToken.None);
+    app.Logger.LogInformation("Released {Count} expired unstarted credit reservations.", released);
+    return;
+}
+if (cleanupAiAssets)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var removed = await scope.ServiceProvider.GetRequiredService<IProcessingMaintenance>().CleanupAsync(CancellationToken.None);
+    app.Logger.LogInformation("Cleaned {Count} expired processing assets.", removed);
+    return;
+}
 
 app.UseForwardedHeaders();
+app.Use((context, next) =>
+{
+    Rawnaq.Web.Presentation.NavigationUrls.RemoveProofs(context.Request);
+    return next(context);
+});
 app.UseExceptionHandler("/Error");
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
     app.UseHsts();
@@ -201,10 +279,28 @@ app.Use(async (context, next) =>
 });
 if (app.Environment.IsStaging())
     app.UseHttpsRedirection();
+app.UseWhen(context => context.Request.Headers.Accept.Any(value =>
+    value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true), html =>
+    html.UseStatusCodePagesWithReExecute("/Error"));
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseRequestLocalization();
+app.Use(async (context, next) =>
+{
+    var selected = context.Request.Query["culture"].ToString();
+    if (selected is "ar" or "en")
+    {
+        var value = CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(selected));
+        if (context.Request.Cookies[CookieRequestCultureProvider.DefaultCookieName] != value)
+            context.Response.Cookies.Append(CookieRequestCultureProvider.DefaultCookieName, value, new CookieOptions
+            {
+                HttpOnly = true, Secure = context.Request.IsHttps, SameSite = SameSiteMode.Lax,
+                Path = "/", IsEssential = true, MaxAge = TimeSpan.FromDays(365)
+            });
+    }
+    await next();
+});
 app.Use(async (context, next) =>
 {
     var policy = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
@@ -221,12 +317,17 @@ app.Use(async (context, next) =>
             var period = TimeSpan.FromMinutes(1);
             var sourcePolicy = policy is IdentityAccess.LoginAttemptPolicy or IdentityAccess.RegistrationAttemptPolicy
                 ? IdentityAccess.AccountAttemptPolicy : policy;
-            if ((sourcePolicy is not null && !await limit.AllowAsync($"http-source:{sourcePolicy}:{source}", 20, period, context.RequestAborted)) ||
+            var sourceLimit = sourcePolicy == WorkerEndpoints.RatePolicy ? 180 : 20;
+            if ((sourcePolicy is not null && !await limit.AllowAsync($"http-source:{sourcePolicy}:{source}", sourceLimit, period, context.RequestAborted)) ||
                 (authenticatedAccount && !await limit.AllowAsync($"http-identity:{identity}", 15, period, context.RequestAborted)))
             {
                 context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                var text = context.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
-                await context.Response.WriteAsync(text["Identity.TooManyRequests"].Value, context.RequestAborted);
+                context.Response.Headers.RetryAfter = "60";
+                if (!context.Request.Headers.Accept.Any(value => value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true))
+                {
+                    var text = context.RequestServices.GetRequiredService<IStringLocalizer<SharedResources>>();
+                    await context.Response.WriteAsync(text["Identity.TooManyRequests"].Value, context.RequestAborted);
+                }
                 return;
             }
         }
@@ -237,6 +338,7 @@ app.UseAuthorization();
 if (app.Environment.IsStaging())
     app.MapGet("/robots.txt", () => Results.Text("User-agent: *\nDisallow: /\n"));
 app.MapRazorPages();
+app.MapWorkerEndpoints();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
@@ -244,6 +346,32 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 
 app.Run();
+
+static string ConfigureStagingRecoveryQueue(IConfiguration configuration, IWebHostEnvironment environment)
+{
+    var directory = configuration["RecoveryQueue:Directory"];
+    if (string.IsNullOrWhiteSpace(directory))
+        throw new InvalidOperationException("Rawnaq STG-QUEUE: set RecoveryQueue__Directory to a persistent private directory.");
+
+    try
+    {
+        var path = Path.GetFullPath(directory, environment.ContentRootPath);
+        if (IsInsideDirectory(path, environment.ContentRootPath) ||
+            (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(path, environment.WebRootPath)))
+            throw new InvalidOperationException("Rawnaq STG-QUEUE: set RecoveryQueue__Directory outside the application and web roots.");
+
+        Directory.CreateDirectory(path);
+        using var probe = new FileStream(Path.Combine(path, $".rawnaq-probe-{Guid.NewGuid():N}"),
+            FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+        probe.WriteByte(0);
+        return path;
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+    {
+        throw new InvalidOperationException(
+            "Rawnaq STG-QUEUE: check RecoveryQueue__Directory and grant the IIS application identity read, write and delete access.");
+    }
+}
 
 static void ConfigureDataProtection(IServiceCollection services, IConfiguration configuration, IWebHostEnvironment environment)
 {
@@ -279,11 +407,11 @@ static void ConfigureDataProtection(IServiceCollection services, IConfiguration 
     if (!string.IsNullOrWhiteSpace(certPath))
     {
         var fullCertPath = Path.GetFullPath(certPath, environment.ContentRootPath);
-        if (environment.IsStaging() && (IsInsideDirectory(fullCertPath, environment.ContentRootPath) ||
+        if (requiresHardenedKeys && (IsInsideDirectory(fullCertPath, environment.ContentRootPath) ||
             (!string.IsNullOrEmpty(environment.WebRootPath) && IsInsideDirectory(fullCertPath, environment.WebRootPath))))
-            throw new InvalidOperationException("The Staging Data Protection certificate must reside outside the application content and web root.");
-        var cert = environment.IsStaging()
-            ? StagingDataProtectionCertificate.Load(fullCertPath, certPassword)
+            throw new InvalidOperationException("The hosted Data Protection certificate must reside outside the application content and web root.");
+        var cert = requiresHardenedKeys
+            ? HostedDataProtectionCertificate.Load(fullCertPath, certPassword)
             : X509CertificateLoader.LoadPkcs12FromFile(fullCertPath, certPassword);
         if (!cert.HasPrivateKey)
             throw new InvalidOperationException("The Data Protection certificate must have a private key.");

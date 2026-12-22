@@ -15,7 +15,7 @@ Version 1.1 | Owner-approved independent execution in batches.
 4. Commit and push after the batch passes its acceptance criteria, subject to the Git rules below. Report outcomes and remaining issues briefly. Refer to settled decisions only when they affect a result or a decision the owner needs to make.
 
 ## Approval exceptions
-Stop and ask the owner before changing the approved architecture or technology stack, making a material change to the visual identity, deleting data, applying an unapproved migration, activating a paid service, or changing commercial requirements or security or legal policies. Escalate a genuine blocker when safe, in-scope work cannot resolve it. Follow any approval or review gate the owner explicitly sets for the current task.
+Stop and ask the owner before changing the approved architecture or technology stack, changing Rawnaq’s name, original logo or marketing slogan, deleting data, applying an unapproved migration, activating a paid service, or changing commercial requirements or security or legal policies. Escalate a genuine blocker when safe, in-scope work cannot resolve it. Follow any approval or review gate the owner explicitly sets for the current task.
 
 ## Engineering rules
 - Prefer simple, maintainable code and existing repository conventions. Avoid speculative abstractions, unrelated refactors and duplicate logic.
@@ -32,6 +32,15 @@ Stop and ask the owner before changing the approved architecture or technology s
 - Ensure credit transactions are atomic and idempotent. Technical failures must not charge customers; follow approved regeneration and trial rules.
 - Never access production data, deploy, run production migrations or make external paid calls without explicit approval.
 
+## Owner-reviewed product experience batches
+- Treat each hosted customer journey as commercial software. Present real data and authorized actions, identify illustrative product previews, and keep technical details in operator diagnostics.
+- For owner-reviewed UI work, the owner runs builds, automated tests, browsers and manual acceptance. Use source review and diff checks. Skip screenshots, videos, galleries and real test emails. Report runtime checks as pending. Commit, push, publish or deploy only on explicit instruction. These batch-specific rules take precedence over the general workflow below.
+
+## Validation and customer feedback
+- Every form requires authoritative server validation, localized field and business-rule errors in Arabic and English, and actionable feedback for rejected, expired, restricted and unavailable operations. Keep errors scoped to the submitted form and its actual field names. Bind only the input needed by the handler.
+- Use accessible inline errors and a summary, move focus to errors, preserve non-sensitive input, and never render submitted passwords or authentication codes. Client validation progressively enhances the server flow and must allow correction and resubmission.
+- Report success only after the corresponding operation commits. Distinguish accepting a request, queueing a message, provider acceptance and user confirmation. Preserve account-enumeration protections and provide safe next steps. Include these behaviors in feature acceptance.
+
 ## Testing and completion
 - Add or update tests for changed behavior, including failure paths and authorization where relevant.
 - Use repository-defined build/test commands; for .NET, use appropriate dotnet build and dotnet test commands once projects exist.
@@ -39,6 +48,11 @@ Stop and ask the owner before changing the approved architecture or technology s
 - Capture representative screenshots for the main affected visual states. Use a broader matrix when the task or acceptance criteria require it.
 - Do not weaken tests or suppress errors to obtain a passing result. Report blocked checks and their reasons.
 - Update relevant documentation and task status to reflect verified changes only. Do not silently change approved requirements or mark incomplete work complete.
+
+## Production-like Staging
+- Keep `ASPNETCORE_ENVIRONMENT=Staging` and enforce the same authentication, authorization, validation and security controls as Production. Enable all implemented flows, including registration, verification, recovery, invitations and MFA. Disable developer tooling and mock data and prevent search indexing.
+- Use isolated Staging databases, credentials, real transactional email and private storage. Keep Staging data and keys separate from Production. Use sandbox-only credentials and endpoints for approved financial integrations once implemented. Test-only consent documents require explicit Staging configuration and are never valid for Production launch.
+- Apply only approved migrations and idempotent baseline seeds through an explicit operator command. Record hosted functional evidence for every applicable phase before acceptance. Preserve Visual Studio Web Deploy and follow [the Staging runbook](docs/STAGING.md).
 
 ## Git and file safety
 - Preserve user changes. Never overwrite unrelated work or revert changes you did not make.
@@ -65,7 +79,9 @@ Stop and ask the owner before changing the approved architecture or technology s
 - Provider routing checks approved capabilities, commercial/privacy terms, quotas and budget. Pause or use explicitly approved fallback; never silently switch to paid. Keep cash receipts, credit consumption and estimated provider costs distinct.
 
 ## UI, security and operations
-- Razor Pages, Tailwind, Alpine.js, Lucide; no React/Angular. Reuse design tokens and components; Arabic RTL/Cairo, English LTR/Inter, saved light/dark/system, responsive layouts, keyboard accessibility, reduced motion and actual progress. Target WCAG 2.2 AA.
+- Reuse the shared dashboard list, record editor, feedback and confirmation patterns for internal management pages. Follow [Dashboard UI](docs/DASHBOARD_UI.md) when adding a module, with server-authorized rows and actions and an explicit description of any bounded result set.
+- Antigravity owns frontend design and may redesign shared components, layouts, navigation, visual hierarchy and tokens. Preserve the Rawnaq / رونق name, original logo and slogan «منتجاتك برونق جديد». Prior concepts are optional references. Develop shared patterns from successful pages reviewed individually, and retain existing components and styles while pages depend on them.
+- Razor Pages, Tailwind, Alpine.js, Lucide; no React/Angular. Preserve Arabic RTL, English LTR, saved Light/Dark/System, responsive behavior, keyboard and screen-reader accessibility, reduced motion and actual progress. Target WCAG 2.2 AA.
 - Server-derived tenant identity and default-deny policies for handlers, downloads and SignalR groups. Mandatory staff MFA, optional merchant MFA; no self-escalation, no impersonation, protect last active super admin. Case-linked audited asset access only. Use a storage abstraction with private Local Storage in development and Cloudflare R2 in production. Authorize downloads; never log secrets. Keep product files and images for 30 days after processing ends by default, configurable by Super Admin. Notify merchants seven days and 24 hours before deletion. Never delete files for projects still processing. Preserve project and financial records subject to privacy and account-deletion policy.
 - Validate file and URL inputs including SSRF redirects/DNS rebinding, formula injection and untrusted content. Account deletion has 14-day cancellation period; legal retention/refunds require approval. Backups every 24 hours, seven-day retention, separate encrypted storage and isolated restore tests.
 - Test with disposable MySQL for concurrency and constraints; use provider fakes by default. Include architecture tests, tenant isolation, authorization, retry/idempotency, quota exhaustion, and bilingual responsive UI as applicable. Never run production migrations or paid calls without approval.

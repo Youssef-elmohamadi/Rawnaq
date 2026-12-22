@@ -1,6 +1,6 @@
 @using Rawnaq.Application.Accounts
 @model (DeletionView State, bool UsesMfa, long? TenantId)
-<section class="ui-card ui-stack">
+<section class="ui-card ui-stack ws-danger-zone">
     <h2>@Text[Model.TenantId is null ? "Settings.DeleteIdentity" : "Settings.DeleteTenant"]</h2>
     <p>@Text[Model.TenantId is null ? "Settings.DeleteIdentityImpact" : "Settings.DeleteTenantImpact"]</p>
     @if (Model.State.Status != DeletionStatus.None)
@@ -11,11 +11,11 @@
     @if (Model.State.Status != DeletionStatus.AwaitingPolicy)
     {
         var cancel = Model.State.Status == DeletionStatus.Scheduled;
-        <form method="post" asp-page-handler="Deletion" asp-route-tenantId="@Model.TenantId"
+        <form method="post" novalidate asp-page-handler="Deletion" asp-route-workspace="@(Model.TenantId is null ? Context.Request.Query["workspace"].ToString() : null)" data-danger="@(cancel ? "false" : "true")" data-record="@ViewData["DeletionSubject"]" data-confirm="@Text[cancel ? "Settings.CancelDeletion" : Model.TenantId is null ? "Settings.DeleteIdentityImpact" : "Settings.DeleteTenantImpact"]" asp-route-tenantId="@Model.TenantId"
               asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack" data-single-submit>
             <input type="hidden" name="cancel" value="@(cancel ? "true" : "false")" />
-            <partial name="_TwoFactorPassword" />
-            @if (Model.UsesMfa) { <partial name="_TwoFactorCode" /> }
+            <partial name="_TwoFactorPassword" model='@("deletion")' />
+            @if (Model.UsesMfa) { <partial name="_TwoFactorCode" model='@("deletion")' /> }
             <partial name="Components/_Button" model='new ButtonSpec(Text[cancel ? "Settings.CancelDeletion" : "Settings.RequestDeletion"], ButtonVariant.Secondary, Submit: true)' />
         </form>
     }

@@ -1,0 +1,2 @@
+@model bool
+<span class="store-state @(Model ? "store-state-archived" : "")">@Text[Model ? "Store.Status.Archived" : "Store.Status.Active"]</span>

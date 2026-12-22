@@ -1,0 +1,72 @@
+@model ReviewModel
+@{
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var culture = Model.Culture;
+    var listing = Model.Listing;
+    var canChange = Model.CanEdit && Model.View.Row.Step >= ProjectStep.Upload;
+}
+@foreach (var row in listing.Items)
+{
+    var name = row.Name ?? Text["Project.UnnamedProduct"];
+    <tr role="row">
+        <th role="rowheader" scope="row">
+            <div class="record-name">
+                @if (row.Primary is { } primary)
+                {
+                    <partial name="_ImageThumbnail" model="new ProjectImageThumbnail(workspace, project, primary, culture, name)" />
+                }
+                <a asp-page="./Product" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-productId="@row.Id"
+                   asp-route-culture="@culture"><bdi>@name</bdi></a>
+            </div>
+        </th>
+        @if (canChange)
+        { <td role="cell"><label class="ws-row project-select"><input type="checkbox" name="selected" form="bulk-products" value="@row.Id"
+                 aria-label="@Text["Project.SelectProduct", name]" /><span class="records-cell-label" aria-hidden="true">@Text["Project.Select"]</span></label></td> }
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Field.Sku"]</span><bdi>@(row.Sku ?? "—")</bdi></td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Field.Category"]</span><bdi>@(row.Category ?? "—")</bdi></td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Images"]</span>@row.Images</td>
+        <td role="cell">
+            <span class="records-cell-label" aria-hidden="true">@Text["Project.Validation"]</span>
+            @if (row.Issues is null) { <span class="ws-badge">@Text["Project.Valid"]</span> }
+            else
+            { <ul>@foreach (var issue in row.Issues.Split('|')) { <li>@Text[issue]</li> }</ul> }
+        </td>
+        <td role="cell"><span class="records-cell-label" aria-hidden="true">@Text["Project.Mapping"]</span>@(row.SourceRow is { } source ? Text["Project.MappedRow", source] : Text["Project.ManualProduct"])</td>
+        <td role="cell">
+            <div class="records-actions project-record-actions">
+                <a class="ui-button ws-secondary" asp-page="./Product" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-productId="@row.Id"
+                   asp-route-culture="@culture">@Text[canChange ? "Project.EditProduct" : "Project.Details"]</a>
+                @if (canChange || row.Images > 0)
+                {
+                    <details class="ui-dropdown ws-menu project-action-menu">
+                        <summary aria-label="@Text["Project.ActionsFor", name]"><span aria-hidden="true">•••</span></summary>
+                        <div class="ws-menu-items">
+                            @if (row.Images > 0 || canChange && listing.Summary.UnmatchedImages > 0)
+                            {
+                                <a asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture"
+                                   asp-route-productId="@(row.Images > 0 ? row.Id : (long?)null)"
+                                   asp-route-filter="@(row.Images == 0 ? MatchState.Unmatched : (MatchState?)null)">
+                                    @Text[row.Images > 0 ? "Project.ProductImages" : "Project.FindUnassignedImages"]
+                                </a>
+                            }
+                            @if (canChange)
+                            {
+                                <form method="post" asp-page="./Review" asp-page-handler="Remove" asp-route-tenantId="@workspace"
+                                      asp-route-projectId="@project" asp-route-culture="@culture" data-single-submit>
+                                    <input type="hidden" name="version" value="@Model.View.Version" />
+                                    <input type="hidden" name="selected" value="@row.Id" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="filter" value="@Model.Filter" />
+                                    <input type="hidden" name="p" value="@listing.Page" />
+                                    <button class="ws-danger-text" type="submit" data-confirm="@Text["Project.RemoveProductConfirm"]"
+                                            data-record="@name" data-danger>@Text["Project.RemoveProduct"]</button>
+                                </form>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        </td>
+    </tr>
+}

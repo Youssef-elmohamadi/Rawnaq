@@ -1,0 +1,50 @@
+@model DashboardShell
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+}
+<details class="ui-dropdown dash-menu dash-account">
+    <summary aria-label="@Model.Name">
+        <span class="dash-avatar">@Model.Initial</span>
+        <span class="dash-person"><bdi>@Model.Name</bdi><small>@Model.Role</small></span>
+        <partial name="Components/_Icon" model='new IconSpec("chevron-down")' />
+    </summary>
+    <div class="dash-pop">
+        <header>
+            <strong><bdi>@Model.Name</bdi></strong>
+            <small>@Model.Role</small>
+        </header>
+        @foreach (var item in Model.Links.Where(link => link.Group == "Journey.Personal" || link.Page == "/Account/TenantSettings"))
+        {
+            <a href="@item.Url">
+                <partial name="Components/_Icon" model="new IconSpec(item.Icon)" />
+                <span>@item.Label</span>
+            </a>
+            @if (item.Page == "/Account/Settings" && !Model.Held)
+            {
+                <a href="@(item.Url + "#profile")">
+                    <partial name="Components/_Icon" model='new IconSpec("user")' />
+                    <span>@Text["Settings.Profile"]</span>
+                </a>
+                <a href="@(item.Url + "#security")">
+                    <partial name="Components/_Icon" model='new IconSpec("shield-check")' />
+                    <span>@Text["Settings.Security"]</span>
+                </a>
+            }
+        }
+        <div class="dash-pop-sep">
+            <a asp-page="/Index" asp-route-culture="@culture">
+                <partial name="Components/_Icon" model='new IconSpec("home")' />
+                <span>@Text["Error.Home"]</span>
+            </a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form method="post" asp-page="/Account/Logout" asp-route-culture="@culture">
+                    <button type="submit" class="dash-pop-danger">
+                        <partial name="Components/_Icon" model='new IconSpec("log-out")' />
+                        <span>@Text["Session.Logout"]</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</details>

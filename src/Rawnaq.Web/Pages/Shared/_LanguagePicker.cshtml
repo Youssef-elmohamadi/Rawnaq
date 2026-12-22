@@ -1,0 +1,20 @@
+@{
+    var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+<details class="ui-dropdown language-picker">
+    <summary aria-label="@Text["Language.Label"] · @(language == "ar" ? "العربية" : "English")">
+        <img src="@Url.Content(language == "ar" ? "~/brand/flag-sa.png" : "~/brand/flag-us.png")"
+             alt="" width="20" />
+        <span>@(language == "ar" ? "العربية" : "English")</span>
+        <partial name="Components/_Icon" model='new IconSpec("chevron-down")' />
+    </summary>
+    <nav aria-label="@Text["Language.Label"]">
+        @foreach (var (locale, label, flag) in new[] { ("ar", "العربية", "sa"), ("en", "English", "us") })
+        {
+            <a href="@NavigationUrls.Current(Context.Request, locale)" lang="@locale" hreflang="@locale"
+               aria-current="@(language == locale ? "true" : null)">
+                <img src="@Url.Content($"~/brand/flag-{flag}.png")" alt="" width="20" /> @label
+            </a>
+        }
+    </nav>
+</details>

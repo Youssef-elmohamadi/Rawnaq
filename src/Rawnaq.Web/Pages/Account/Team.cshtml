@@ -2,67 +2,36 @@
 @model Rawnaq.Web.Pages.Account.TeamModel
 @using Rawnaq.Application.Accounts
 @using Rawnaq.Domain.Accounts
+@inject IAccountSettings AccountSettings
 @{ Layout = "_CustomerLayout"; }
-<section class="ui-stack">
-    <header class="ui-workspace-page-heading">
-        <h1>@Text["Team.Title"] <bdi>#@Model.TenantId</bdi></h1>
-        <a class="ui-button ui-button--secondary" asp-page="./Scopes">@Text["Team.Scopes"]</a>
-    </header>
-    @if (Model.Notice is { } notice) { <p role="status">@Text[notice]</p> }
+<section class="ws-page">
     @if (Model.Team is { } team)
     {
-        <form method="post" asp-page-handler="Invite" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack ui-workspace-form" data-single-submit>
-            <label class="ui-field">@Text["Team.Email"] <input name="address" type="email" maxlength="256" required /></label>
-            <label class="ui-field">@Text["Team.Role"]
-                <select name="role">
-                    @foreach (var role in Enum.GetValues<MerchantRole>().Where(role => MerchantPermissions.CanManage(team.Role, role)))
-                    { <option value="@role">@Text[$"Team.Role.{role}"]</option> }
-                </select>
-            </label>
-            <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Invite"], Submit: true)' />
-        </form>
-        @foreach (var member in team.Members)
-        {
-            <article class="ui-card ui-stack">
-                <div class="ui-workspace-record">
-                    <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("users")' /></span>
-                    <h2>@member.Name · @Text[$"Team.Role.{member.Role}"]</h2>
-                </div>
-                @if (MerchantPermissions.CanManage(team.Role, member.Role))
-                {
-                    <form method="post" asp-page-handler="Member" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-stack">
-                        <input type="hidden" name="memberId" value="@member.UserId" />
-                        <label class="ui-field">@Text["Team.Role"]
-                            <select name="role">
-                                @foreach (var role in Enum.GetValues<MerchantRole>().Where(role => MerchantPermissions.CanManage(team.Role, role)))
-                                { <option selected="@(role == member.Role)" value="@role">@Text[$"Team.Role.{role}"]</option> }
-                            </select>
-                        </label>
-                        @if (team.Role == MerchantRole.Owner)
-                        {
-                            <label><input name="purchase" value="true" type="checkbox" checked="@member.Purchase" /> @Text["Team.Purchase"]</label>
-                            <label><input name="consume" value="true" type="checkbox" checked="@member.Consume" /> @Text["Team.Consume"]</label>
-                        }
-                        <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Save"], Submit: true)' />
-                        <button class="ui-button ui-button--secondary" name="remove" value="true" type="submit">@Text["Team.Remove"]</button>
-                    </form>
-                }
-            </article>
-        }
-        @foreach (var invitation in team.Invitations.Where(invitation => MerchantPermissions.CanManage(team.Role, invitation.Role)))
-        {
-            <form method="post" asp-page-handler="Invitation" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name" class="ui-card ui-stack">
-                <input type="hidden" name="invitationId" value="@invitation.Id" />
-                <p><bdi>@invitation.Address</bdi> · @Text[$"Team.Role.{invitation.Role}"]</p>
-                <partial name="Components/_Button" model='new ButtonSpec(Text["Team.Resend"], Submit: true)' />
-                <button class="ui-button ui-button--secondary" name="cancel" value="true" type="submit">@Text["Team.Cancel"]</button>
-            </form>
-        }
+        var workspace = await AccountSettings.ReadTenantAsync(Model.TenantId, ViewContext.HttpContext.RequestAborted);
+        var writable = workspace?.Deletion.Status == DeletionStatus.None;
+        ViewData["TeamWritable"] = writable;
+        var canInvite = writable && Enum.GetValues<MerchantRole>().Any(r => MerchantPermissions.CanManage(team.Role, r));
+        <header class="ws-heading"><h1>@Text["Team.Title"]</h1>
+        @if (canInvite) { <button type="button" class="ui-button ws-primary" data-ws-open="team-invite" commandfor="team-invite" command="show-modal">@Text["Ws.InviteAction"]</button> }
+        </header>
+        @if (Model.Notice is { } notice) { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], notice == "Validation.InviteQueued" ? FeedbackKind.Info : FeedbackKind.Success)' /> }
+        @if (!writable && workspace is not null) { <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Settings.Deletion." + workspace.Deletion.Status], FeedbackKind.Warning)' /> }
+        @if (!ViewData.ModelState.IsValid && !(canInvite && Model.EditingInvite) && !(writable && team.Members.Any(m => m.UserId == Model.EditingMember && MerchantPermissions.CanManage(team.Role,m.Role))))
+        { <partial name="Components/_ValidationSummary" /> }
+        <div class="ws-panel ws-directory">
+            <table class="ws-table" aria-label="@Text["Team.Title"]">
+                <thead><tr><th scope="col">@Text["Crud.Name"]</th><th scope="col">@Text["Team.Role"]</th><th scope="col">@Text["Ws.Status"]</th><th scope="col"><span class="sr-only">@Text["Crud.Actions"]</span></th></tr></thead>
+                <tbody><partial name="Dashboard/_TeamMembers" model="Model" /><partial name="Dashboard/_Invitations" model="Model" /></tbody>
+            </table>
+            @if (team.Members.Count == 0 && !team.Invitations.Any(i => MerchantPermissions.CanManage(team.Role,i.Role)))
+            { <p>@Text["Crud.NoMembers"]</p> }
+        </div>
+        @if (canInvite) { <partial name="Dashboard/_WorkspaceMemberDialog" model='new WorkspaceMemberEditor(Model, null)' /> }
         @if (team.Role == MerchantRole.Owner)
         {
-            <h2>@Text["Team.Audit"]</h2>
-            @foreach (var item in team.Events)
-            { <p>@Text[$"Team.Event.{item.Action}"] · <bdi>#@item.ActorId</bdi> · @item.AtUtc.ToString("g")</p> }
+            <details class="ws-panel ws-history"><summary>@Text["Team.Audit"]</summary>
+            <partial name="Dashboard/_RecordList" model='new DashboardList("team-activity", "Team.Audit", ["Platform.Action", "Platform.Actor", "Crud.Date"], "Dashboard/_TeamActivity", Model, team.Events.Count, "Platform.EmptyAudit", Facet: "Platform.Action", DateLabel: "Crud.Date", ScopeNote: "Crud.AuditBatch", Sortable: [0, 1, 2])' />
+            </details>
         }
     }
 </section>

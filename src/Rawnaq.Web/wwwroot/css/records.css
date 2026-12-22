@@ -1,0 +1,306 @@
+/* Dashboard records & data tables — consistent Linear/Stripe visual system. */
+.dash-main:has(.records) > section:has(.records),
+.dash-main > .ui-account-settings {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+.records {
+  container-type: inline-size;
+  min-inline-size: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--dash-radius, .875rem);
+  box-shadow: var(--dash-shadow-xs, 0 1px 2px #0f172a0a);
+  overflow: hidden;
+}
+.records-heading, .records-filters, .records-footer {
+  padding: .95rem clamp(.9rem, 1.8vw, 1.35rem);
+}
+.records-heading h2, .dash-main .ui-card h2 {
+  color: var(--text);
+  font-size: 1.04rem;
+  font-weight: 700;
+  margin: 0;
+}
+.records-heading p, .records-table small, .records-footer, .records-empty {
+  color: var(--secondary);
+  font-size: .85rem;
+}
+.records-heading p { margin: .2rem 0 0; }
+.records-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: flex-start;
+  border-block-start: 1px solid var(--line);
+  background: color-mix(in srgb, var(--canvas) 55%, var(--panel));
+}
+.records-search {
+  display: flex;
+  align-items: center;
+  inline-size: min(100%, 24rem);
+  background: var(--panel);
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: .6rem;
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.records-search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: .55rem .8rem;
+  font-size: .88rem;
+  color: var(--text);
+}
+.records-search button {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding-inline: .75rem;
+  color: var(--primary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.records-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.records-advanced summary, .records-footer button, .records-footer select, .record-details summary {
+  cursor: pointer;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: .55rem;
+  color: var(--text);
+  background: var(--panel);
+  padding: .46rem .75rem;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.records-advanced summary:hover, .records-footer button:hover:not(:disabled), .record-details summary:hover {
+  background: var(--panel-subtle, var(--canvas));
+}
+.records-advanced summary, .record-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  list-style: none;
+}
+.records summary::-webkit-details-marker, .records-create summary::-webkit-details-marker { display: none; }
+.records-advanced[open] { flex: 1 1 100%; }
+.records-advanced[open] summary img { transform: rotate(180deg); }
+.records-grid, .records-notifications {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .9rem 1rem;
+  align-items: start;
+}
+.records-advanced .records-grid { padding-block-start: .9rem; max-inline-size: 58rem; }
+.records-grid select, .records-grid input:not([type="checkbox"]) { inline-size: 100%; min-inline-size: 0; }
+.records-link, .records-filters output { color: var(--primary); font-size: .84rem; font-weight: 600; }
+.records-link { text-decoration: none; padding: .5rem .65rem; border-radius: .5rem; background: transparent; border: 0; cursor: pointer; }
+.records-link:hover { background: var(--selected); text-decoration: underline; }
+.records-filters output:not(:empty) {
+  padding: .4rem .7rem;
+  border-radius: 9999px;
+  background: var(--selected);
+  overflow-wrap: anywhere;
+}
+.records-scroll { max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.records-table { border-collapse: collapse; inline-size: 100%; font-size: .89rem; line-height: 1.5; }
+.records-table :is(td, th) {
+  padding: .8rem clamp(.7rem, 1.5vw, 1.25rem);
+  text-align: start;
+  border-block-start: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.records-table thead { background: var(--canvas); color: var(--secondary); }
+.records-table thead th {
+  vertical-align: middle;
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+[dir="rtl"] .records-table thead th { letter-spacing: 0; text-transform: none; font-size: .79rem; }
+.records-table thead button {
+  display: inline-flex;
+  gap: .35rem;
+  align-items: center;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.records-table thead button::after { content: "↕"; opacity: .5; }
+.records-table [aria-sort="ascending"] button::after { content: "↑"; color: var(--primary); opacity: 1; }
+.records-table [aria-sort="descending"] button::after { content: "↓"; color: var(--primary); opacity: 1; }
+.records-table tbody th { font-weight: 600; color: var(--text); }
+.records-table tbody tr:hover, .records-table tbody tr:focus-within {
+  background: color-mix(in srgb, var(--panel-subtle, var(--canvas)) 58%, transparent);
+}
+.records-table small { display: block; font-weight: 400; margin-block-start: .12rem; }
+.records-table time { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .85rem; }
+
+/* Badges */
+.record-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  background: var(--selected);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border-radius: 9999px;
+  padding: .18rem .58rem;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.record-badge[data-tone="positive"] {
+  color: var(--success);
+  background: var(--success-bg);
+  border-color: color-mix(in srgb, var(--success-solid) 25%, transparent);
+}
+.record-badge[data-tone="quiet"] {
+  color: var(--secondary);
+  background: var(--panel-subtle, var(--canvas));
+  border-color: var(--line);
+}
+.record-name, .records-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.records-actions .ui-button, .record-details summary { min-block-size: 2.25rem; padding: .38rem .75rem; font-size: .83rem; }
+.record-details[open] { inline-size: clamp(13rem, 30vw, 26rem); max-inline-size: 100%; }
+.record-details[open] > summary { color: var(--primary); background: var(--selected); border-color: color-mix(in srgb, var(--primary) 38%, var(--line)); }
+.record-details :is(dl, .records-editor) { margin-block-start: .7rem; }
+.record-details dl {
+  display: grid;
+  gap: .35rem .85rem;
+  padding: .85rem;
+  background: var(--canvas);
+  border-radius: .6rem;
+  border: 1px solid var(--line);
+  margin: 0;
+}
+.record-details .ui-audit-fields { grid-template-columns: minmax(5.5rem, auto) 1fr; }
+.record-details dt { color: var(--secondary); font-size: .8rem; font-weight: 600; }
+.record-details dd { margin: 0; font-size: .84rem; }
+.records-editor {
+  background: var(--panel);
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  box-shadow: var(--dash-shadow-xs);
+}
+.records-editor h3 { font-weight: 700; font-size: .95rem; margin: 0; }
+.records-editor label:not(.ui-field) { display: block; font-size: .84rem; font-weight: 600; color: var(--text); }
+.records-verify, .dash-main .account-flow form { max-inline-size: 36rem; }
+.records-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
+.records-lead:has(.records-create[open]) { grid-template-columns: 1fr; }
+.records-create { text-align: end; }
+.records-create summary { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
+.records-create form { text-align: start; margin-block-start: .75rem; }
+.records-create .records-actions { align-self: end; }
+.records-footer {
+  display: flex;
+  gap: .55rem;
+  flex-wrap: wrap;
+  align-items: center;
+  border-block-start: 1px solid var(--line);
+  background: color-mix(in srgb, var(--canvas) 45%, var(--panel));
+  font-variant-numeric: tabular-nums;
+}
+.records-footer [role="status"] { margin-inline-end: auto; font-weight: 500; }
+.records-footer label { display: inline-flex; gap: .45rem; align-items: center; font-weight: 500; }
+.records-footer button:disabled { opacity: .5; cursor: not-allowed; }
+.records-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: .55rem;
+  padding: 2.5rem 1.25rem;
+  border-block-start: 1px solid var(--line);
+}
+.records-empty .ui-icon { inline-size: 1.85rem; block-size: 1.85rem; opacity: .45; }
+.records-empty p { margin: 0; }
+.records [hidden] { display: none !important; }
+
+/* Settings layout */
+.dash-main .settings-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.settings-columns > *, .dash-main .ui-account-settings > .ui-card { max-inline-size: none; min-inline-size: 0; }
+.settings-columns #security a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--text);
+  font-weight: 600;
+  font-size: .9rem;
+  padding: .65rem .75rem;
+  margin-inline: -.75rem;
+  border-radius: .55rem;
+  text-decoration: none;
+  border-block-start: 1px solid var(--line);
+  transition: background 140ms ease, color 140ms ease;
+}
+.settings-columns #security a:first-of-type { border-block-start: 0; }
+.settings-columns #security a:hover { background: var(--selected); color: var(--primary); text-decoration: none; }
+.settings-columns #security a::after { content: "›"; color: var(--secondary); font-size: 1.1rem; }
+[dir="rtl"] .settings-columns #security a::after { content: "‹"; }
+.ui-account-settings :is(#email, .ws-danger-zone) > form > .ui-button,
+.ui-account-settings #email > .ui-button { inline-size: fit-content; max-inline-size: 100%; justify-self: start; }
+.ui-card.ws-danger-zone {
+  background: color-mix(in srgb, var(--danger-bg, #fef2f2) 55%, var(--panel, var(--surface)));
+  border-color: color-mix(in srgb, var(--danger-solid, #dc2626) 30%, var(--border));
+}
+.records-notifications { border-block-start: 1px solid var(--line); padding-block: .9rem .35rem; margin: 0; }
+.records-notifications legend { font-weight: 700; font-size: .95rem; padding-inline: .25rem; }
+.records-notifications > p { grid-column: 1 / -1; font-size: .82rem; color: var(--secondary); margin: 0; }
+#profile .records-actions {
+  position: sticky;
+  inset-block-end: 0;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-block-start: 1px solid var(--line);
+  padding-block: .75rem;
+  margin-block-start: .25rem;
+}
+.record-required, .record-field-error { color: var(--danger); }
+.record-required { display: inline; font-size: .85em; }
+.record-field-error { display: block; font-size: .82rem; }
+.record-field-error[hidden] { display: none; }
+.dash-main .ui-field > input:user-invalid { border-color: var(--danger); }
+.dash-main :is(button, summary, input, select, textarea, a, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.records [data-danger], .dash [data-danger="true"] > .ui-button { color: var(--danger); }
+
+@media (max-width: 46rem) { .records-lead { grid-template-columns: 1fr; } .records-create { text-align: start; } }
+@media (max-width: 64rem) { .dash-main .settings-columns { grid-template-columns: 1fr; } }
+@container (max-width: 38rem) {
+  .records-search, .records-grid { inline-size: 100%; }
+  .records-grid { grid-template-columns: 1fr; }
+  .records-footer [role="status"] { flex-basis: 100%; }
+  .records-enhanced .records-table thead { position: static; }
+  .records-enhanced .records-table :is(thead, thead tr) { display: flex; flex-wrap: wrap; }
+  .records-enhanced .records-table thead th { display: none; }
+  .records-enhanced .records-table thead th[data-sortable="true"] { display: block; padding: .5rem; border: 0; }
+  .records-enhanced .records-table, .records-enhanced .records-table tbody { display: block; }
+  .records-enhanced .records-table tbody tr { display: grid; padding: .7rem .95rem; border-block-start: 1px solid var(--line); }
+  .records-enhanced .records-table tbody :is(th, td) { display: block; border: 0; padding: .28rem 0; }
+  .records-enhanced td::before { content: attr(data-label); display: block; color: var(--secondary); font-size: .74rem; font-weight: 600; }
+  .record-details[open] { inline-size: 100%; }
+}

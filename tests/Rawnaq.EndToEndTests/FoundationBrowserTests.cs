@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -15,7 +14,7 @@ public sealed class FoundationBrowserTests
         Assert.SkipUnless(!string.IsNullOrWhiteSpace(browserChannel) || File.Exists(playwright.Chromium.ExecutablePath),
             "Playwright Chromium must be installed for browser validation.");
 
-        using var app = new WebApplicationFactory<Program>();
+        await using var app = new PublicPageFactory("Development");
         app.UseKestrel(0);
         using var client = app.CreateClient();
         await using var browser = await playwright.Chromium.LaunchAsync(new()

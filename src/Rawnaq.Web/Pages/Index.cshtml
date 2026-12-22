@@ -3,8 +3,9 @@
 @{
     ViewData["LandingPage"] = true;
     var authenticated = User.Identity?.IsAuthenticated == true;
-    var destination = authenticated ? "/Account/Sessions" : RegistrationSite.Documents is null ? "/Account/Login" : "/Account/Register";
-    var actionLabel = authenticated ? "Session.Title" : RegistrationSite.Documents is null ? "Login.MerchantTitle" : "Registration.Title";
+    var destination = authenticated ? "/Account/Home" : RegistrationSite.Documents is null ? "/Account/Login" : "/Account/Register";
+    var actionLabel = Text[authenticated ? "Journey.OpenAccount" : RegistrationSite.Documents is null ? "Login.Submit" : "Registration.Title"];
+    ViewData["Description"] = Text["Landing.Intro"];
 }
 
 <section class="landing-hero">
@@ -15,9 +16,10 @@
             <p>@Text["Landing.Intro"]</p>
             <div class="ui-row">
                 <a class="ui-button ui-button--primary" asp-page="@destination"
-                   asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text[actionLabel]</a>
-                <a class="ui-button ui-button--secondary" href="#workflow">@Text["Landing.Workflow"]</a>
+                   asp-route-culture="@CultureInfo.CurrentUICulture.Name">@actionLabel</a>
+                <a class="ui-button ui-button--secondary" href="#workflow">@Text["Landing.WorkflowNav"]</a>
             </div>
+
         </div>
         <partial name="_LandingComparison" />
     </div>
@@ -25,7 +27,7 @@
 <section class="ui-frame landing-section" id="features">
     <h2>@Text["Landing.Features"]</h2>
     <div class="landing-feature-grid">
-        @foreach (var (key, icon) in new[] { ("Images", "image"), ("Copy", "file-text"), ("Catalog", "file-spreadsheet") })
+        @foreach (var (key, icon) in new[] { ("Workspace", "store"), ("Team", "users"), ("Security", "shield-check") })
         {
             <article class="ui-card landing-feature">
                 <span class="landing-icon"><partial name="Components/_Icon" model="new IconSpec(icon)" /></span>
@@ -71,12 +73,30 @@
         }
     </div>
 </section>
+<section class="ui-frame landing-cta-wrap">
+    <div class="landing-cta-banner">
+        <div>
+            <h2>@Text["Landing.AccountCta"]</h2>
+            <p>@Text["Landing.AccountCtaDetail"]</p>
+        </div>
+        <a class="ui-button ui-button--primary" asp-page="@destination"
+           asp-route-culture="@CultureInfo.CurrentUICulture.Name">@actionLabel</a>
+    </div>
+</section>
 <footer class="landing-footer">
     <div class="ui-frame landing-footer-inner">
         <div><strong>@Text["Site.Title"]</strong><p>@Text["Ui.Tagline"]</p></div>
         <nav class="ui-row" aria-label="@Text["Ui.Navigation"]">
             <a href="#features">@Text["Landing.FeaturesNav"]</a>
-            <a href="#workflow">@Text["Landing.Workflow"]</a>
+            @if (RegistrationSite.Documents is { } documents)
+            {
+                <a href="@documents.TermsUrl">@Text["Registration.Terms"]</a>
+                <a href="@documents.PrivacyUrl">@Text["Registration.Privacy"]</a>
+            }
+            @if (!authenticated)
+            {
+                <a asp-page="/Admin/Login" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Login.StaffTitle"]</a>
+            }
             <a href="#platforms">@Text["Landing.PlatformsNav"]</a>
             <a href="#faq">@Text["Landing.Faq"]</a>
         </nav>

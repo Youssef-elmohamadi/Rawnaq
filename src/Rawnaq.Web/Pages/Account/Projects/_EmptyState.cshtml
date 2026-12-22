@@ -1,0 +1,16 @@
+@model ProjectEmptyState
+<div class="ws-panel project-empty">
+    <partial name="Components/_Icon" model="new IconSpec(Model.Icon)" />
+    <h2>@Text[Model.Title]</h2>
+    @if (Model.Help is { } help)
+    { <p>@Text[help]</p> }
+    @if (Model.Action.HasValue || Model.Secondary.HasValue)
+    {
+        <div class="ws-row">
+            @if (Model.Action is { } action && action.Href is { } href)
+            { <a class="ui-button ws-primary" href="@href">@Text[action.Label]</a> }
+            @if (Model.Secondary is { } secondary && secondary.Href is { } secondaryHref)
+            { <a class="ui-button ws-secondary" href="@secondaryHref">@Text[secondary.Label]</a> }
+        </div>
+    }
+</div>

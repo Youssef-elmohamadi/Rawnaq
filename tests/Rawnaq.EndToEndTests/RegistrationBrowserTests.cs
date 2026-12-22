@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rawnaq.Application.Accounts;
@@ -22,7 +21,7 @@ public sealed class RegistrationBrowserTests
             "Playwright Chromium must be installed for browser validation.");
 
         var registration = new RegistrationProbe();
-        using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        await using var app = new PublicPageFactory().WithWebHostBuilder(host =>
         {
             host.UseEnvironment("Testing");
             host.ConfigureServices(services => services.AddSingleton<IRegistration>(registration));
@@ -105,6 +104,9 @@ public sealed class RegistrationBrowserTests
             await Expect(page.Locator("#confirmation-error")).ToHaveTextAsync(mismatch);
             await Expect(page.Locator("#Input_Name")).ToHaveValueAsync("Test merchant");
             await Expect(page.Locator("#Input_Email")).ToHaveValueAsync("invalid");
+            // Submit directly to exercise the independent server validator and secret redaction.
+            await form.EvaluateAsync("form => HTMLFormElement.prototype.submit.call(form)");
+            await Expect(page.Locator("#confirmation-error")).ToHaveTextAsync(mismatch);
             await Expect(page.Locator("#registration-password")).ToHaveValueAsync("");
             await Expect(page.Locator("#registration-confirmation")).ToHaveValueAsync("");
         }
@@ -149,7 +151,7 @@ public sealed class RegistrationBrowserTests
 
         try
         {
-            using var production = new WebApplicationFactory<Program>()
+            await using var production = new PublicPageFactory()
                 .WithWebHostBuilder(host =>
                 {
                     host.UseEnvironment("Production");
@@ -167,8 +169,7 @@ public sealed class RegistrationBrowserTests
                 Directory.Delete(dpRoot, recursive: true);
         }
 
-        using var testing = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(host => host.UseEnvironment("Testing"));
+        await using var testing = new PublicPageFactory();
         using var client = testing.CreateClient();
         using var fields = new FormUrlEncodedContent(new Dictionary<string, string> { ["userId"] = "1", ["token"] = "invalid" });
         foreach (var route in new[] { "/Account/Confirm", "/Account/Confirm?handler=Stage" })
@@ -182,10 +183,10 @@ public sealed class RegistrationBrowserTests
     {
         public int Created { get; private set; }
 
-        public Task RegisterAsync(MerchantRegistration request, Uri page, CancellationToken cancellationToken)
+        public Task<RegistrationOutcome> RegisterAsync(MerchantRegistration request, Uri page, CancellationToken cancellationToken)
         {
             Created++;
-            return Task.CompletedTask;
+            return Task.FromResult(RegistrationOutcome.Accepted);
         }
 
         public Task ResendAsync(string email, Uri page, CancellationToken cancellationToken) => Task.CompletedTask;

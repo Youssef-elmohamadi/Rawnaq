@@ -27,9 +27,11 @@ internal sealed class IdentitySessionEvents(RawnaqDbContext database, UserManage
         {
             var request = context.Request;
             var destination = request.PathBase + request.Path + request.QueryString;
-            context.Response.Redirect(QueryHelpers.AddQueryString(request.PathBase + "/Admin/Login", "returnUrl", destination));
+            var login = QueryHelpers.AddQueryString(request.PathBase + "/Admin/Login", "returnUrl", destination);
+            context.Response.Redirect(QueryHelpers.AddQueryString(login, "culture", CultureInfo.CurrentUICulture.Name));
             return Task.CompletedTask;
         }
+        context.RedirectUri = QueryHelpers.AddQueryString(context.RedirectUri, "culture", CultureInfo.CurrentUICulture.Name);
         return base.RedirectToLogin(context);
     }
 

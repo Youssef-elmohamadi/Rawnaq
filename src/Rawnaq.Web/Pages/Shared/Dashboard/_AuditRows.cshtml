@@ -1,0 +1,20 @@
+@model Rawnaq.Web.Pages.Admin.AuditModel
+@foreach (var entry in Model.Entries)
+{
+    <tr data-date="@entry.AtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+        <th scope="row" data-facet>@entry.Action</th>
+        <td><bdi>@entry.Target</bdi></td>
+        <td><time datetime="@entry.AtUtc.ToString("O")">@entry.AtUtc.ToString("g")</time></td>
+        <td><details class="record-details">
+                <summary>@Text["Journey.ActivityDetails"]</summary>
+                <dl class="ui-audit-fields">
+                <dt>@Text["Platform.Actor"]</dt><dd><bdi>@entry.Actor</bdi></dd>
+                <dt>@Text["Platform.Target"]</dt><dd><bdi>@entry.Target</bdi></dd>
+                <dt>@Text["Platform.Reason"]</dt><dd>@entry.Reason</dd>
+                <dt>@Text["Platform.Before"]</dt><dd><bdi>@entry.Before</bdi></dd>
+                <dt>@Text["Platform.After"]</dt><dd><bdi>@entry.After</bdi></dd>
+                <dt>@Text["Platform.Reference"]</dt><dd><bdi>@entry.Reference</bdi></dd>
+                </dl>
+            </details></td>
+    </tr>
+}

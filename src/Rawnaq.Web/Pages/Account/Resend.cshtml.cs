@@ -10,7 +10,7 @@ namespace Rawnaq.Web.Pages.Account;
 
 [EnableRateLimiting(IdentityAccess.RegistrationAttemptPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ResendModel(RegistrationSite site, IRegistration registration) : PageModel
+public sealed class ResendModel(RegistrationSite site, IRegistration registration, Rawnaq.Web.Localization.UiText text) : PageModel
 {
     [BindProperty, Required(ErrorMessage = "Registration.EmailRequired"),
      EmailAddress(ErrorMessage = "Registration.EmailInvalid"), StringLength(256, ErrorMessage = "Registration.EmailLength")]
@@ -24,6 +24,7 @@ public sealed class ResendModel(RegistrationSite site, IRegistration registratio
         var confirmation = site.ConfirmationPage(Request, locale);
         if (site.Documents is null || confirmation is null)
             return NotFound();
+        if (ModelState.IsValid) ModelState.Issue(nameof(Email), FormValidation.Email(Email), text);
         if (!ModelState.IsValid)
             return Page();
 

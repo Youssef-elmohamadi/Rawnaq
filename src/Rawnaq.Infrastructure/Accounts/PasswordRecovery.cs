@@ -86,6 +86,8 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
     {
         if (token.Length != 64 || !token.All(char.IsAsciiHexDigit))
             return PasswordOutcome.InvalidLink;
+        if (string.IsNullOrWhiteSpace(password) || password.Length is < 12 or > 256 || IdentityAttemptThrottle.HasControlCharacters(password))
+            return PasswordOutcome.InvalidPassword;
         var digest = Hash(token);
         var id = await database.RecoveryRequests.Where(value => value.Digest == digest)
             .Select(value => (long?)value.UserId).SingleOrDefaultAsync(cancellationToken);
@@ -137,7 +139,7 @@ internal sealed class PasswordRecovery(RawnaqDbContext database, UserManager<Raw
                 await gate.SignOutApplicationAsync();
             return PasswordOutcome.InvalidCurrent;
         }
-        if (IdentityAttemptThrottle.HasControlCharacters(password))
+        if (string.IsNullOrWhiteSpace(password) || password.Length is < 12 or > 256 || IdentityAttemptThrottle.HasControlCharacters(password))
             return PasswordOutcome.InvalidPassword;
         if (await users.CheckPasswordAsync(user, password))
             return PasswordOutcome.SamePassword;

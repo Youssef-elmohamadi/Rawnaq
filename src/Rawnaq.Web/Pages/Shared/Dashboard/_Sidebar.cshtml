@@ -1,0 +1,38 @@
+@model DashboardShell
+@{
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var culture = CultureInfo.CurrentUICulture.Name;
+}
+<aside class="dash-sidebar" id="dashboard-sidebar" data-shell-sidebar>
+    <div class="dash-brand-row">
+        <a class="dash-brand" href="@Model.Home" aria-label="@Text["Site.Title"]">
+            <img class="ui-brand-light" src="@Url.Content($"~/brand/logo-{lang}-light.svg")" alt="" />
+            <img class="ui-brand-dark" src="@Url.Content($"~/brand/logo-{lang}-dark.svg")" alt="" />
+            <img class="dash-mark" src="~/brand/favicon.svg" alt="" />
+        </a>
+        <button class="dash-icon dash-close" type="button" data-close-drawer aria-label="@Text["Ui.Close"]">
+            <partial name="Components/_Icon" model='new IconSpec("x")' />
+        </button>
+    </div>
+    <partial name="Dashboard/_WorkspaceSwitcher" model="Model" />
+    <nav aria-label="@Text["Ui.Navigation"]">
+        @foreach (var group in Model.Links.GroupBy(link => link.Group))
+        {
+            <section>
+                <h2>@Text[group.Key]</h2>
+                @foreach (var link in group)
+                {
+                    <a href="@link.Url" aria-label="@link.Label" aria-current="@(link.Active ? "page" : null)" data-tip="@link.Label">
+                        <partial name="Components/_Icon" model="new IconSpec(link.Icon)" /><span>@link.Label</span>
+                    </a>
+                }
+            </section>
+        }
+        <partial name="_ShellNavigation" model='Text["Ui.Navigation"]' />
+    </nav>
+    <div class="dash-sidebar-foot">
+        <a asp-page="/Index" asp-route-culture="@culture" data-tip="@Text["Error.Home"]">
+            <partial name="Components/_Icon" model='new IconSpec("external-link")' /><span>@Text["Error.Home"]</span>
+        </a>
+    </div>
+</aside>

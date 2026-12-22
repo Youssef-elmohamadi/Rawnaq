@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -18,8 +17,7 @@ public sealed class DesignSystemBrowserTests
         Assert.SkipUnless(!string.IsNullOrWhiteSpace(channel) || File.Exists(playwright.Chromium.ExecutablePath),
             "Playwright Chromium must be installed for browser validation.");
 
-        using var app = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(host => host.UseEnvironment("Development"));
+        await using var app = new PublicPageFactory("Development");
         app.UseKestrel(0);
         using var client = app.CreateClient();
         var baseUrl = client.BaseAddress!;
@@ -47,12 +45,27 @@ public sealed class DesignSystemBrowserTests
 
         await page.SetViewportSizeAsync(390, 844);
         await page.GotoAsync("/DesignSystem?shell=customer&culture=en");
-        var sidebar = page.Locator("[data-shell-sidebar]");
-        await Expect(sidebar.Locator(".ui-sidebar-links")).ToBeHiddenAsync();
-        await sidebar.Locator("summary").FocusAsync();
+        var dashboard = page.Locator("[data-dashboard][data-layout='customer']");
+        var toggle = dashboard.Locator("[data-side-toggle]:visible");
+        var drawer = dashboard.Locator("dialog.dash-drawer");
+        await Expect(toggle).ToBeVisibleAsync();
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(drawer).ToBeHiddenAsync();
+        await Expect(dashboard.Locator("[data-shell-sidebar] nav")).ToBeHiddenAsync();
+        await toggle.FocusAsync();
         await page.Keyboard.PressAsync("Enter");
-        await Expect(sidebar.Locator(".ui-sidebar-links")).ToBeVisibleAsync();
-        await page.Locator(".ui-locale a[lang=ar]").ClickAsync();
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(drawer).ToBeVisibleAsync();
+        await Expect(drawer).ToHaveAttributeAsync("open", "");
+        await Expect(drawer.GetByRole(AriaRole.Navigation, new() { Name = "Navigation", Exact = true })).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(drawer).ToBeHiddenAsync();
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(toggle).ToBeFocusedAsync();
+
+        var languagePicker = dashboard.Locator(".language-picker");
+        await languagePicker.Locator("summary").ClickAsync();
+        await languagePicker.Locator("a[lang=ar]").ClickAsync();
         await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         Assert.Contains("shell=customer", page.Url);
 
@@ -158,7 +171,7 @@ public sealed class DesignSystemBrowserTests
 
         try
         {
-            using var app = new WebApplicationFactory<Program>()
+            await using var app = new PublicPageFactory()
                 .WithWebHostBuilder(host =>
                 {
                     host.UseEnvironment("Production");

@@ -1,0 +1,495 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Rawnaq.Application.Accounts;
+using Rawnaq.Application.Billing;
+using Rawnaq.Application.Processing;
+using Rawnaq.Application.Projects;
+using Rawnaq.Application.Storage;
+using Rawnaq.Domain.Accounts;
+using Rawnaq.Domain.Billing;
+using Rawnaq.Domain.Processing;
+using Rawnaq.Domain.Projects;
+using Rawnaq.Domain.Stores;
+using Rawnaq.Infrastructure;
+using Rawnaq.Infrastructure.Accounts;
+using Rawnaq.Infrastructure.Persistence;
+using Rawnaq.Infrastructure.Processing;
+using Rawnaq.Infrastructure.Projects;
+using Rawnaq.Worker;
+using SkiaSharp;
+
+namespace Rawnaq.IntegrationTests;
+
+[Collection("IsolatedMySql")]
+public sealed class AiProcessingTests
+{
+    public static bool HasIsolatedConnections => RegistrationDatabaseTests.HasIsolatedConnections;
+    private const string ValidText = """{"text":"Cotton tote","keywords":["Cotton"],"missing":[]}""";
+
+    [Fact]
+    public void Schema_rejects_markup_unknown_properties_and_unsupported_facts()
+    {
+        var facts = GeminiDemoAdapter.Sample("en") with { ProductName = "Cotton tote" };
+        Assert.NotNull(AiContracts.ValidateOutput(ValidText, BillingService.ProductTitle, facts));
+        Assert.Null(AiContracts.ValidateOutput(ValidText.Replace("Cotton tote", "Waterproof cotton tote"), BillingService.ProductTitle, facts));
+        Assert.Null(AiContracts.ValidateOutput(ValidText.Replace("Cotton tote", "<script>Cotton tote</script>"), BillingService.ProductTitle, facts));
+        Assert.Null(AiContracts.ValidateOutput(ValidText.Replace("\"text\"", "\"unknown\""), BillingService.ProductTitle, facts));
+        Assert.Null(AiContracts.ValidateOutput(ValidText.Replace("Cotton tote", "Warranty 24 months"), BillingService.Translation, facts));
+        Assert.False(AiContracts.ValidateTemplate("Unknown {{AccessToken}}"));
+        Assert.True(AiContracts.ValidateTemplate("Use {{ProductName}} in {{Language}}"));
+        Assert.False(AiContracts.LocalModel("some-model:cloud"));
+        Assert.False(AiContracts.Supports(AiProviderKind.LocalImage, BillingService.BackgroundGeneration));
+        Assert.Throws<ArgumentException>(() => new OllamaProvider("https://example.invalid", ["qwen2.5:1.5b"]));
+    }
+
+    [Fact]
+    public async Task Local_image_operations_create_a_cutout_and_preserve_the_original()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var source = SyntheticImage();
+        var original = source.ToArray();
+        using var destination = new MemoryStream();
+        Assert.Null(await new LocalImages().ProcessAsync(source, destination, BillingService.BackgroundRemoval,
+            new(128, 14, AiImageFormat.Png), token));
+        using var decoded = SKBitmap.Decode(destination.ToArray());
+        Assert.Equal(128, decoded.Width);
+        Assert.Equal(0, decoded.GetPixel(0, 0).Alpha);
+        Assert.Equal(SKColors.Red, decoded.GetPixel(64, 64));
+        Assert.Equal(original, source.ToArray());
+        Assert.Equal(nameof(AiFailure.MissingDimensions), await new LocalImages().ProcessAsync(source, new MemoryStream(),
+            BillingService.DimensionOverlay, new(128, 14), token));
+    }
+
+    [Fact(Skip = "Dedicated isolated database credentials are required.", SkipUnless = nameof(HasIsolatedConnections))]
+    public async Task Durable_processing_fences_workers_and_settles_only_successful_outputs()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var ddl = RegistrationDatabaseTests.ReadConnection(RegistrationDatabaseTests.MigrationVariable);
+        var runtime = RegistrationDatabaseTests.ReadConnection(RegistrationDatabaseTests.RuntimeVariable);
+        Assert.NotEqual(ddl.UserID, runtime.UserID);
+        await using var db = new RawnaqDbContext(TestDatabase.Options(ddl.ConnectionString));
+        await db.Database.MigrateAsync(token);
+        Assert.False(db.Database.HasPendingModelChanges());
+        await DatabaseSeeder.SeedAsync(db, token);
+        var ownerWorkspace = new Account();
+        ownerWorkspace.Rename("AI sandbox");
+        var otherWorkspace = new Account();
+        otherWorkspace.Rename("Isolated workspace");
+        db.Accounts.AddRange(ownerWorkspace, otherWorkspace);
+        await db.SaveChangesAsync(token);
+        var workspace = ownerWorkspace.Id;
+        var clock = new Clock(DateTimeOffset.UtcNow);
+        var files = new SyntheticStorage();
+        var services = new ServiceCollection();
+        services.AddLogging().AddDataProtection();
+        services.AddSingleton<IHostEnvironment, TestEnvironment>();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddConfiguration(TestDatabase.Configuration)
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["AI:Gemini:Enabled"] = "false" }).Build());
+        services.AddSingleton<IFileStorage>(files);
+        services.AddSingleton<TimeProvider>(clock);
+        services.AddSingleton<IEmailService, DummyEmail>();
+        services.AddInfrastructure(runtime.ConnectionString);
+        services.AddScoped<IAuthenticationService, SyntheticAuthentication>();
+        await using var provider = services.BuildServiceProvider();
+
+        async Task<(long Id, ClaimsPrincipal User)> Actor(long? account)
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
+            var address = $"{Guid.NewGuid():N}@example.invalid";
+            var staff = account is null;
+            var user = new RawnaqUser { Kind = staff ? UserKind.Staff : UserKind.Merchant, UserName = address, Email = address,
+                EmailConfirmed = true, DisplayName = "Synthetic", TwoFactorEnabled = staff };
+            Assert.True((await users.CreateAsync(user)).Succeeded);
+            if (staff) Assert.True((await users.AddToRoleAsync(user, PlatformAccess.SuperAdmin)).Succeeded);
+            else db.MerchantMemberships.Add(new() { AccountId = account!.Value, UserId = user.Id, Role = MerchantRole.Owner, JoinedAtUtc = clock.Utc });
+            var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            var session = Guid.NewGuid();
+            var properties = new AuthenticationProperties(new Dictionary<string, string?> { [IdentitySessionEvents.SecretKey] = key });
+            db.AccountSessions.Add(new() { Id = session, UserId = user.Id, CreatedAtUtc = clock.Utc, LastActiveAtUtc = clock.Utc,
+                ExpiresAtUtc = clock.Utc.AddHours(2), SecretHash = IdentitySessionEvents.SecretHash(properties)!, Device = "Other", Browser = "Other" });
+            if (staff) db.PlatformSessionVerifications.Add(new() { SessionId = session, VerifiedAtUtc = clock.Utc });
+            await db.SaveChangesAsync(token);
+            return (user.Id, new(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
+                new Claim(staff ? IdentityAccess.StaffMfaClaim : IdentityAccess.MerchantClaim, "true"),
+                new Claim(users.Options.ClaimsIdentity.SecurityStampClaimType, user.SecurityStamp!),
+                new Claim("fixture-session", key)
+            ], "AiFixture")));
+        }
+
+        async Task<T> As<TPort, T>(ClaimsPrincipal? user, Func<TPort, Task<T>> action) where TPort : notnull
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+            context.HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider, User = user ?? new() };
+            try { return await action(scope.ServiceProvider.GetRequiredService<TPort>()); }
+            finally { context.HttpContext = null; }
+        }
+
+        var owner = await Actor(workspace);
+        var outsider = await Actor(otherWorkspace.Id);
+        var admin = await Actor(null);
+        Task<T> Setup<T>(Func<IProcessingAdministration, Task<T>> action) => As(admin.User, action);
+        Task<T> Merchant<T>(Func<IProcessingOrchestrator, Task<T>> action) => As(owner.User, action);
+        Task<T> Billing<T>(Func<IMerchantBilling, Task<T>> action) => As(owner.User, action);
+        Task<T> Queue<T>(Func<IProcessingQueue, Task<T>> action) => As(null, action);
+        Task<T> Finance<T>(Func<IFinanceAdministration, Task<T>> action) => As(admin.User, action);
+        Assert.True((await Finance(port => port.AdjustAsync(workspace, CreditKind.ManualTopUp, 100, "Synthetic test", Guid.NewGuid(), token))).Succeeded);
+        var rate = new RateInput("اختبار", "Fixture", PriceUnit.Image, 10, null, "EGP", true, true, clock.Utc.AddMinutes(-1), 1);
+        Assert.True((await Finance(port => port.SaveRateAsync(BillingService.ImageResize, rate, token))).Succeeded);
+        Assert.True((await Finance(port => port.SaveRateAsync(BillingService.ProductTitle,
+            rate with { Unit = PriceUnit.Output, Credits = 5, Trial = false }, token))).Succeeded);
+        var store = new Store(workspace, Guid.NewGuid(), "Sample brand", clock.Utc);
+        db.Stores.Add(store);
+        await db.SaveChangesAsync(token);
+
+        async Task<long> ProjectWithCatalog(int products, int originals)
+        {
+            var project = new Project(workspace, store.Id, owner.Id, Guid.NewGuid(), "Synthetic project", null, store.Profile, clock.Utc);
+            project.SetPreferences(Enhancement.ResizeImages | Enhancement.ImproveTitle, store.Profile);
+            project.Confirm(clock.Utc);
+            db.Add(project);
+            await db.SaveChangesAsync(token);
+            var upload = new CatalogUpload { AccountId = workspace, ProjectId = project.Id, Operation = Guid.NewGuid(),
+                Name = "sample.zip", Kind = UploadKind.Archive, State = UploadState.Available };
+            db.Add(upload);
+            await db.SaveChangesAsync(token);
+            for (var n = 0; n < products; n++)
+            {
+                var row = new CatalogProduct { AccountId = workspace, ProjectId = project.Id, Name = "Cotton tote",
+                    ValuesJson = """{"Name":"Cotton tote","Description":"Cotton tote"}""" };
+                db.Add(row);
+                await db.SaveChangesAsync(token);
+                for (var i = 0; i < originals; i++)
+                {
+                    var key = $"ai-test-{Guid.NewGuid():N}";
+                    using var image = SyntheticImage();
+                    await files.PutAsync(key, image, token);
+                    db.Add(new CatalogImage { AccountId = workspace, ProjectId = project.Id, ProductId = row.Id, UploadId = upload.Id,
+                        Name = $"{n}-{i}.png", MediaType = "image/png", StorageKey = key, Match = MatchState.Manual, Order = i });
+                }
+            }
+            await db.SaveChangesAsync(token);
+            return project.Id;
+        }
+
+        async Task<QuoteView> Quote(long project, QuoteRequest input)
+        {
+            var estimate = await Billing(port => port.EstimateAsync(workspace, project, input, token));
+            Assert.Null(estimate.Error);
+            Assert.True((await Billing(port => port.AcceptAsync(workspace, project, estimate.Quote!.Reference, token))).Succeeded);
+            return estimate.Quote!;
+        }
+
+        var mainProject = await ProjectWithCatalog(2, 4);
+        var mainQuote = await Quote(mainProject, new([], false, true, 1, true, [BillingService.ImageResize, BillingService.ProductTitle]));
+        Assert.Equal(30, mainQuote.Required);
+        Assert.Equal("Ai.ProviderUnavailable", (await Merchant(port => port.StartAsync(workspace, mainProject, mainQuote.Reference, token))).Error);
+
+        var imageSettings = new AiProviderSettings("Local image fixture", AiProviderKind.LocalImage, AiContracts.LocalImageModel, true,
+            [BillingService.ImageResize], 1, false, 120, 1, 2, 30, "All", null, null, Guid.Empty);
+        var images = await Setup(port => port.SaveProviderAsync(null, imageSettings, token));
+        Assert.True(images.Success, images.Error);
+        var desired = imageSettings with { Name = "Primary text", Kind = AiProviderKind.Ollama, Model = "fixture-offline:1",
+            Services = [BillingService.ProductTitle], AllowFallback = true };
+        Assert.True((await Setup(port => port.SaveProviderAsync(null, desired, token))).Success);
+        Assert.True((await Setup(port => port.SaveProviderAsync(null, desired with
+        { Name = "Fallback text", Model = "fixture-local:1", Priority = 2, AllowFallback = false }, token))).Success);
+        Assert.Equal("Ai.ExternalDisabled", (await Setup(port => port.SaveProviderAsync(null, desired with
+        { Kind = AiProviderKind.Gemini, Model = "fixture-google" }, token))).Error);
+
+        async Task<WorkerCredentials> Worker(string name, bool images, bool text)
+        {
+            var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
+            var registered = await Setup(port => port.SaveWorkerAsync(null, new(name, true, images, text, Guid.Empty), digest, token));
+            Assert.True(registered.Success, registered.Error);
+            return new(registered.Job!.Value, secret);
+        }
+        var first = await Worker("Image worker one", true, false);
+        var second = await Worker("Image worker two", true, false);
+        var textWorker = await Worker("Text worker", false, true);
+        var imageHello = new WorkerHello(true, []);
+        var textHello = new WorkerHello(false, ["fixture-local:1"]);
+        Assert.False(await Queue(port => port.HeartbeatAsync(first with { Secret = new string('0', 64) }, imageHello, token)));
+        Assert.True(await Queue(port => port.HeartbeatAsync(first, imageHello, token)));
+        Assert.True(await Queue(port => port.HeartbeatAsync(second, imageHello, token)));
+        Assert.True(await Queue(port => port.HeartbeatAsync(textWorker, textHello, token)));
+
+        var prompt = await Setup(port => port.SavePromptAsync(BillingService.ProductTitle, "Pinned template for {{ProductName}}", 1, token));
+        Assert.True(prompt.Success);
+        Assert.Equal("Ai.Conflict", (await Setup(port => port.SavePromptAsync(BillingService.ProductTitle, "Stale {{ProductName}}", 1, token))).Error);
+        Assert.True((await Setup(port => port.ActivatePromptAsync(prompt.Id!.Value, token))).Success);
+        Assert.Contains("Cotton", await Setup(port => port.PreviewPromptAsync(prompt.Id, BillingService.ProductTitle, "en", token)), StringComparison.OrdinalIgnoreCase);
+
+        var submissions = await Task.WhenAll(Merchant(port => port.StartAsync(workspace, mainProject, mainQuote.Reference, token)),
+            Merchant(port => port.StartAsync(workspace, mainProject, mainQuote.Reference, token)));
+        Assert.All(submissions, result => Assert.True(result.Success, result.Error));
+        var job = submissions[0].Job!.Value;
+        Assert.Equal(job, submissions[1].Job);
+        Assert.Equal(30, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Reserved);
+        Assert.Null(await As<IProcessingOrchestrator, ProcessingJobView?>(outsider.User,
+            port => port.ReadAsync(workspace, mainProject, job, 1, token)));
+        var before = Assert.Single((await Setup(port => port.PromptsAsync(BillingService.ProductTitle, 1, token)))!, row => row.Version == 1);
+        Assert.True((await Setup(port => port.ActivatePromptAsync(before.Id, token))).Success);
+
+        Task<(bool Authorized, WorkerClaim? Claim)> Claim(WorkerCredentials worker, WorkerHello hello, Guid? request = null) =>
+            Queue(port => port.ClaimAsync(worker, new(request ?? Guid.NewGuid(), clock.GetUtcNow(), hello), token));
+        var nonce = Guid.NewGuid();
+        using var web = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        {
+            host.UseEnvironment("Testing");
+            host.ConfigureAppConfiguration((_, configuration) => configuration.AddConfiguration(TestDatabase.Configuration)
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Rawnaq"] = runtime.ConnectionString,
+                    ["AI:Gemini:Enabled"] = "false" }));
+            host.ConfigureServices(registration =>
+            {
+                registration.RemoveAll<IHostedService>();
+                registration.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+                registration.AddSingleton<IFileStorage>(files);
+                registration.AddSingleton<TimeProvider>(clock);
+            });
+        });
+        using var http = web.CreateClient(new WebApplicationFactoryClientOptions
+            { BaseAddress = new("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
+        using var insecure = web.CreateClient(new WebApplicationFactoryClientOptions
+            { BaseAddress = new("http://localhost"), AllowAutoRedirect = false, HandleCookies = false });
+        var poll = new WorkerPoll(nonce, clock.GetUtcNow(), imageHello);
+        using var anonymous = await http.PostAsJsonAsync("/internal/ai-worker/claim", poll, token);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        foreach (var client in new[] { http, insecure })
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", first.Secret);
+            client.DefaultRequestHeaders.Add("X-Rawnaq-Worker", first.Id.ToString("D"));
+        }
+        using var plaintext = await insecure.PostAsJsonAsync("/internal/ai-worker/claim", poll, token);
+        Assert.Equal(HttpStatusCode.Unauthorized, plaintext.StatusCode);
+        using var authorized = await http.PostAsJsonAsync("/internal/ai-worker/claim", poll, token);
+        Assert.Equal(HttpStatusCode.OK, authorized.StatusCode);
+        Assert.True(authorized.Headers.CacheControl?.NoStore);
+        var leased = await authorized.Content.ReadFromJsonAsync<WorkerClaim>(token);
+        Assert.NotNull(leased);
+        Assert.Equal(leased.Lease, (await Claim(first, imageHello, nonce)).Claim!.Lease);
+        Assert.Null(await Queue(port => port.AssetAsync(second, leased.Operation, leased.Lease, token)));
+        using var assetRequest = new HttpRequestMessage(HttpMethod.Post, $"/internal/ai-worker/asset/{leased.Operation:D}");
+        assetRequest.Headers.Add("X-Rawnaq-Lease", leased.Lease.ToString("D"));
+        using var download = await http.SendAsync(assetRequest, token);
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.NotEmpty(await download.Content.ReadAsByteArrayAsync(token));
+
+        async Task<HttpResponseMessage> OpenPage(string path, ClaimsPrincipal principal)
+        {
+            var options = web.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
+            var proof = new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [IdentitySessionEvents.SecretKey] = principal.FindFirstValue("fixture-session"),
+                ["rawnaq:mfa"] = principal.HasClaim(IdentityAccess.StaffMfaClaim, "true") ? "1" : "0"
+            }) { IssuedUtc = clock.GetUtcNow(), ExpiresUtc = clock.GetUtcNow().AddMinutes(30) };
+            using var page = new HttpRequestMessage(HttpMethod.Get, path);
+            page.Headers.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(new(principal, proof, IdentityConstants.ApplicationScheme))}");
+            using var client = web.CreateClient(new WebApplicationFactoryClientOptions
+                { BaseAddress = new("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
+            return await client.SendAsync(page, token);
+        }
+
+        using var adminPage = await OpenPage("/Admin/AI/providers", admin.User);
+        Assert.Equal(HttpStatusCode.OK, adminPage.StatusCode);
+        using var walletPricing = await OpenPage("/Admin/Billing/pricing", admin.User);
+        Assert.Equal(HttpStatusCode.OK, walletPricing.StatusCode);
+        var processingPage = $"/Account/Projects/{workspace}/{mainProject}/processing";
+        using var merchantPage = await OpenPage(processingPage, owner.User);
+        Assert.Equal(HttpStatusCode.OK, merchantPage.StatusCode);
+        using var deniedPage = await OpenPage(processingPage, outsider.User);
+        Assert.Contains(deniedPage.StatusCode, new[] { HttpStatusCode.Redirect, HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
+
+        var membership = db.MerchantMemberships.Where(row => row.AccountId == workspace && row.UserId == owner.Id);
+        await membership.ExecuteUpdateAsync(set => set.SetProperty(row => row.IsActive, false), token);
+        Assert.Null((await Claim(first, imageHello, nonce)).Claim);
+        Assert.Null(await Queue(port => port.AssetAsync(first, leased.Operation, leased.Lease, token)));
+        await membership.ExecuteUpdateAsync(set => set.SetProperty(row => row.IsActive, true), token);
+
+        clock.AddSeconds(50);
+        Assert.True(await Queue(port => port.HeartbeatAsync(second, imageHello, token)));
+        Assert.Equal("Ai.LeaseDenied", (await Queue(port => port.ReportAsync(first, leased.Operation, new(leased.Lease, null, AiFailure.Rejected), null, token))).Error);
+        Assert.True((await Merchant(port => port.RetryAsync(workspace, mainProject, job, token))).Success);
+
+        var charges = JsonRead<AiCharge[]>((await db.Set<AiJob>().AsNoTracking().SingleAsync(row => row.Id == job, token)).ChargePlan);
+        var failedPaid = false;
+        var successes = 0;
+        for (var index = 0; index < 12; index++)
+        {
+            var textLease = (await Claim(textWorker, textHello)).Claim;
+            if (textLease is not null)
+            {
+                Assert.Equal("fixture-local:1", textLease.Model);
+                Assert.Contains("Pinned template", textLease.Facts);
+                var result = await Queue(port => port.ReportAsync(textWorker, textLease.Operation, new(textLease.Lease, ValidText,
+                    InputTokens: 20, OutputTokens: 8, DurationMs: 14), null, token));
+                Assert.True(result.Success, result.Error);
+                successes++;
+            }
+            var imageLease = (await Claim(second, imageHello)).Claim;
+            if (imageLease is null && textLease is null) break;
+            if (imageLease is null) continue;
+            if (!failedPaid && charges.Any(row => row.Credits == 10 && row.Operations.Contains(imageLease.Operation)))
+            {
+                failedPaid = true;
+                Assert.True((await Queue(port => port.ReportAsync(second, imageLease.Operation,
+                    new(imageLease.Lease, null, AiFailure.InvalidImage), null, token))).Success);
+                continue;
+            }
+            await using var original = (await Queue(port => port.AssetAsync(second, imageLease.Operation, imageLease.Lease, token)))!.Stream;
+            using var transformed = new MemoryStream();
+            Assert.Null(await new LocalImages().ProcessAsync(original, transformed, imageLease.Service, imageLease.Image!, token));
+            transformed.Position = 0;
+            Assert.True((await Queue(port => port.ReportAsync(second, imageLease.Operation, new(imageLease.Lease, null, Image: true),
+                transformed, token))).Success);
+            Assert.True((await Queue(port => port.ReportAsync(second, imageLease.Operation, new(imageLease.Lease, null, Image: true),
+                null, token))).Success);
+            successes++;
+        }
+
+        Assert.True(failedPaid);
+        Assert.Equal(9, successes);
+        var finished = (await Merchant(port => port.ReadAsync(workspace, mainProject, job, 1, token)))!;
+        Assert.Equal(AiJobState.AwaitingReview, finished.State);
+        Assert.Equal(20, finished.Credits);
+        var wallet = (await Billing(port => port.WalletAsync(workspace, token)))!;
+        Assert.Equal(80, wallet.Totals!.Available);
+        Assert.Equal(0, wallet.Totals.Reserved);
+        Assert.Equal(6, wallet.Trial.UsedImages);
+        var usage = await Setup(port => port.UsageAsync(token));
+        Assert.NotNull(usage);
+        Assert.Equal(20, usage.Sum(row => row.MerchantCredits));
+        Assert.Contains(usage, row => row.CostKind == AiCostKind.Unknown && row.ProviderCost is null);
+        Assert.Contains((await Setup(port => port.ErrorsAsync(1, token)))!, row => row.Failure == AiFailure.Interrupted);
+
+        var quotaProject = await ProjectWithCatalog(1, 1);
+        var quotaQuote = await Quote(quotaProject, new([], false, true, 1, false, [BillingService.ImageResize]));
+        var providerRow = Assert.Single((await Setup(port => port.ProvidersAsync(token)))!, row => row.Id == images.Id);
+        Assert.True((await Setup(port => port.SaveProviderAsync(providerRow.Id, providerRow.Settings with { DailyLimit = 1 }, token))).Success);
+        var waiting = await Merchant(port => port.StartAsync(workspace, quotaProject, quotaQuote.Reference, token));
+        Assert.True(waiting.Success, waiting.Error);
+        Assert.Null((await Claim(first, imageHello)).Claim);
+        var quota = (await Merchant(port => port.ReadAsync(workspace, quotaProject, waiting.Job, 1, token)))!;
+        Assert.Equal(AiFailure.Quota, Assert.Single(quota.Operations).Error);
+        Assert.True((await Merchant(port => port.CancelAsync(workspace, quotaProject, waiting.Job!.Value, token))).Success);
+        Assert.Equal(0, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Reserved);
+
+        var workerRecord = Assert.Single((await Setup(port => port.WorkersAsync(token)))!, row => row.Id == first.Id);
+        Assert.True((await Setup(port => port.SaveWorkerAsync(first.Id, workerRecord.Settings with { Active = false }, null, token))).Success);
+        Assert.False((await Claim(first, imageHello)).Authorized);
+
+        var assets = db.Set<AiOperation>().AsNoTracking().Where(row => row.JobId == job && row.ResultKey != null);
+        var notices = db.Set<AiAssetNotice>().AsNoTracking().Where(row => row.JobId == job);
+        await db.Set<AiJob>().Where(row => row.Id == job)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.EndedUtc, clock.Utc.AddDays(-31)), token);
+
+        Task<int> Cleanup() => As<IProcessingMaintenance, int>(null, port => port.CleanupAsync(token));
+        Assert.Equal(0, await Cleanup());
+        var weekNotice = Assert.Single(await notices.ToListAsync(token));
+        Assert.Equal(7, weekNotice.Days);
+        Assert.Null(weekNotice.SentUtc);
+        Assert.Equal(7, await assets.CountAsync(token));
+
+        await notices.Where(row => row.Days == 7)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.SentUtc, clock.Utc.AddDays(-7)), token);
+        Assert.Equal(0, await Cleanup());
+        Assert.Null((await notices.SingleAsync(row => row.Days == 1, token)).SentUtc);
+        await notices.Where(row => row.Days == 1)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.SentUtc, clock.Utc.AddDays(-1)), token);
+        Assert.Equal(7, await Cleanup());
+        Assert.Empty(await assets.ToListAsync(token));
+        Assert.Equal(80, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Available);
+    }
+
+    private static T JsonRead<T>(string value) => System.Text.Json.JsonSerializer.Deserialize<T>(value)!;
+
+    private static async Task<byte[]> ReadBytes(Stream stream, CancellationToken token)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, token);
+        return buffer.ToArray();
+    }
+
+    private static MemoryStream SyntheticImage()
+    {
+        using var bitmap = new SKBitmap(64, 64);
+        using var canvas = new SKCanvas(bitmap);
+        using var paint = new SKPaint { Color = SKColors.Red };
+        canvas.Clear(SKColors.White);
+        canvas.DrawRect(16, 14, 32, 36, paint);
+        canvas.Flush();
+        using var image = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return new(image.ToArray(), writable: false);
+    }
+
+    private sealed class Clock(DateTimeOffset time) : TimeProvider
+    {
+        public DateTime Utc => time.UtcDateTime;
+        public override DateTimeOffset GetUtcNow() => time;
+        internal void AddSeconds(int seconds) => time = time.AddSeconds(seconds);
+    }
+
+    private sealed class TestEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ApplicationName { get; set; } = "Rawnaq";
+        public string ContentRootPath { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    private sealed class DummyEmail : IEmailService
+    {
+        public bool IsAvailable => false;
+        public Task<bool> SendVerificationAsync(VerificationEmail message, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class SyntheticStorage : IFileStorage
+    {
+        private readonly ConcurrentDictionary<string, byte[]> data = new();
+        public async Task PutAsync(string key, Stream source, CancellationToken cancellationToken) => data[key] =
+            await ReadBytes(source, cancellationToken);
+        public Task<Stream?> OpenAsync(string key, CancellationToken cancellationToken) =>
+            Task.FromResult<Stream?>(data.TryGetValue(key, out var bytes) ? new MemoryStream(bytes, writable: false) : null);
+        public Task DeleteAsync(string key, CancellationToken cancellationToken)
+        {
+            data.TryRemove(key, out _);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class SyntheticAuthentication : IAuthenticationService
+    {
+        public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme) => Task.FromResult(
+            AuthenticateResult.Success(new AuthenticationTicket(context.User,
+                new AuthenticationProperties(new Dictionary<string, string?> { [IdentitySessionEvents.SecretKey] =
+                    context.User.FindFirstValue("fixture-session") }), scheme ?? IdentityConstants.ApplicationScheme)));
+        public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => throw new NotSupportedException();
+        public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => throw new NotSupportedException();
+        public Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal, AuthenticationProperties? properties) => throw new NotSupportedException();
+        public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => throw new NotSupportedException();
+    }
+}

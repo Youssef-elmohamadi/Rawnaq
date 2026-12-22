@@ -1,11 +1,13 @@
 @page
 @model Account.ConfirmEmailChangeModel
-@{ Layout = "_AuthenticationLayout"; }
-<section class="ui-stack">
-    <h1>@Text["Settings.ConfirmEmail"]</h1>
+<section class="ui-stack account-flow">
+    @if (User.Identity?.IsAuthenticated == true)
+    { <partial name="Dashboard/_PageHeader" model='new DashboardHeading(Text["Settings.ConfirmEmail"])' /> }
+    else { <h1>@Text["Settings.ConfirmEmail"]</h1> }
     @if (Model.Feedback is { } feedback)
     {
-        <p role="status">@Text[feedback]</p>
+        <partial name="Components/_Feedback" model='new FeedbackSpec(Text[feedback], feedback == "Settings.EmailChanged" ? FeedbackKind.Success : FeedbackKind.Error)' />
+        <div><a class="ui-button ui-button--primary" asp-page="/Account/Home" asp-route-culture="@CultureInfo.CurrentUICulture.Name">@Text["Journey.OpenAccount"]</a></div>
     }
     else if (Model.HasProof)
     {
@@ -17,6 +19,7 @@
     else
     {
         <p>@Text["Settings.OpenEmailLink"]</p>
+        <noscript><p role="alert">@Text["Validation.EmailLinkScript"]</p></noscript>
         <form method="post" asp-page-handler="Stage" asp-route-culture="@CultureInfo.CurrentUICulture.Name" data-email-change hidden>
             <input type="hidden" name="token" />
         </form>

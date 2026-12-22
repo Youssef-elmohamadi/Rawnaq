@@ -1,0 +1,94 @@
+@page "/Account/Stores/{tenantId:long}/edit/{storeId:long?}"
+@model EditModel
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var title = Text[Model.StoreId.HasValue ? "Store.Edit" : "Store.Add"];
+    var cancel = Model.StoreId.HasValue ? "./Details" : "./Index";
+    var workspace = string.IsNullOrWhiteSpace(Model.WorkspaceName) ? Text["Ws.Unnamed"] : Model.WorkspaceName;
+    ViewData["Title"] = title;
+}
+<section class="ws-page stores-page">
+    <header class="ws-heading"><div class="store-heading"><p><bdi>@workspace</bdi></p><h1>@title</h1>
+        @if (Model.StoreName is not null) { <p><bdi>@Model.StoreName</bdi></p> }
+    </div></header>
+    <form class="store-editor" method="post" enctype="multipart/form-data" novalidate data-single-submit data-watch-edits data-store-editor
+          asp-page="./Edit" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@Model.StoreId" asp-route-culture="@culture">
+        <partial name="Components/_ValidationSummary" />
+        <input asp-for="Input.Version" type="hidden" />
+        @if (Model.CanManage)
+        {
+            <section class="ws-panel">
+                <h2>@Text["Ws.Basic"]</h2>
+                <div class="store-fields">
+                    <div class="ui-field"><label asp-for="Input.Name">@Text["Store.Name"]</label>
+                        <input asp-for="Input.Name" maxlength="160" required data-required-message="@Text["Store.NameRequired"]" />
+                        <span asp-validation-for="Input.Name"></span></div>
+                    <div class="ui-field"><label asp-for="Input.Category">@Text["Store.Category"]</label>
+                        <input asp-for="Input.Category" maxlength="120" /><span asp-validation-for="Input.Category"></span></div>
+                </div>
+                <div class="ui-field"><label asp-for="Input.Description">@Text["Store.Description"]</label>
+                    <textarea asp-for="Input.Description" rows="3" maxlength="1000"></textarea><span asp-validation-for="Input.Description"></span></div>
+            </section>
+            <section class="ws-panel">
+                <div><h2>@Text["Store.PlatformWebsite"]</h2><p>@Text["Store.PlatformHelp"]</p></div>
+                <div class="store-fields">
+                    <div class="ui-field"><label asp-for="Input.Platform">@Text["Store.Platform"]</label>
+                        <select asp-for="Input.Platform"><option value="">@Text["Store.None"]</option>
+                            @foreach (var opt in Enum.GetValues<StorePlatform>()) { <option value="@opt">@Text["Store.Platform." + opt]</option> }</select>
+                        <span asp-validation-for="Input.Platform"></span></div>
+                    <div class="ui-field"><label asp-for="Input.Website">@Text["Store.Website"]</label>
+                        <input asp-for="Input.Website" type="url" maxlength="500" dir="ltr" placeholder="https://" data-type-message="@Text["Store.InvalidWebsite"]" />
+                        <span asp-validation-for="Input.Website"></span></div>
+                </div>
+            </section>
+        }
+        <section class="ws-panel">
+            <h2>@Text["Store.Visual"]</h2>
+            <div class="store-logo-editor">
+                <div data-store-saved-logo><partial name="_StoreLogo" model='new StoreLogoSpec(Model.Workspace, Model.StoreId ?? 0, Model.HasLogo)' /></div>
+                <canvas class="store-logo" data-store-logo-preview width="56" height="56" aria-hidden="true" hidden></canvas>
+                <div class="ui-field"><label asp-for="Input.Logo">@Text["Store.Logo"]</label>
+                    <input asp-for="Input.Logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="store-logo-help" />
+                    <p id="store-logo-help">@Text["Store.LogoHelp"]</p><span asp-validation-for="Input.Logo"></span>
+                    @if (Model.HasLogo) { <label class="ws-row"><input asp-for="Input.RemoveLogo" /> @Text["Store.RemoveLogo"]</label> }
+                </div>
+            </div>
+            <div class="store-fields">
+                <div class="ui-field"><label asp-for="Input.PrimaryColor">@Text["Store.PrimaryColor"]</label>
+                    <div class="store-color"><input type="color" aria-label="@Text["Store.PrimaryColor"]" data-store-color="Input_PrimaryColor" disabled />
+                        <input asp-for="Input.PrimaryColor" dir="ltr" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#2563EB" data-pattern-message="@Text["Store.InvalidColor"]" /></div>
+                    <span asp-validation-for="Input.PrimaryColor"></span></div>
+                <div class="ui-field"><label asp-for="Input.SecondaryColor">@Text["Store.SecondaryColor"]</label>
+                    <div class="store-color"><input type="color" aria-label="@Text["Store.SecondaryColor"]" data-store-color="Input_SecondaryColor" disabled />
+                        <input asp-for="Input.SecondaryColor" dir="ltr" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#0F172A" data-pattern-message="@Text["Store.InvalidColor"]" /></div>
+                    <span asp-validation-for="Input.SecondaryColor"></span></div>
+            </div>
+        </section>
+        <section class="ws-panel">
+            <h2>@Text["Store.Content"]</h2>
+            <div class="ui-field"><label asp-for="Input.Audience">@Text["Store.Audience"]</label>
+                <textarea asp-for="Input.Audience" rows="2" maxlength="400"></textarea><span asp-validation-for="Input.Audience"></span></div>
+            <div class="store-fields">
+                <div class="ui-field"><label asp-for="Input.Language">@Text["Store.Language"]</label>
+                    <select asp-for="Input.Language"><option value="">@Text["Store.None"]</option>
+                        @foreach (var opt in Enum.GetValues<ContentLanguage>()) { <option value="@opt">@Text["Store.Language." + opt]</option> }</select>
+                    <span asp-validation-for="Input.Language"></span></div>
+                <div class="ui-field"><label asp-for="Input.Tone">@Text["Store.Tone"]</label>
+                    <select asp-for="Input.Tone"><option value="">@Text["Store.None"]</option>
+                        @foreach (var opt in Enum.GetValues<WritingTone>()) { <option value="@opt">@Text["Store.Tone." + opt]</option> }</select>
+                    <span asp-validation-for="Input.Tone"></span></div>
+            </div>
+        </section>
+        <section class="ws-panel">
+            <div><h2>@Text["Store.Instructions"]</h2><p>@Text["Store.InstructionsHelp"]</p></div>
+            <div class="ui-field"><label asp-for="Input.Instructions" class="sr-only">@Text["Store.Instructions"]</label>
+                <textarea asp-for="Input.Instructions" rows="4" maxlength="2000"></textarea><span asp-validation-for="Input.Instructions"></span></div>
+        </section>
+        <div class="ws-row">
+            <button class="ui-button ws-primary" type="submit" disabled="@Model.Stale">@Text["Store.Save"]</button>
+            <a class="ui-button ws-secondary" asp-page="@cancel" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@Model.StoreId" asp-route-culture="@culture">@Text["Ws.Cancel"]</a>
+            @if (Model.Stale) { <a asp-page="./Edit" asp-route-tenantId="@Model.Workspace" asp-route-storeId="@Model.StoreId" asp-route-culture="@culture">@Text["Store.Reload"]</a> }
+            <p data-submit-status role="status" hidden>@Text["Ui.Loading"]</p>
+        </div>
+    </form>
+</section>

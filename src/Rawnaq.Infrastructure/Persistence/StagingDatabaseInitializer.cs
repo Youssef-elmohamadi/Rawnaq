@@ -9,8 +9,8 @@ namespace Rawnaq.Infrastructure.Persistence;
 
 public sealed class StagingDatabaseInitializer(RawnaqDbContext database)
 {
-    private const int ApprovedCount = 11;
-    private const string ApprovedTarget = "20261208205720_SecurityAuditHardening";
+    private const int ApprovedCount = 15;
+    private const string ApprovedTarget = "20261218182237_AiProcessing";
 
     public async Task<int> InitializeAsync(string expectedDatabase, CancellationToken cancellationToken = default)
     {
@@ -33,6 +33,9 @@ public sealed class StagingDatabaseInitializer(RawnaqDbContext database)
             if (await ScalarAsync(connection, "SELECT DATABASE()", null, cancellationToken) is not string actual ||
                 !string.Equals(actual, expectedDatabase, StringComparison.Ordinal))
                 throw new InvalidOperationException("The connected database does not match the explicit target.");
+            if (await ScalarAsync(connection, "SELECT @@default_storage_engine", null, cancellationToken) is not string engine ||
+                !string.Equals(engine, "InnoDB", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Set the Staging database default storage engine to InnoDB before initialization.");
 
             var value = await ScalarAsync(connection, "SELECT GET_LOCK(@name, 10)", lockName, cancellationToken);
             locked = value is not null && value != DBNull.Value && Convert.ToInt32(value) == 1;

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
@@ -34,7 +33,7 @@ public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmissio
         Response.Headers.CacheControl = "no-store";
         if (CheckMode() is { } error)
             return error;
-        if (Mode == "reset" && Flow is not null && ReadToken() is null)
+        if (Mode == "reset" && Request.Query.ContainsKey(nameof(Flow)) && ReadToken() is null)
         {
             CanSubmit = false;
             Feedback = "Recovery.LinkInvalid";
@@ -42,11 +41,15 @@ public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmissio
         return Page();
     }
 
-    public IActionResult OnPostStage(string? token)
+    public IActionResult OnPostStage([FromForm] string? token)
     {
         Response.Headers.CacheControl = "no-store";
         if (Mode != "reset" || token is not { Length: 64 } || !token.All(char.IsAsciiHexDigit))
-            return BadRequest();
+        {
+            CanSubmit = false;
+            Feedback = "Recovery.LinkInvalid";
+            return Page();
+        }
         var flow = Guid.NewGuid();
         Response.Cookies.Append(CookieName, state.Protect(flow.ToString("N") + token, TimeSpan.FromMinutes(30)), Options());
         return RedirectToPage("./Password", new { mode = "reset", culture = Locale, flow });
@@ -59,25 +62,38 @@ public sealed class PasswordModel(IPasswordRecovery recovery, IRecoverySubmissio
             return error;
         if (Mode == "forgot")
         {
-            if (string.IsNullOrWhiteSpace(Email))
-                Error(nameof(Email), "Registration.EmailRequired");
-            else if (Email.Length > 256 || !new EmailAddressAttribute().IsValid(Email))
-                Error(nameof(Email), "Registration.EmailInvalid");
+            ModelState.Issue(nameof(Email), FormValidation.Email(Email), text);
             if (!ModelState.IsValid)
                 return Page();
-            if (site.ConfirmationPage(Request, Locale) is { } origin)
+            if (site.PasswordResetPage(Request, Locale) is not { } resetPage)
             {
-                var route = Url.Page("./Password", new { mode = "reset", culture = Locale })!;
-                await submissions.SubmitAsync(Email!, new Uri(origin, route), cancellationToken);
+                Error(string.Empty, "Validation.MailUnavailable");
+                return Page();
             }
+            try
+            {
+                await submissions.SubmitAsync(Email!.Trim(), resetPage, cancellationToken);
+            }
+            catch (Exception errorWriting) when (errorWriting is IOException or UnauthorizedAccessException or CryptographicException)
+            {
+                Error(string.Empty, "Validation.MailUnavailable");
+                return Page();
+            }
+            CanSubmit = false;
             Feedback = "Recovery.Sent";
             return Page();
         }
 
+        if (Mode == "reset" && ReadToken() is null)
+        {
+            CanSubmit = false;
+            Feedback = "Recovery.LinkInvalid";
+            return Page();
+        }
         if (Mode == "change" && (string.IsNullOrEmpty(Current) || Current.Length > 256))
             Error(nameof(Current), "Recovery.CurrentRequired");
-        if (NewPassword is not { Length: >= 12 and <= 256 })
-            Error(nameof(NewPassword), "Recovery.PasswordLength");
+        if (string.IsNullOrWhiteSpace(NewPassword) || NewPassword.Any(char.IsControl) || NewPassword.Length is < 12 or > 256)
+            Error(nameof(NewPassword), "Validation.NewPassword");
         if (string.IsNullOrEmpty(Confirmation) || Confirmation != NewPassword)
             Error(nameof(Confirmation), "Registration.ConfirmationMismatch");
         if (!ModelState.IsValid)

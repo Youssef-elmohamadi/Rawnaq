@@ -1,1 +1,14 @@
-<div asp-validation-summary="All" class="ui-feedback ui-feedback--error" role="alert"></div>
+@{
+    var issues = ViewData.ModelState
+        .SelectMany(entry => entry.Value!.Errors.Select(error => (Field: entry.Key, Message: error.ErrorMessage)))
+        .ToArray();
+}
+<div class="ui-feedback ui-feedback--error @(issues.Length == 0 ? "validation-summary-valid" : "validation-summary-errors")"
+     role="alert" tabindex="-1" data-server-summary data-valmsg-summary="true" hidden="@(issues.Length == 0)">
+    <ul>
+        @foreach (var issue in issues)
+        {
+            <li data-error-key="@issue.Field">@(string.IsNullOrEmpty(issue.Message) ? Text["Validation.InvalidValue"] : issue.Message)</li>
+        }
+    </ul>
+</div>

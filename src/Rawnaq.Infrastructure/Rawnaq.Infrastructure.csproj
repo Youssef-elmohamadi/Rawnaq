@@ -9,8 +9,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="MySql.EntityFrameworkCore" />
     <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Accounts/Mail/brand.png" LogicalName="Rawnaq.Mail.Brand" />
     <InternalsVisibleTo Include="Rawnaq.IntegrationTests" />
   </ItemGroup>
 </Project>

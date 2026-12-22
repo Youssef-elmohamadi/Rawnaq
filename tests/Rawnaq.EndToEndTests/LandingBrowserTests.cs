@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -9,13 +8,60 @@ namespace Rawnaq.EndToEndTests;
 public sealed class LandingBrowserTests
 {
     [Fact]
+    public async Task HeroButtonsKeepTheirLabelsInsideCompactTouchTargets()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
+        Assert.SkipUnless(!string.IsNullOrWhiteSpace(channel) || File.Exists(playwright.Chromium.ExecutablePath),
+            "Playwright Chromium must be installed for browser validation.");
+        await using var app = new PublicPageFactory();
+        app.UseKestrel(0);
+        using var client = app.CreateClient();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = channel ?? "chromium" });
+        var page = await browser.NewPageAsync(new() { BaseURL = client.BaseAddress!.ToString(), ReducedMotion = ReducedMotion.Reduce });
+        var screenshots = Environment.GetEnvironmentVariable("RAWNAQ_LANDING_SCREENSHOTS");
+        if (!string.IsNullOrEmpty(screenshots))
+            Directory.CreateDirectory(screenshots);
+
+        foreach (var (width, height) in new[] { (320, 740), (390, 844), (1440, 1000) })
+        {
+            await page.SetViewportSizeAsync(width, height);
+            foreach (var culture in new[] { "en", "ar" })
+            {
+                await page.GotoAsync($"/?culture={culture}");
+                await page.EvaluateAsync("document.fonts.ready.then(() => true)");
+                var actions = page.Locator(".landing-intro .ui-row");
+                await Expect(actions.GetByRole(AriaRole.Link)).ToHaveCountAsync(2);
+                await Expect(actions.Locator(".ui-button--primary")).ToHaveAttributeAsync("href", $"/Account/Register?culture={culture}");
+                Assert.True(await actions.EvaluateAsync<bool>("""
+                    row => Array.from(row.querySelectorAll('a')).every(button => {
+                        const bounds = button.getBoundingClientRect();
+                        const label = document.createRange();
+                        label.selectNodeContents(button);
+                        const text = label.getBoundingClientRect();
+                        return bounds.height >= 44 && bounds.height <= 48 && bounds.left >= 0 && bounds.right <= innerWidth
+                            && text.left >= bounds.left && text.right <= bounds.right
+                            && text.top >= bounds.top && text.bottom <= bounds.bottom;
+                    })
+                    """), $"Hero buttons must fit at {width}px in {culture}.");
+                if (width == 390)
+                    Assert.True(await actions.EvaluateAsync<bool>("row => row.firstElementChild.offsetTop === row.lastElementChild.offsetTop"),
+                        $"Hero buttons must sit side by side at {width}px in {culture}.");
+
+                if (!string.IsNullOrEmpty(screenshots))
+                    await page.Locator(".landing-intro").ScreenshotAsync(new() { Path = Path.Combine(screenshots, $"hero-{width}-{culture}.png") });
+            }
+        }
+    }
+
+    [Fact]
     public async Task ComparisonAndJourneyWorkWithKeyboardScrollAndReducedMotion()
     {
         using var playwright = await Playwright.CreateAsync();
         var channel = Environment.GetEnvironmentVariable("RAWNAQ_TEST_BROWSER");
         Assert.SkipUnless(!string.IsNullOrWhiteSpace(channel) || File.Exists(playwright.Chromium.ExecutablePath),
             "Playwright Chromium must be installed for browser validation.");
-        using var app = new WebApplicationFactory<Program>();
+        await using var app = new PublicPageFactory("Development");
         app.UseKestrel(0);
         using var client = app.CreateClient();
         await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = channel ?? "chromium" });

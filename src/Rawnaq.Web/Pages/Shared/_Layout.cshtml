@@ -6,72 +6,191 @@
     var themeCookie = User.FindFirst(Rawnaq.Application.Accounts.IdentityAccess.ThemeClaim)?.Value
         ?? Context.Request.Cookies["Rawnaq.Theme"];
     var theme = themeCookie is "light" or "dark" ? themeCookie : "system";
-    string LocaleUrl(string locale)
+    var pageKey = (ViewContext.RouteData.Values["page"] as string) switch
     {
-        var query = Context.Request.Query.Where(pair => pair.Key is not ("culture" or "ui-culture")).ToList();
-        query.Add(new("culture", locale));
-        return Context.Request.PathBase + Context.Request.Path + QueryString.Create(query);
-    }
+        "/Account/Login" => "Login.MerchantTitle",
+        "/Admin/Login" => "Login.StaffTitle",
+        "/Account/Register" => "Registration.Title",
+        "/Account/CheckEmail" => "Registration.CheckTitle",
+        "/Account/Confirm" => "Registration.ConfirmTitle",
+        "/Account/Resend" => "Registration.ResendTitle",
+        "/Account/Password" => "Recovery.Title." + ViewContext.RouteData.Values["mode"],
+        "/Account/Challenge" or "/Admin/Challenge" => "Login.ChallengeTitle",
+        "/Account/TwoFactor" => "Mfa.Title",
+        "/Account/ConfirmEmailChange" => "Settings.ConfirmEmail",
+        "/Account/Settings" => "Settings.Title",
+        "/Account/Sessions" => "Session.Title",
+        "/Account/Scopes" => "Team.Scopes",
+        "/Account/Team" => "Team.Title",
+        "/Account/TenantSettings" => "Settings.TenantTitle",
+        "/Account/AcceptTeamInvitation" => "Team.Accept",
+        "/Admin/Index" => "Login.AdminTitle",
+        "/Admin/Staff" => "Platform.Staff",
+        "/Admin/Audit" => "Platform.Audit",
+        "/Admin/Billing/Index" => "Billing.Administration",
+        "/Admin/AI/Index" => "Ai.Administration",
+        "/Account/Billing/Wallet" => "Billing.Wallet",
+        "/Account/Billing/Purchase" => "Billing.Buy",
+        "/Account/Billing/Quote" => "Billing.Quote",
+        "/AccessDenied" => "Platform.Denied",
+        _ => null
+    };
+    if (pageKey is not null) ViewData["Title"] ??= Text[pageKey];
+
 }
 <!doctype html>
 <html lang="@culture.Name" dir="@direction" data-theme="@theme">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@Text["Site.Title"]</title>
+    <title>@(ViewData["Title"] is string title ? title + " · " : "")@Text["Site.Title"]</title>
+    @if (ViewData["Description"] is string description)
+    {
+        <meta name="description" content="@description" />
+    }
+
     <link rel="icon" href="~/brand/favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="~/brand/favicon.ico" />
     <link rel="apple-touch-icon" href="~/brand/apple-touch-icon.png" />
     <link rel="stylesheet" href="~/generated/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/journeys.css" asp-append-version="true" />
+    @if (ViewData["Dashboard"] is true)
+    {
+        <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/records.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/workspaces.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/billing.css" asp-append-version="true" />
+        @if (ViewData["MerchantShell"] is true)
+        {
+            <script defer src="~/js/workspaces.js" asp-append-version="true"></script>
+            @if (ViewContext.RouteData.Values["page"] is string projectPage && projectPage.StartsWith("/Account/Projects/", StringComparison.Ordinal))
+            {
+                <link rel="stylesheet" href="~/css/projects.css" asp-append-version="true" />
+            }
+            @if (ViewContext.RouteData.Values["page"] is string merchantPage && merchantPage.StartsWith("/Account/Stores/", StringComparison.Ordinal))
+            {
+                <link rel="stylesheet" href="~/css/stores.css" asp-append-version="true" />
+                <script defer src="~/js/stores.js" asp-append-version="true"></script>
+            }
+        }
+        else
+        {
+            <link rel="stylesheet" href="~/css/projects.css" asp-append-version="true" />
+            <script defer src="~/js/workspaces.js" asp-append-version="true"></script>
+        }
+        <script defer src="~/js/records.js" asp-append-version="true"></script>
+        <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    }
     <script defer src="~/js/site.js" asp-append-version="true"></script>
     <script defer src="~/generated/alpine.js" asp-append-version="true"></script>
 </head>
-<body class="@(ViewData["AuthShell"] is true ? "ui-auth-page" : ViewData["WorkspaceTitle"] is string ? "ui-workspace-page" : ViewData["LandingPage"] is true ? "landing-page" : "")">
+
+<body data-validation-heading="@Text["Validation.Review"]" data-validation-invalid="@Text["Validation.InvalidValue"]"
+    data-validation-required="@Text["Validation.EnterValue"]"
+    class="@(ViewData["AuthShell"] is true ? "ui-auth-page" : ViewData["WorkspaceTitle"] is string ? "ui-workspace-page" : ViewData["LandingPage"] is true ? "landing-page" : "")">
     <a class="sr-only focus:not-sr-only" href="#rawnaq-main">@Text["Ui.Skip"]</a>
+    @if (ViewData["AuthShell"] is true)
+    {
+    <header class="ui-auth-util">
+        <a class="ui-brand ui-auth-util-brand" asp-page="/Index" asp-route-culture="@culture.Name" aria-label="@Text["Site.Title"]">
+            <img class="ui-brand-light" src="@Url.Content($"~/brand/logo-{language}-light.svg")" alt="" />
+            <img class="ui-brand-dark" src="@Url.Content($"~/brand/logo-{language}-dark.svg")" alt="" />
+        </a>
+        <div class="ui-auth-util-controls">
+            <partial name="_LanguagePicker" />
+            @if (!User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.IdentityHoldClaim, "true"))
+            {
+                <partial name="_ThemeControl" model="theme" />
+            }
+        </div>
+    </header>
+    }
+    @if (ViewData["AuthShell"] is not true && ViewData["Dashboard"] is not true)
+    {
     <header class="ui-header">
         <div class="ui-frame ui-header-inner">
-            <a class="ui-brand" asp-page="/Index" aria-label="@Text["Site.Title"]">
+            <a class="ui-brand" asp-page="/Index" asp-route-culture="@culture.Name" aria-label="@Text["Site.Title"]">
                 <img class="ui-brand-light" src="@Url.Content($"~/brand/logo-{language}-light.svg")" alt="" />
                 <img class="ui-brand-dark" src="@Url.Content($"~/brand/logo-{language}-dark.svg")" alt="" />
             </a>
-            @if (ViewData["WorkspaceTitle"] is string workspaceTitle)
+            @if (ViewData["LandingPage"] is true)
             {
-                <span class="ui-workspace-heading">@workspaceTitle</span>
+                <button type="button" class="ui-drawer-toggle" data-drawer-open aria-controls="rawnaq-nav-drawer"
+                        aria-expanded="false" aria-label="@Text["Ui.Navigation"]">
+                    <partial name="Components/_Icon" model='new IconSpec("menu")' />
+                </button>
+                <div class="ui-drawer-backdrop" data-drawer-backdrop hidden></div>
             }
-            @if (ViewData["PublicNavbar"] is true)
-            {
-                <nav class="ui-public-nav" aria-label="@Text["Ui.Navigation"]">
-                    @if (ViewData["LandingPage"] is true)
-                    {
+            <div class="ui-nav-drawer" id="rawnaq-nav-drawer" data-nav-drawer>
+                @if (ViewData["LandingPage"] is true)
+                {
+                    <div class="ui-drawer-head">
+                        <strong>@Text["Site.Title"]</strong>
+                        <button type="button" class="ui-drawer-close" data-drawer-close aria-label="@Text["Ui.Close"]">
+                            <partial name="Components/_Icon" model='new IconSpec("x")' />
+                        </button>
+                    </div>
+                }
+                @if (ViewData["PublicNavbar"] is true && ViewData["LandingPage"] is true)
+                {
+                    <nav class="ui-public-nav" aria-label="@Text["Ui.Navigation"]">
                         <a class="landing-nav-link" href="#features">@Text["Landing.FeaturesNav"]</a>
-                        <a class="landing-nav-link" href="#workflow">@Text["Landing.Workflow"]</a>
-                    }
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <a asp-page="/Account/Sessions" asp-route-culture="@culture.Name">@Text["Session.Title"]</a>
-                    }
-                    else
-                    {
-                        <a asp-page="/Account/Login" asp-route-culture="@culture.Name">@Text["Login.MerchantTitle"]</a>
-                        @if (RegistrationSite.Documents is not null)
+                        <a class="landing-nav-link" href="#workflow">@Text["Landing.WorkflowNav"]</a>
+                        <a class="landing-nav-link landing-drawer-only" href="#platforms">@Text["Landing.PlatformsNav"]</a>
+                        <a class="landing-nav-link landing-drawer-only" href="#faq">@Text["Landing.Faq"]</a>
+                    </nav>
+                }
+                <div class="ui-topbar">
+                    <div class="ui-topbar-controls">
+                        <partial name="_LanguagePicker" />
+                        @if (!User.HasClaim(Rawnaq.Application.Accounts.IdentityAccess.IdentityHoldClaim, "true"))
                         {
-                            <a class="ui-button ui-button--primary" asp-page="/Account/Register" asp-route-culture="@culture.Name">@Text["Registration.Title"]</a>
+                            <partial name="_ThemeControl" model="theme" />
                         }
+                    </div>
+                    @if (ViewData["PublicNavbar"] is true)
+                    {
+                        <div class="ui-public-actions">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a class="ui-button ui-button--primary" asp-page="/Account/Home"
+                                   asp-route-culture="@culture.Name">@Text["Journey.OpenAccount"]</a>
+                            }
+                            else
+                            {
+                                <a class="ui-button ui-button--primary" asp-page="/Account/Login"
+                                   asp-route-culture="@culture.Name">@Text["Login.Submit"]</a>
+                            }
+                        </div>
                     }
-                </nav>
-            }
-            <div class="ui-topbar">
-                <nav class="ui-locale ui-segmented" aria-label="@Text["Language.Label"]">
-                    <a href="@LocaleUrl("ar")" lang="ar" aria-current="@(language == "ar" ? "true" : null)" title="العربية" aria-label="AR · العربية">ع</a>
-                    <a href="@LocaleUrl("en")" lang="en" aria-current="@(language == "en" ? "true" : null)" title="English" aria-label="EN · English">EN</a>
-                </nav>
-                <partial name="_ThemeControl" model="theme" />
+                </div>
             </div>
         </div>
     </header>
+    }
+    @if (ViewData["Dashboard"] is true)
+    {
+        @RenderBody()
+    }
+    else
+    {
     <main class="ui-frame ui-main" id="rawnaq-main" tabindex="-1">
         @RenderBody()
     </main>
+    }
+    <dialog class="ui-card journey-confirm" data-action-confirm aria-labelledby="confirm-action-title"
+            aria-describedby="confirm-action-record confirm-action-detail">
+        <partial name="Components/_Icon" model='new IconSpec("circle-alert")' />
+        <h2 id="confirm-action-title" data-default-title="@Text["Journey.Confirm"]">@Text["Journey.Confirm"]</h2>
+        <bdi id="confirm-action-record" data-confirm-record hidden></bdi>
+        <p id="confirm-action-detail" data-confirm-text></p>
+        <form method="dialog" class="ui-row">
+            <button class="ui-button ui-button--secondary" value="cancel" autofocus>@Text["Journey.Cancel"]</button>
+            <button class="ui-button ui-button--primary" value="continue">@Text["Journey.Continue"]</button>
+        </form>
+    </dialog>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
+
 </html>

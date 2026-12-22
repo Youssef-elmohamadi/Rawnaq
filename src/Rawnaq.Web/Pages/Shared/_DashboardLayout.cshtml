@@ -1,0 +1,108 @@
+@using Rawnaq.Application.Accounts
+@using Microsoft.AspNetCore.Authorization
+@using Rawnaq.Web.Pages.Account.Projects
+@inject IAuthorizationService Authorization
+@inject IMerchantTeam Teams
+@inject IAccountSettings Settings
+@{
+    Layout = "_Layout";
+    ViewData["Dashboard"] = true;
+    var staff = ViewData["StaffShell"] is true;
+    ViewData["WorkspaceTitle"] = Text[staff ? "Ui.Administration" : "Ui.Customer"];
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var held = User.HasClaim(IdentityAccess.IdentityHoldClaim, "true");
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var page = ViewContext.RouteData.Values["page"] as string;
+    var profile = signedIn ? (Model as Rawnaq.Web.Pages.Account.SettingsModel)?.Settings ?? await Settings.ReadAsync(Context.RequestAborted) : null;
+    IReadOnlyList<MerchantScope> scopes = !held && !staff && User.HasClaim(IdentityAccess.ActiveMerchantClaim, "true")
+        ? (Model as Rawnaq.Web.Pages.Account.ScopesModel)?.Scopes ?? await Teams.ScopesAsync(Context.RequestAborted) : [];
+    var selected = ViewContext.RouteData.Values["tenantId"]?.ToString() ?? Context.Request.Query["workspace"].ToString();
+    var scope = long.TryParse(selected, out var id) ? scopes.FirstOrDefault(item => item.AccountId == id) : scopes.Count == 1 ? scopes[0] : null;
+    var links = new List<DashboardLink>();
+    string Href(string target, long? tenant = null, string? mode = null) =>
+        Url.Page(target, new { culture, tenantId = tenant, workspace = tenant == null ? scope?.AccountId : null, mode })!;
+    void Add(string target, string label, string icon, string group, long? tenant = null, string? mode = null) =>
+        links.Add(new(target, Text[label], icon, Href(target, tenant, mode), group, page == target ||
+            ((target is "/Account/Stores/Index" or "/Account/Projects/Index") &&
+                page?.StartsWith(target[..^"Index".Length], StringComparison.Ordinal) == true) ||
+            (target == "/Account/Billing/Wallet" && page is "/Account/Billing/Purchase" or "/Account/Billing/Quote")));
+    if (staff && signedIn && !held)
+    {
+        foreach (var (target, key, icon, policy) in new[] {
+            ("/Admin/Index","Login.AdminTitle","layers",PlatformAccess.Home),
+            ("/Admin/Staff","Platform.Staff","users",PlatformAccess.ManageStaff),
+            ("/Admin/AI/Index","Ai.Administration","sparkles",PlatformAccess.ReadAi),
+            ("/Admin/Audit","Platform.Audit","clipboard-list",PlatformAccess.ReadAudit) })
+            if ((await Authorization.AuthorizeAsync(User, policy)).Succeeded)
+                Add(target,key,icon,"Ui.Administration");
+        foreach (var permission in new[] { PlatformAccess.ReadCredits, PlatformAccess.ApprovePayments, PlatformAccess.ReadEvidence,
+            PlatformAccess.AdjustCredits, PlatformAccess.ReadPackages, PlatformAccess.WritePackages, PlatformAccess.ReadRates, PlatformAccess.WriteRates, PlatformAccess.WriteChannels })
+        {
+            if (!(await Authorization.AuthorizeAsync(User, permission)).Succeeded) continue;
+            Add("/Admin/Billing/Index", "Billing.Administration", "credit-card", "Ui.Administration");
+            break;
+        }
+    }
+    if (scopes.Count > 0)
+    {
+        Add("/Account/Scopes","Team.Scopes","building-2","Ui.Customer");
+        if (scope is not null)
+        {
+            if (await Teams.AllowsAsync(scope.AccountId, MerchantPermission.View, Context.RequestAborted))
+            {
+                Add("/Account/Stores/Index","Store.List","store","Ui.Customer",scope.AccountId);
+                Add("/Account/Projects/Index","Project.List","layers","Ui.Customer",scope.AccountId);
+            }
+            if (scope.AvailableCredits.HasValue ||
+                await Teams.AllowsAsync(scope.AccountId, MerchantPermission.Consume, Context.RequestAborted) ||
+                await Teams.AllowsAsync(scope.AccountId, MerchantPermission.Purchase, Context.RequestAborted))
+                Add("/Account/Billing/Wallet", "Billing.Wallet", "wallet", "Ui.Customer", scope.AccountId);
+            if (scope.CanOpenTeam) Add("/Account/Team","Team.Title","users","Ui.Customer",scope.AccountId);
+            Add("/Account/TenantSettings","Settings.TenantTitle","settings","Ui.Customer",scope.AccountId);
+        }
+    }
+    if (signedIn)
+    {
+        Add("/Account/Settings","Settings.Title","settings","Journey.Personal");
+        if (!held)
+        {
+            Add("/Account/TwoFactor","Mfa.Title","shield-check","Journey.Personal");
+            Add("/Account/Sessions","Session.Title","monitor","Journey.Personal");
+            Add("/Account/Password","Recovery.Title.change","key","Journey.Personal",mode:"change");
+        }
+    }
+    var name = profile?.Preferences.Name ?? Text["Journey.Personal"];
+    var role = staff && profile?.StaffRoles.Count > 0 ? string.Join(" · ",profile.StaffRoles.Select(r => Text["Platform.Role." + r]))
+        : scope is not null ? Text["Team.Role." + scope.Role] : Text[staff ? "Ui.Administration" : "Journey.Personal"];
+    var canCreate = scopes.Count > 0 && ((Model as Rawnaq.Web.Pages.Account.ScopesModel)?.CanCreate ??
+        await Settings.CanCreateWorkspaceAsync(Context.RequestAborted));
+    var home = links.FirstOrDefault()?.Url ?? Url.Page("/Index", new { culture })!;
+    ProjectBreadcrumbTrail? projectTrail = null;
+    if (Model is ProjectPageModel project && scope is { } workspace && workspace.AccountId == project.Workspace &&
+        links.Any(link => link.Active && link.Page == "/Account/Projects/Index"))
+    {
+        var workspaceName = string.IsNullOrWhiteSpace(workspace.Name) ? Text["Ws.Unnamed"] : workspace.Name;
+        var workspacePage = workspace.CanOpenTeam ? "/Account/Team" : "/Account/TenantSettings";
+        var storeCrumb = project.ActiveStore is { } store
+            ? new BreadcrumbSpec(store.Name, Url.Page("/Account/Stores/Details", new { tenantId = project.Workspace, storeId = store.Id, culture }))
+            : null;
+        projectTrail = new(new(links[0].Label, home), new(workspaceName, Href(workspacePage, workspace.AccountId)),
+            storeCrumb, project.ProjectBreadcrumbs());
+    }
+    ViewData["MerchantShell"] = !staff;
+    var shell = new DashboardShell(home, name, role,
+        string.IsNullOrWhiteSpace(name) ? "R" : StringInfo.GetNextTextElement(name.Trim()), links, scopes, scope, held, canCreate, projectTrail);
+}
+<div class="dash" data-dashboard data-layout="@(staff ? "administration" : "customer")">
+    <partial name="Dashboard/_Sidebar" model="shell" />
+    <div class="dash-column">
+        <partial name="Dashboard/_Topbar" model="shell" />
+        <main class="dash-main" id="rawnaq-main" tabindex="-1">
+            <partial name="Dashboard/_Breadcrumbs" model="shell" />
+            @RenderBody()
+        </main>
+    </div>
+    <dialog class="dash-drawer" aria-label="@Text["Ui.Navigation"]"></dialog>
+    <partial name="Dashboard/_Search" model="shell" />
+</div>
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

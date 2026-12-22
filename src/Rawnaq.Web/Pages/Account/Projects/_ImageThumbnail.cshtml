@@ -1,0 +1,11 @@
+@model ProjectImageThumbnail
+@{
+    var route = new { tenantId = Model.Workspace, projectId = Model.ProjectId, image = Model.ImageId, culture = Model.Culture };
+}
+<a class="project-thumbnail" href="@Url.Page("./Images", "Content", route)"
+   data-project-image-preview data-image-label="@Model.Label" aria-label="@Text["Project.PreviewImageNamed", Model.Label]"
+   data-image-download="@Url.Page("./Images", "Content", new { route.tenantId, route.projectId, route.image, route.culture, download = true })">
+    <partial name="Components/_Icon" model='new IconSpec("image")' />
+    <img class="project-thumbnail-image" src="@Url.Page("./Images", "Thumbnail", route)"
+         loading="lazy" decoding="async" alt="" width="48" height="48" />
+</a>

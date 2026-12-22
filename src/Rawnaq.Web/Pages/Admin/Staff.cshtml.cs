@@ -4,15 +4,17 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Rawnaq.Application.Accounts;
+using Rawnaq.Web.Accounts;
+using Rawnaq.Web.Localization;
 
 namespace Rawnaq.Web.Pages.Admin;
 
 [EnableRateLimiting(PlatformAccess.AttemptPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class StaffModel(IPlatformStaffAccess access) : PageModel
+public sealed class StaffModel(IPlatformStaffAccess access, UiText text) : PageModel
 {
     [BindProperty(SupportsGet = true)] public long After { get; set; }
-    [BindProperty] public StaffChangeInput Input { get; set; } = new();
+    public StaffChangeInput Input { get; private set; } = new();
     [TempData] public string? StaffNotice { get; set; }
     public IReadOnlyList<PlatformStaff> Staff { get; private set; } = [];
     public bool Verified { get; private set; }
@@ -31,12 +33,21 @@ public sealed class StaffModel(IPlatformStaffAccess access) : PageModel
 
     public async Task<IActionResult> OnPostVerifyAsync(string? password, string? code, CancellationToken cancellationToken)
     {
-        ModelState.Clear();
+        ModelState.CheckProof("verify", password, code, true, text);
+        if (!ModelState.IsValid) { await LoadAsync(cancellationToken); return Page(); }
         return await CompleteAsync(await access.ReauthenticateAsync(password ?? "", code ?? "", cancellationToken), cancellationToken);
     }
 
-    public async Task<IActionResult> OnPostChangeAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostChangeAsync([Bind(Prefix = "Input")] StaffChangeInput input, CancellationToken cancellationToken)
     {
+        Input = input;
+        if (input.Action is "assign" or "remove" && !PlatformAccess.Roles.Contains(input.Value ?? ""))
+            ModelState.Issue("Input.Value", "Validation.SelectRole", text);
+        if (input.Action is "allow" or "deny" or "clear" && !PlatformAccess.Permissions.Any(p => p.Code == input.Value))
+            ModelState.Issue("Input.Value", "Validation.SelectPermission", text);
+        if (input.Reason is not ("RoleChange" or "AccessReview" or "Security"))
+            ModelState.Issue("Input.Reason", "Validation.SelectReason", text);
+
         var result = ModelState.IsValid
             ? await access.ChangeAsync(new PlatformStaffChange(Input.TargetId, Input.Action, Input.Value, Input.Reason), cancellationToken)
             : PlatformAccessResult.Invalid;

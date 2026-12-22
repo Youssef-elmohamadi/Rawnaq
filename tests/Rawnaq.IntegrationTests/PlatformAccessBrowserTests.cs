@@ -233,14 +233,53 @@ public sealed class PlatformAccessBrowserTests
             await using var scope = app.Services.CreateAsyncScope();
             var bootstrap = scope.ServiceProvider.GetRequiredService<IPlatformBootstrap>();
             var address = $"phase251-{Guid.NewGuid():N}@example.invalid";
+            var prompts = 0;
+            var authenticatorPrompts = 0;
+            string? initialCode = null;
+            string? displayedKey = null;
             var result = await bootstrap.ProvisionAsync(new PlatformBootstrapRequest(address, "First supervisor", Password,
-                NextCode, () => ReadLocalVerificationCode(address)), cancellation);
+                key =>
+                {
+                    if (++authenticatorPrompts == 1)
+                    {
+                        displayedKey = key;
+                        clock.Advance(TimeSpan.FromSeconds(20));
+                        return "invalid";
+                    }
+                    if (!string.Equals(displayedKey, key, StringComparison.Ordinal))
+                        Assert.Fail("The retry changed the displayed authenticator key.");
+                    using var verificationScope = app.Services.CreateScope();
+                    var verificationDb = verificationScope.ServiceProvider.GetRequiredService<RawnaqDbContext>();
+                    Assert.False(verificationDb.Users.Any(user => user.Email == address));
+                    return NextCode(key);
+                }, () =>
+                {
+                    switch (++prompts)
+                    {
+                        case 1:
+                            initialCode = ReadLocalVerificationCode(address);
+                            Assert.NotNull(initialCode);
+                            return "invalid";
+                        case 2:
+                            clock.Advance(TimeSpan.FromSeconds(31));
+                            return "R";
+                        case 3:
+                            return initialCode;
+                        default:
+                            clock.Advance(TimeSpan.FromMinutes(4) + TimeSpan.FromSeconds(19));
+                            return ReadLocalVerificationCode(address);
+                    }
+                }), cancellation);
             Assert.Equal(PlatformAccessResult.Success, result);
+            Assert.Equal(4, prompts);
+            Assert.Equal(2, authenticatorPrompts);
             var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
             var user = await users.FindByEmailAsync(address);
             Assert.NotNull(user);
             Assert.True(user.EmailConfirmed && user.TwoFactorEnabled);
             var fixture = (user.Id, address, (await users.GetAuthenticatorKeyAsync(user))!);
+            if (!string.Equals(displayedKey, fixture.Item3, StringComparison.Ordinal))
+                Assert.Fail("The protected authenticator key did not round-trip.");
             fixtures.Add(fixture);
             return fixture;
         }

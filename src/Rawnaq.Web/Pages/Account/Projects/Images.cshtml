@@ -1,0 +1,162 @@
+@page "/Account/Projects/{tenantId:long}/{projectId:long}/images"
+@model ImagesModel
+@{
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var culture = Model.Culture;
+    var canChange = Model.CanEdit && Model.View.Row.Step >= ProjectStep.Upload;
+    var notice = Model.ReadNotice();
+    ViewData["Title"] = Text["Project.ImageManager"];
+}
+<section class="ws-page project-page">
+    <header class="ws-heading">
+        <div class="project-heading">
+            <a class="project-link" asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.Review"]</a>
+            <h1>@Text["Project.ImageManager"]</h1>
+        </div>
+        <partial name="_Status" model="Model.View.Row.Status" />
+    </header>
+    @if (Model.View.Row.Step >= ProjectStep.Upload)
+    {
+        <partial name="_Journey" model="Model" />
+        <a class="project-link" asp-page="./Details" asp-route-section="mapping" asp-route-tenantId="@workspace"
+           asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.Mapping"]</a>
+    }
+    @if (notice is not null)
+    { <partial name="Components/_Feedback" model='new FeedbackSpec(Text[notice], FeedbackKind.Success)' /> }
+    <partial name="Components/_ValidationSummary" />
+    <form class="ws-panel project-controls" method="get">
+        <input type="hidden" name="culture" value="@culture" /><input type="hidden" name="productId" value="@Model.ProductId" />
+        <div class="ui-field"><label for="image-filter">@Text["Project.Filter"]</label>
+            <select name="filter" id="image-filter">
+                <option value="">@Text["Project.All"]</option>
+                @foreach (var filter in Enum.GetValues<MatchState>())
+                { <option value="@filter" selected="@(filter == Model.Filter)">@Text["Project.Match." + filter]</option> }
+            </select>
+        </div>
+        <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+        @if (Model.Listing.Items.Count > 0 && (Model.ProductId.HasValue || Model.Filter.HasValue))
+        { <a class="records-link" asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">@Text["Crud.Clear"]</a> }
+    </form>
+    @if (Model.Listing.Items.Count == 0)
+    {
+        var hasImages = Model.View.Row.Images > 0;
+        var scopedToProduct = Model.ProductId.HasValue;
+        var allImages = Url.Page("./Images", new { tenantId = workspace, projectId = project, culture });
+        ProjectEmptyState empty;
+        if (hasImages && Model.Filter.HasValue)
+        {
+            empty = new("Project.Empty.ImageResults", "Project.Empty.ImageResultsHelp",
+                ("Store.ClearFilters", Url.Page("./Images", new { tenantId = workspace, projectId = project, productId = Model.ProductId, culture })),
+                scopedToProduct ? ("Project.AllImages", allImages) : null, "search");
+        }
+        else if (hasImages && scopedToProduct)
+        {
+            empty = new("Project.Empty.ProductImages", canChange ? "Project.Empty.AssignImagesHelp" : null,
+                ("Project.AllImages", allImages), Icon: "image");
+        }
+        else
+        {
+            var preferencesRequired = Model.CanEdit && Model.View.Row.Step < ProjectStep.Upload;
+            empty = new("Project.Empty.Images", canChange ? "Project.Empty.ImagesHelp" : preferencesRequired ? "Project.PreferencesRequired" : null,
+                Model.CanEdit ? (canChange ? "Project.Upload" : "Project.Preferences",
+                    Url.Page("./Details", new { tenantId = workspace, projectId = project, section = canChange ? "upload" : "preferences", culture })) : null,
+                Icon: "image");
+        }
+        <partial name="_EmptyState" model="empty" />
+    }
+    else
+    {
+        <ul class="project-image-list">
+        @foreach (var image in Model.Listing.Items)
+        {
+            <li class="ws-panel" id="image-@image.Id">
+                <partial name="_ImageThumbnail" model="new ProjectImageThumbnail(workspace, project, image.Id, culture, image.Name)" />
+                <div>
+                    <div class="ws-row project-image-heading">
+                        <h2><bdi>@image.Name</bdi></h2>
+                        <span class="ws-badge">@Text["Project.Match." + image.Match]</span>
+                        @if (image.ProductId.HasValue && image.Order == 0)
+                        { <span class="ws-badge">@Text["Project.PrimaryImage"]</span> }
+                        @if (image.ProductId is { } product)
+                        {
+                            <a class="project-link" asp-page="./Product" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                               asp-route-productId="@product" asp-route-culture="@culture">
+                                <bdi>@(image.ProductName ?? Text["Project.UnnamedProduct"])</bdi>
+                            </a>
+                        }
+                        <partial name="_ImageActions" model="new ProjectImageActions(Model, image, Model.Filter, Model.ProductId, Model.Listing.Page, Model.Editing == image.Id)" />
+                    </div>
+                    @if (canChange && Model.Editing == image.Id)
+                    {
+                        <form class="project-controls" method="get">
+                            <input type="hidden" name="culture" value="@culture" /><input type="hidden" name="filter" value="@Model.Filter" />
+                            <input type="hidden" name="p" value="@Model.Listing.Page" /><input type="hidden" name="productId" value="@Model.ProductId" />
+                            <input type="hidden" name="edit" value="@image.Id" />
+                            <div class="ui-field"><label for="assignment-search">@Text["Project.SearchProducts"]</label>
+                                <input type="search" name="search" id="assignment-search" maxlength="160" value="@Model.Search" /></div>
+                            <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+                        </form>
+                        @if (Model.View.Row.Products == 0)
+                        {
+                            <p>@Text["Project.Empty.AssignProduct"]</p>
+                            <a class="project-link" asp-page="./Product" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                               asp-route-culture="@culture">@Text["Project.AddManually"]</a>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.Search) && Model.Options.Count == 0)
+                        { <p>@Text["Project.Empty.ProductResultsHelp"]</p> }
+                        else
+                        { <p>@Text["Project.ProductChoices"]</p> }
+                        <form method="post" asp-page-handler="Change" asp-route-culture="@culture" data-single-submit>
+                            <input type="hidden" name="version" value="@Model.View.Version" /><input type="hidden" name="image" value="@image.Id" />
+                            <input type="hidden" name="filter" value="@Model.Filter" /><input type="hidden" name="productId" value="@Model.ProductId" />
+                            <input type="hidden" name="p" value="@Model.Listing.Page" /><input type="hidden" name="search" value="@Model.Search" />
+                            <div class="records-grid">
+                                <div class="ui-field"><label for="assignment-product">@Text["Project.AssignProduct"]</label>
+                                    <select id="assignment-product" name="product" aria-describedby="assignment-error">
+                                        <option value="">@Text["Project.LeaveUnassigned"]</option>
+                                        @if (image.ProductId is { } current && Model.Options.All(option => option.Id != current) &&
+                                             Model.Candidates.All(option => option.Id != current))
+                                        { <option value="@current" selected="@(Model.SelectedProduct == current)">@(image.ProductName ?? Text["Project.UnnamedProduct"])</option> }
+                                        @if (Model.Candidates.Count > 0)
+                                        {
+                                            <optgroup label="@Text["Project.MatchCandidates"]">
+                                                @foreach (var choice in Model.Candidates)
+                                                { <option value="@choice.Id" selected="@(Model.SelectedProduct == choice.Id)">@(choice.Name ?? Text["Project.UnnamedProduct"]) · @choice.Sku · #@choice.Id</option> }
+                                            </optgroup>
+                                        }
+                                        @foreach (var choice in Model.Options.Where(option => Model.Candidates.All(candidate => candidate.Id != option.Id)))
+                                        { <option value="@choice.Id" selected="@(Model.SelectedProduct == choice.Id)">@(choice.Name ?? Text["Project.UnnamedProduct"]) · @choice.Sku · #@choice.Id</option> }
+                                    </select>
+                                    <span id="assignment-error" class="field-validation-error">@(ViewData.ModelState["product"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+                                </div>
+                                <div class="ui-field"><label for="assignment-order">@Text["Project.Order"]</label>
+                                    <input name="order" id="assignment-order" value="@Model.SelectedOrder" type="number" min="0" max="25000" aria-describedby="order-error" />
+                                    <span id="order-error" class="field-validation-error">@(ViewData.ModelState["order"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+                                </div>
+                            </div>
+                            <div class="ws-row">
+                                <label><input type="checkbox" name="primary" value="true" checked="@Model.SelectedPrimary" /> @Text["Project.MakePrimary"]</label>
+                                <button class="ui-button ws-primary" type="submit">@Text["Project.Save"]</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </li>
+        }
+        </ul>
+        <partial name="_ImagePreview" />
+    }
+    @if (Model.Listing.Pages > 1)
+    {
+        <nav class="billing-pagination" aria-label="@Text["Project.Pagination"]">
+            @foreach (var (p, label) in new[] { (Model.Listing.Page - 1, "Project.Previous"), (Model.Listing.Page + 1, "Project.Next") })
+            {
+                if (p > 0 && p <= Model.Listing.Pages)
+                { <a class="ui-button ws-secondary" asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                     asp-route-filter="@Model.Filter" asp-route-productId="@Model.ProductId" asp-route-p="@p" asp-route-culture="@culture">@Text[label]</a> }
+            }
+            <span>@Text["Project.PageNumber", Model.Listing.Page, Model.Listing.Pages]</span>
+        </nav>
+    }
+</section>

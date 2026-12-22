@@ -44,8 +44,21 @@ public sealed class RegisterModel(RegistrationSite site, IRegistration registrat
             return Page();
         }
 
-        await registration.RegisterAsync(new MerchantRegistration(Input.Name, Input.Email, Input.Password, locale,
+        var outcome = await registration.RegisterAsync(new MerchantRegistration(Input.Name, Input.Email, Input.Password, locale,
             documents.TermsVersion, documents.PrivacyVersion), confirmation, cancellationToken);
+        if (outcome != RegistrationOutcome.Accepted)
+        {
+            var (field, message) = outcome switch
+            {
+                RegistrationOutcome.InvalidName => ("Input.Name", "Validation.DisplayName"),
+                RegistrationOutcome.InvalidEmail => ("Input.Email", "Registration.EmailInvalid"),
+                RegistrationOutcome.InvalidPassword => ("Input.Password", "Validation.NewPassword"),
+                _ => (string.Empty, "Validation.SaveFailed")
+            };
+            ModelState.AddModelError(field, text[message]);
+            Input.Password = Input.Confirmation = "";
+            return Page();
+        }
         return RedirectToPage("./CheckEmail", new { culture = locale });
     }
 

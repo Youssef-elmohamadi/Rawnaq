@@ -1,0 +1,35 @@
+@model Rawnaq.Web.Pages.Account.TeamModel
+@using Rawnaq.Application.Accounts
+@{
+    var team = Model.Team!;
+    var writable = ViewData["TeamWritable"] is true;
+}
+@foreach (var member in team.Members)
+{
+    var editor = "member-" + member.UserId;
+    var removeId = "remove-" + member.UserId;
+    <tr><th scope="row"><bdi>@member.Name</bdi></th>
+        <td><span class="ws-badge">@Text["Team.Role." + member.Role]</span></td><td>@Text["Ws.Active"]</td>
+        <td>
+            @if (MerchantPermissions.CanManage(team.Role, member.Role))
+            {
+                <details class="ui-dropdown ws-menu">
+                    <summary aria-label="@Text["Crud.Actions"] · @member.Name">•••</summary>
+                    <div class="ws-menu-items">
+                        @if (writable) { <button type="button" commandfor="@editor" command="show-modal" data-ws-open="@editor">@Text["Ws.EditAccess"]</button> }
+                        <button type="button" data-ws-open="@removeId" commandfor="@removeId" command="show-modal" class="ws-danger-text">@Text["Team.Remove"]</button>
+                    </div>
+                </details>
+                @if (writable) { <partial name="Dashboard/_WorkspaceMemberDialog" model='new WorkspaceMemberEditor(Model, member)' /> }
+                <dialog class="ws-dialog" id="@removeId" data-ws-modal open="@(Model.RemovingMember && Model.EditingMember == member.UserId)" aria-label="@Text["Team.Remove"]">
+                    @if (Model.RemovingMember && Model.EditingMember == member.UserId && !ViewData.ModelState.IsValid) { <partial name="Components/_ValidationSummary" /> }
+                    <h2>@Text["Ws.RemoveTitle", member.Name]</h2><p>@Text["Ws.RemoveDetail"]</p>
+                    <form method="post" asp-page-handler="Member" asp-route-tenantId="@Model.TenantId" asp-route-culture="@CultureInfo.CurrentUICulture.Name">
+                        <input type="hidden" name="memberId" value="@member.UserId" /><input type="hidden" name="remove" value="true" />
+                        <div class="ws-row"><button type="submit" class="ui-button ws-danger">@Text["Team.Remove"]</button><partial name="Dashboard/_WorkspaceCancel" model='removeId' /></div>
+                    </form>
+                </dialog>
+            }
+        </td>
+    </tr>
+}

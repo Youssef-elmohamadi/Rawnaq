@@ -2,27 +2,6 @@
 @model Admin.AuditModel
 @{ Layout = "_AdministrationLayout"; }
 <section class="ui-stack">
-    <header class="ui-workspace-page-heading"><div><h1>@Text["Platform.Audit"]</h1><p>@Text["Redesign.Admin.Audit"]</p></div></header>
-    @if (Model.Entries.Count == 0)
-    {
-        <p>@Text["Platform.EmptyAudit"]</p>
-    }
-    @foreach (var entry in Model.Entries)
-    {
-        <article class="ui-card ui-stack ui-audit-entry">
-            <div class="ui-workspace-record">
-                <span class="ui-workspace-icon"><partial name="Components/_Icon" model='new IconSpec("clipboard-list")' /></span>
-                <h2>@Text[$"Platform.Action.{entry.Action}"]</h2>
-                <time datetime="@entry.AtUtc.ToString("yyyy-MM-ddTHH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture)">@entry.AtUtc.ToString("g") UTC</time>
-            </div>
-            <dl class="ui-audit-fields">
-                <dt>@Text["Platform.Actor"]</dt><dd><bdi>@(entry.ActorId?.ToString() ?? Text["Platform.System"])</bdi></dd>
-                <dt>@Text["Platform.Target"]</dt><dd><bdi>@Text[$"Platform.EntityType.{entry.EntityType}"] #@entry.TargetId</bdi></dd>
-                <dt>@Text["Platform.Reason"]</dt><dd>@Text[$"Platform.Reason.{entry.Reason}"]</dd>
-                <dt>@Text["Platform.Before"]</dt><dd><bdi>@entry.Before</bdi></dd>
-                <dt>@Text["Platform.After"]</dt><dd><bdi>@entry.After</bdi></dd>
-                <dt>@Text["Platform.Reference"]</dt><dd><bdi>@entry.CorrelationId</bdi></dd>
-            </dl>
-        </article>
-    }
+    <partial name="Dashboard/_PageHeader" model='new DashboardHeading(Text["Platform.Audit"], Text["Redesign.Admin.Audit"])' />
+    <partial name="Dashboard/_RecordList" model='new DashboardList("audit", "Crud.History", ["Platform.Action", "Platform.Target", "Crud.Date", "Crud.Details"], "Dashboard/_AuditRows", Model, Model.Entries.Count, "Platform.EmptyAudit", Facet: "Platform.Action", DateLabel: "Crud.Date", ScopeNote: "Crud.AuditBatch", Sortable: [0, 1, 2])' />
 </section>

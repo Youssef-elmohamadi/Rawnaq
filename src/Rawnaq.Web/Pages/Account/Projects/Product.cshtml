@@ -1,0 +1,107 @@
+@page "/Account/Projects/{tenantId:long}/{projectId:long}/product/{productId:long?}"
+@model ProductModel
+@{
+    var product = Model.Product;
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var culture = Model.Culture;
+    var canChange = Model.CanEdit && Model.View.Row.Step >= ProjectStep.Upload;
+    var title = product is null ? Text["Project.AddProduct"] : Model.Values.GetValueOrDefault(ProductField.Name) ?? Text["Project.UnnamedProduct"];
+    ProductField[] basicFields =
+        [ProductField.Name, ProductField.Sku, ProductField.Category, ProductField.Brand, ProductField.Price, ProductField.DiscountedPrice,
+            ProductField.Stock, ProductField.Description];
+    var moreFields = Enum.GetValues<ProductField>().Where(field => field != ProductField.Ignore && !basicFields.Contains(field)).ToArray();
+    var showMore = moreFields.Any(field => ViewData.ModelState[$"values[{field}]"]?.Errors.Count > 0) ||
+        product is { Issues: not null } && CatalogRules.ValidationIssues(product.Values).Any(issue => moreFields.Contains(issue.Field));
+    ViewData["Title"] = title;
+}
+<section class="ws-page project-page">
+    <header class="ws-heading">
+        <div class="project-heading">
+            <a class="project-link" asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">@Text["Project.Review"]</a>
+            <h1><bdi>@title</bdi></h1>
+        </div>
+        <partial name="_Status" model="Model.View.Row.Status" />
+    </header>
+    @if (product?.Issues is { } issues)
+    {
+        <div class="ui-feedback ui-feedback--error" role="status"><ul>
+            @foreach (var issue in issues.Split('|')) { <li>@Text[issue]</li> }
+        </ul></div>
+    }
+    <form class="ws-panel" method="post" asp-route-culture="@culture" data-single-submit data-watch-edits>
+        <partial name="Components/_ValidationSummary" />
+        <input type="hidden" name="version" value="@Model.View.Version" />
+        <fieldset class="project-fields" disabled="@(!canChange)">
+            <legend>@Text["Project.ProductData"]</legend>
+            <partial name="_ProductFields" model="new ProductEditorFields(Model, basicFields)" />
+            <details class="ws-history project-optional" open="@showMore" data-project-more-product>
+                <summary>@Text["Project.MoreProductDetails"]</summary>
+                <partial name="_ProductFields" model="new ProductEditorFields(Model, moreFields)" />
+            </details>
+        </fieldset>
+        @if (canChange)
+        {
+            <div class="ws-row">
+                <button class="ui-button ws-primary" type="submit">@Text["Project.Save"]</button>
+                <a class="ui-button ws-secondary" asp-page="./Review" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                   asp-route-culture="@culture">@Text["Project.Cancel"]</a>
+            </div>
+        }
+    </form>
+    @if (product is not null)
+    {
+        <section class="ws-panel">
+            <h2>@Text["Project.Images"]</h2>
+            @if (product.Images.Count == 0)
+            {
+                var hasImages = Model.View.Row.Images > 0;
+                var empty = new ProjectEmptyState("Project.Empty.ProductImages",
+                    canChange ? (hasImages ? "Project.Empty.AssignImagesHelp" : "Project.Empty.ImagesHelp") : null,
+                    hasImages
+                        ? ("Project.AllImages", Url.Page("./Images", new { tenantId = workspace, projectId = project, culture }))
+                        : canChange
+                            ? ("Project.Upload", Url.Page("./Details", new { tenantId = workspace, projectId = project, section = "upload", culture }))
+                            : null, Icon: "image");
+                <partial name="_EmptyState" model="empty" />
+            }
+            else
+            {
+                <ul class="project-file-list">
+                    @foreach (var image in product.Images)
+                    {
+                        <li class="project-product-image">
+                            <div class="record-name">
+                                <partial name="_ImageThumbnail" model="new ProjectImageThumbnail(workspace, project, image.Id, culture, image.Name)" />
+                                <bdi>@image.Name</bdi>
+                                @if (image.Order == 0)
+                                { <span class="ws-badge">@Text["Project.PrimaryImage"]</span> }
+                            </div>
+                            <partial name="_ImageActions" model="new ProjectImageActions(Model, image, ProductId: product.Id)" />
+                        </li>
+                    }
+                </ul>
+                <a class="project-link" asp-page="./Images" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-productId="@product.Id"
+                   asp-route-culture="@culture">@Text["Project.ProductImages"]</a>
+            }
+        </section>
+        @if (product.Original is { } original)
+        {
+            <details class="ws-panel ws-history">
+                <summary>@Text["Project.Original", product.SourceRow ?? 0]</summary>
+                <ol class="project-original">
+                    @foreach (var value in original) { <li><bdi>@value</bdi></li> }
+                </ol>
+            </details>
+        }
+        @if (canChange)
+        {
+            <form method="post" asp-page="./Review" asp-page-handler="Remove" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">
+                <input type="hidden" name="version" value="@Model.View.Version" /><input type="hidden" name="selected" value="@product.Id" />
+                <button class="ui-button ws-secondary ws-danger-text" type="submit" data-confirm="@Text["Project.RemoveProductConfirm"]" data-record="@title" data-danger>@Text["Project.RemoveProduct"]</button>
+            </form>
+        }
+    }
+    @if (product is not null && product.Images.Count > 0)
+    { <partial name="_ImagePreview" /> }
+</section>

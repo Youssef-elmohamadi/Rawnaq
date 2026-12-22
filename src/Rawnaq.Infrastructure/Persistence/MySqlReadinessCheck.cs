@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -21,15 +22,23 @@ internal sealed class MySqlReadinessCheck(IServiceScopeFactory scopeFactory, IHo
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("MySQL is unavailable.");
 
-        await database.Database.OpenConnectionAsync(cancellationToken);
-        await using var versionCheck = database.Database.GetDbConnection().CreateCommand();
-        versionCheck.CommandText = "SELECT VERSION()";
-        if (await versionCheck.ExecuteScalarAsync(cancellationToken) is not string version ||
-            !DatabaseProvider.MatchesVersion(version, DatabaseProvider.For(database)))
-            return HealthCheckResult.Unhealthy("The server version does not match the configured database engine.");
+        try
+        {
+            await database.Database.OpenConnectionAsync(cancellationToken);
+            await using var versionCheck = database.Database.GetDbConnection().CreateCommand();
+            versionCheck.CommandText = "SELECT VERSION()";
+            if (await versionCheck.ExecuteScalarAsync(cancellationToken) is not string version ||
+                !DatabaseProvider.MatchesVersion(version, DatabaseProvider.For(database)))
+                return HealthCheckResult.Unhealthy("Rawnaq STG-DB-ENGINE: check the configured provider and server series.");
 
-        return (await database.Database.GetPendingMigrationsAsync(cancellationToken)).Any()
-            ? HealthCheckResult.Unhealthy("The Staging schema has pending migrations.")
-            : HealthCheckResult.Healthy();
+            var applied = await database.Database.GetAppliedMigrationsAsync(cancellationToken);
+            return database.Database.GetMigrations().SequenceEqual(applied)
+                ? HealthCheckResult.Healthy()
+                : HealthCheckResult.Unhealthy("Rawnaq STG-DB-HISTORY: check the deployed migration history and run the approved initializer if needed.");
+        }
+        catch (DbException)
+        {
+            return HealthCheckResult.Unhealthy("Rawnaq STG-DB-CONNECTION: check TLS, database reachability and runtime account privileges.");
+        }
     }
 }

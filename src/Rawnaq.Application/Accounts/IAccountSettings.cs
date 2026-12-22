@@ -13,7 +13,10 @@ public enum NotificationChannel { Email, InApp }
 
 public sealed record NotificationPreference(OptionalNotification Event, NotificationChannel Channel, bool Enabled);
 public sealed record AccountPreferences(string Name, string Locale, string Theme, IReadOnlyList<NotificationPreference> Notifications);
-public sealed record PersonalSettings(string Email, bool UsesMfa, AccountPreferences Preferences, DeletionView Deletion);
+public sealed record PersonalSettings(string Email, bool UsesMfa, AccountPreferences Preferences, DeletionView Deletion)
+{
+    public IReadOnlyList<string> StaffRoles { get; init; } = [];
+}
 public sealed record TenantSettings(string Name, bool IsOwner, bool UsesMfa, DeletionView Deletion);
 
 public interface IAccountSettings
@@ -23,8 +26,10 @@ public interface IAccountSettings
     Task<bool> SetThemeAsync(string theme, CancellationToken cancellationToken);
     Task<AccountSettingResult> RequestEmailAsync(string email, string password, string code, Uri landing, CancellationToken cancellationToken);
     Task<AccountSettingResult> ConfirmEmailAsync(string token, CancellationToken cancellationToken);
+    Task<bool> CanCreateWorkspaceAsync(CancellationToken cancellationToken);
+    Task<long?> CreateWorkspaceAsync(string name, Guid submissionId, CancellationToken cancellationToken);
     Task<TenantSettings?> ReadTenantAsync(long accountId, CancellationToken cancellationToken);
     Task<AccountSettingResult> RenameTenantAsync(long accountId, string name, CancellationToken cancellationToken);
     Task<AccountSettingResult> LeaveAsync(long accountId, CancellationToken cancellationToken);
-    Task<AccountSettingResult> ChangeDeletionAsync(long? accountId, bool cancel, string password, string code, CancellationToken cancellationToken);
+    Task<AccountSettingResult> ChangeDeletionAsync(long? accountId, bool cancel, string password, string code, CancellationToken cancellationToken, string? expectedName = null);
 }

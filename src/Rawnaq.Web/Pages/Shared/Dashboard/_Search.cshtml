@@ -1,0 +1,17 @@
+@model DashboardShell
+<dialog class="dash-palette" aria-label="@Text["Dash.Search"]">
+    <header><partial name="Components/_Icon" model='new IconSpec("search")' />
+        <input type="search" autofocus aria-label="@Text["Dash.Search"]" placeholder="@Text["Dash.Search"]" />
+        <form method="dialog"><button class="dash-icon" aria-label="@Text["Ui.Close"]"><partial name="Components/_Icon" model='new IconSpec("x")' /></button></form>
+    </header>
+    <nav>
+        @foreach (var link in Model.Links)
+        { <a href="@link.Url"><partial name="Components/_Icon" model="new IconSpec(link.Icon)" />@link.Label</a> }
+        @if (!Model.Held && Model.Links.FirstOrDefault(link => link.Page == "/Account/Settings") is { } settings)
+        {
+            <a href="@(settings.Url + "#profile")"><partial name="Components/_Icon" model='new IconSpec("users")' />@Text["Settings.Profile"]</a>
+            <a href="@(settings.Url + "#security")"><partial name="Components/_Icon" model='new IconSpec("shield-check")' />@Text["Settings.Security"]</a>
+        }
+    </nav>
+    <p hidden role="status">@Text["Dash.NoMatch"]</p>
+</dialog>

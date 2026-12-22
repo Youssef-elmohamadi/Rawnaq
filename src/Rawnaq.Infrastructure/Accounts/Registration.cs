@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Rawnaq.Application.Accounts;
@@ -10,15 +11,22 @@ using Rawnaq.Infrastructure.Persistence;
 namespace Rawnaq.Infrastructure.Accounts;
 
 internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqUser> users,
-    IEmailService email, TimeProvider clock, IdentityAttemptThrottle throttle) : IRegistration
+    IDataProtectionProvider protection, TimeProvider clock, IdentityAttemptThrottle throttle) : IRegistration
 {
-    public async Task RegisterAsync(MerchantRegistration request, Uri confirmationPage, CancellationToken cancellationToken)
+    public async Task<RegistrationOutcome> RegisterAsync(MerchantRegistration request, Uri confirmationPage, CancellationToken cancellationToken)
     {
-        if (IdentityAttemptThrottle.HasControlCharacters(request.Name) ||
-            IdentityAttemptThrottle.HasControlCharacters(request.Email) ||
-            IdentityAttemptThrottle.HasControlCharacters(request.Password))
-            return;
         var address = request.Email.Trim();
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 160 ||
+            IdentityAttemptThrottle.HasControlCharacters(request.Name))
+            return RegistrationOutcome.InvalidName;
+        var allowed = users.Options.User.AllowedUserNameCharacters;
+        if (string.IsNullOrEmpty(address) || address.Length > 256 || IdentityAttemptThrottle.HasControlCharacters(request.Email) ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(address) ||
+            (!string.IsNullOrEmpty(allowed) && address.Any(ch => !allowed.Contains(ch))))
+            return RegistrationOutcome.InvalidEmail;
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length is < 12 or > 256 ||
+            IdentityAttemptThrottle.HasControlCharacters(request.Password))
+            return RegistrationOutcome.InvalidPassword;
         var account = new Account();
         var user = new RawnaqUser
         {
@@ -33,9 +41,19 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
             database.Accounts.Add(account);
             var result = await users.CreateAsync(user, request.Password);
             if (!result.Succeeded)
-                return;
+            {
+                // Duplicate identities of every kind receive the same public next steps.
+                if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+                    return RegistrationOutcome.Accepted;
+                if (result.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)))
+                    return RegistrationOutcome.InvalidPassword;
+                if (result.Errors.Any(e => e.Code is "InvalidEmail" or "InvalidUserName"))
+                    return RegistrationOutcome.InvalidEmail;
+                return RegistrationOutcome.Unavailable;
+            }
 
             var now = clock.GetUtcNow().UtcDateTime;
+            database.Add(new Rawnaq.Domain.Billing.CreditWallet(account.Id));
             database.MerchantMemberships.Add(new MerchantMembership { AccountId = account.Id, UserId = user.Id,
                 Role = MerchantRole.Owner, JoinedAtUtc = now });
             database.RegistrationConsents.Add(new RegistrationConsent
@@ -46,18 +64,20 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
             outbox = new VerificationOutbox { UserId = user.Id, RequestedAtUtc = now };
             database.VerificationOutbox.Add(outbox);
             await database.SaveChangesAsync(cancellationToken);
+            await QueueDeliveryAsync(user, outbox, confirmationPage, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (DatabaseProvider.IsDuplicateKey(exception))
+        catch (DbUpdateException exception) when (DatabaseProvider.IsDuplicateKey(exception) &&
+            exception.Entries.Any(entry => entry.Entity is RawnaqUser))
         {
-            return;
+            return RegistrationOutcome.Accepted;
         }
         finally
         {
             database.ChangeTracker.Clear();
         }
 
-        await DeliverAsync(user, outbox, confirmationPage, cancellationToken);
+        return RegistrationOutcome.Accepted;
     }
 
     public async Task ResendAsync(string address, Uri confirmationPage, CancellationToken cancellationToken)
@@ -94,10 +114,10 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
             outbox = new VerificationOutbox { UserId = user.Id, RequestedAtUtc = now };
             database.VerificationOutbox.Add(outbox);
             await database.SaveChangesAsync(cancellationToken);
+            await QueueDeliveryAsync(user, outbox, confirmationPage, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeliverAsync(user, outbox, confirmationPage, cancellationToken);
     }
 
     public async Task<bool> ConfirmAsync(long userId, string token, CancellationToken cancellationToken)
@@ -126,7 +146,7 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
         return true;
     }
 
-    private async Task DeliverAsync(RawnaqUser user, VerificationOutbox outbox, Uri page, CancellationToken cancellationToken)
+    private async Task QueueDeliveryAsync(RawnaqUser user, VerificationOutbox outbox, Uri page, CancellationToken cancellationToken)
     {
         var token = await users.GenerateEmailConfirmationTokenAsync(user);
         // Fragments stay client-side until submitted in the antiforgery-protected confirmation form.
@@ -135,11 +155,8 @@ internal sealed class Registration(RawnaqDbContext database, UserManager<RawnaqU
             Fragment = user.Id.ToString(CultureInfo.InvariantCulture) + "." +
                 WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))
         }.Uri;
-        if (!await email.SendVerificationAsync(new VerificationEmail(user.Email!, user.Locale, link), cancellationToken))
-            return;
-
-        await database.VerificationOutbox.Where(item => item.Id == outbox.Id)
-            .ExecuteUpdateAsync(update => update.SetProperty(item => item.SentAtUtc, clock.GetUtcNow().UtcDateTime),
-                cancellationToken);
+        database.AccountEmailDeliveries.Add(AccountEmailDispatcher.Create(protection, clock.GetUtcNow().UtcDateTime,
+            new VerificationEmail(user.Email!, user.Locale, link, VerificationRequestId: outbox.Id)));
+        await database.SaveChangesAsync(cancellationToken);
     }
 }

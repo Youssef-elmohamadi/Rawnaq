@@ -37,7 +37,10 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
                       select new NotificationPreference(notification, channel, saved.GetValueOrDefault((notification, channel), true));
         return new PersonalSettings(user.Email!, user.TwoFactorEnabled,
             new(user.DisplayName, user.Locale, user.Theme, choices.ToArray()),
-            await ReadDeletionAsync(IdentityTarget(user.Id), cancellationToken));
+            await ReadDeletionAsync(IdentityTarget(user.Id), cancellationToken))
+        {
+            StaffRoles = user.Kind == UserKind.Staff ? (await users.GetRolesAsync(user)).Where(PlatformAccess.Roles.Contains).ToArray() : []
+        };
     }
 
     public async Task<bool> SaveAsync(AccountPreferences preferences, CancellationToken cancellationToken)
@@ -188,6 +191,43 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         return AccountSettingResult.Success;
     }
 
+    private async Task<long?> WorkspaceCreatorAsync(CancellationToken cancellationToken)
+    {
+        if (await ReadActorAsync(cancellationToken) is not { Kind: UserKind.Merchant } user ||
+            !await database.ActiveMerchantMemberships(user.Id).AnyAsync(cancellationToken) ||
+            await database.AccountDeletionRequests.AnyAsync(r => r.Target == IdentityTarget(user.Id), cancellationToken))
+            return null;
+        return user.Id;
+    }
+
+    public async Task<bool> CanCreateWorkspaceAsync(CancellationToken cancellationToken) =>
+        await WorkspaceCreatorAsync(cancellationToken) is not null;
+
+    public async Task<long?> CreateWorkspaceAsync(string name, Guid submissionId, CancellationToken cancellationToken)
+    {
+        name = name.Trim();
+        if (submissionId == Guid.Empty || name.Length is < 1 or > 160 || name.Any(char.IsControl)) return null;
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        // ReadActorAsync locks the identity in this transaction, serializing repeated form submissions.
+        if (await WorkspaceCreatorAsync(cancellationToken) is not { } actor) return null;
+        var operation = submissionId.ToString("N");
+        var previous = await database.AuditLog.Where(e => e.ActorId == actor && e.EntityType == "Account" &&
+            e.Action == "WorkspaceCreated" && e.CorrelationId == operation).Select(e => (long?)e.TargetId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (previous.HasValue) return previous;
+        var account = new Account();
+        account.Rename(name);
+        database.Accounts.Add(account);
+        await database.SaveChangesAsync(cancellationToken);
+        database.Add(new Rawnaq.Domain.Billing.CreditWallet(account.Id));
+        database.MerchantMemberships.Add(new MerchantMembership { UserId = actor, AccountId = account.Id,
+            Role = MerchantRole.Owner, JoinedAtUtc = Now });
+        AddAudit(actor, "Account", account.Id, "WorkspaceCreated", operation);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return account.Id;
+    }
+
     public async Task<TenantSettings?> ReadTenantAsync(long accountId, CancellationToken cancellationToken)
     {
         if (await ReadActorAsync(cancellationToken) is not { Kind: UserKind.Merchant } user ||
@@ -246,7 +286,7 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
     }
 
     public async Task<AccountSettingResult> ChangeDeletionAsync(long? accountId, bool cancel, string password, string code,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? expectedName = null)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         if (accountId is { } tenant)
@@ -260,6 +300,12 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
             await database.IsIdentityDeletionHeldAsync(user.Id, now, cancellationToken) ||
             await MembershipAsync(user.Id, account, cancellationToken) is not { Role: MerchantRole.Owner }))
             return AccountSettingResult.Forbidden;
+        if (!cancel && accountId is { } namedTenant)
+        {
+            var actual = await database.Accounts.Where(a => a.Id == namedTenant).Select(a => a.DisplayName).SingleAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(actual) || !string.Equals(actual, expectedName?.Trim(), StringComparison.Ordinal))
+                return AccountSettingResult.Invalid;
+        }
         if (!cancel && accountId is null && !await CanRequestIdentityDeletionAsync(user, cancellationToken))
             return AccountSettingResult.Forbidden;
 
@@ -356,12 +402,12 @@ internal sealed class AccountSettings(RawnaqDbContext database, UserManager<Rawn
         database.AccountSessions.Where(row => row.UserId == userId && row.RevokedAtUtc == null)
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.RevokedAtUtc, Now), cancellationToken);
 
-    private void AddAudit(long actorId, string entityType, long targetId, string action) =>
+    private void AddAudit(long actorId, string entityType, long targetId, string action, string? correlation = null) =>
         database.AuditLog.Add(new PlatformAuditRecord
         {
             AtUtc = Now, ActorId = actorId, EntityType = entityType, TargetId = targetId,
             Action = action, Reason = "AccountSettings",
-            CorrelationId = Activity.Current?.TraceId.ToString() ?? Context.TraceIdentifier ?? Guid.NewGuid().ToString("N")
+            CorrelationId = correlation ?? Activity.Current?.TraceId.ToString() ?? Context.TraceIdentifier ?? Guid.NewGuid().ToString("N")
         });
 
     private static bool ValidTheme(string theme) => theme is "light" or "dark" or "system";

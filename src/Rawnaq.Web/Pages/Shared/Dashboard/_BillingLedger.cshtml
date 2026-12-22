@@ -1,0 +1,71 @@
+@using Rawnaq.Application.Billing
+@using Rawnaq.Domain.Billing
+@model IReadOnlyList<CreditEntry>
+@{
+    string KindTone(CreditKind kind) => kind switch
+    {
+        CreditKind.Purchase or CreditKind.ManualTopUp or CreditKind.PromotionalGrant or CreditKind.TrialGrant => "success",
+        CreditKind.Refund or CreditKind.ReservationRelease => "info",
+        CreditKind.Reservation => "warning",
+        CreditKind.Consumption => "quiet",
+        _ => "quiet"
+    };
+}
+@if (Model.Count == 0)
+{
+    <div class="billing-empty">
+        <partial name="Components/_Icon" model='new IconSpec("inbox")' />
+        <p>@Text["Billing.Empty"]</p>
+    </div>
+}
+else
+{
+    <div class="billing-table-wrap records-scroll" role="region" aria-label="@Text["Billing.Ledger"]" tabindex="0">
+        <table class="records-table">
+            <thead>
+                <tr>
+                    <th scope="col">@Text["Billing.Reference"]</th>
+                    <th scope="col">@Text["Billing.Type"]</th>
+                    <th scope="col">@Text["Billing.Credits"]</th>
+                    <th scope="col">@Text["Billing.Available"]</th>
+                    <th scope="col">@Text["Billing.Reserved"]</th>
+                    <th scope="col">@Text["Billing.By"]</th>
+                    <th scope="col">@Text["Billing.Date"]</th>
+                    <th scope="col">@Text["Billing.Reason"]</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model)
+            {
+                var positive = row.Amount > 0;
+                var negative = row.Amount < 0;
+                <tr>
+                    <th scope="row">
+                        <bdi class="billing-mono">@row.Reference.ToString("N")[..10]</bdi>
+                        <span class="billing-subtext"><bdi>@row.WorkspaceName</bdi></span>
+                    </th>
+                    <td>
+                        <span class="billing-badge" data-tone="@KindTone(row.Kind)">@Text["Billing.Kind." + row.Kind]</span>
+                    </td>
+                    <td>
+                        <span class="billing-num @(positive ? "billing-num--pos" : negative ? "billing-num--neg" : "")">
+                            <bdi>@(positive ? "+" : "")@row.Amount.ToString("N0")</bdi>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="billing-delta" dir="ltr"><bdi>@row.Before.ToString("N0")</bdi> <span aria-hidden="true">→</span> <strong><bdi>@row.After.ToString("N0")</bdi></strong></span>
+                    </td>
+                    <td>
+                        <span class="billing-delta" dir="ltr"><bdi>@row.ReservedBefore.ToString("N0")</bdi> <span aria-hidden="true">→</span> <strong><bdi>@row.ReservedAfter.ToString("N0")</bdi></strong></span>
+                    </td>
+                    <td><bdi>@row.ActorName</bdi></td>
+                    <td><time datetime="@row.AtUtc.ToString("O")">@row.AtUtc.ToString("g") UTC</time></td>
+                    <td>
+                        <bdi>@(row.Reason is "ProjectReservation" or "ProjectSettlement" or "ProjectReservationExpired" or "ProjectReservationCompleted" or "ProjectTrialUsage" ? Text["Billing.Reason." + row.Reason] : row.Reason)</bdi>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

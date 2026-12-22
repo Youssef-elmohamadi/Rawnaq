@@ -1,0 +1,10 @@
+@model ProjectResumeAction
+@{
+    var stage = Text[ProjectJourney.Destination(Model.Step).Label];
+}
+<a class="ui-button ws-primary project-resume" asp-page="/Account/Projects/Details" asp-page-handler="Resume"
+   asp-route-tenantId="@Model.Workspace" asp-route-projectId="@Model.Row.Id" asp-route-culture="@Model.Culture"
+   data-project-resume="@Model.Step" aria-label="@Text["Project.ResumeAt", Model.Row.Name, stage]">
+    <span>@Text["Project.Resume"]</span>
+    <span class="project-resume-step">@stage</span>
+</a>

@@ -1,0 +1,187 @@
+@page "/Account/Projects/{tenantId:long}/{projectId:long}/processing"
+@using Rawnaq.Domain.Processing
+@model ProcessingModel
+@{
+    var workspace = Model.Workspace;
+    var project = Model.ProjectId;
+    var culture = Model.Culture;
+    var job = Model.Job;
+    var active = job?.State is AiJobState.Pending or AiJobState.Running or AiJobState.Cancelling;
+    ViewData["Title"] = Text["Ai.Processing"];
+    string JobTone(AiJobState state) => state switch
+    {
+        AiJobState.AwaitingReview => "success",
+        AiJobState.Failed => "danger",
+        AiJobState.Pending or AiJobState.Running => "info",
+        AiJobState.Cancelling => "warning",
+        _ => "quiet"
+    };
+}
+<section class="ws-page project-page billing-page">
+    <header class="ws-heading">
+        <div>
+            <a asp-page="./Details" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-culture="@culture">
+                <partial name="Components/_Icon" model='new IconSpec("arrow-left", true)' />
+                <bdi>@Model.View.Row.Name</bdi>
+            </a>
+            <h1>@Text["Ai.Processing"]</h1>
+        </div>
+    </header>
+    <partial name="Components/_ValidationSummary" />
+
+    @if (Model.Readiness is { } ready)
+    {
+        <section class="ws-panel">
+            <h2>@Text["Ai.Readiness"]</h2>
+            <p>@Text["Ai.ProductImageQuantity", Model.View.Row.Products, Model.View.Row.Images]</p>
+            @if (ready.Quote is { } quote)
+            {
+                <dl class="billing-quote-kpis">
+                    <div data-tone="primary"><dt>@Text["Billing.Required"]</dt><dd>@quote.Required.ToString("N0")</dd></div>
+                    @if (quote.Available is { } available)
+                    {
+                        <div><dt>@Text["Billing.Available"]</dt><dd>@available.ToString("N0")</dd></div>
+                    }
+                    <div><dt>@Text["Billing.TrialDeduction"]</dt><dd>@quote.Lines.Sum(line => line.TrialDeduction).ToString("N0")</dd></div>
+                </dl>
+                <div class="ws-row">
+                    <a class="ui-button ws-secondary" asp-page="/Account/Billing/Quote" asp-route-tenantId="@workspace" asp-route-projectId="@project"
+                       asp-route-quote="@quote.Reference" asp-route-culture="@culture">@Text["Billing.Quote"]</a>
+                </div>
+                <p class="billing-subtext">@Text["Ai.TrialBenefit", quote.Lines.Sum(line => line.TrialDeduction).ToString("N0")]</p>
+                <ul class="billing-usage-list">
+                    @foreach (var line in quote.Lines)
+                    {
+                        <li class="billing-usage-row">
+                            <span><bdi>@(culture.StartsWith("ar", StringComparison.Ordinal) ? line.ArabicName : line.EnglishName)</bdi></span>
+                            <span class="billing-num">@line.Quantity.ToString("N0") @Text["Billing.Unit." + line.Unit]</span>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (ready.Error is { } error)
+            {
+                <partial name="Components/_Feedback" model='new FeedbackSpec(Text[error], FeedbackKind.Error)' />
+            }
+            @if (ready.Allowed && ready.Quote is { } accepted)
+            {
+                @if (!ready.WorkerAvailable)
+                {
+                    <partial name="Components/_Feedback" model='new FeedbackSpec(Text["Ai.WorkerUnavailable"], FeedbackKind.Warning)' />
+                }
+                <form method="post" asp-page-handler="Start" asp-route-culture="@culture" data-single-submit>
+                    <input type="hidden" name="quote" value="@accepted.Reference" />
+                    <button type="submit" class="ui-button ws-primary" data-confirm="@Text["Ai.StartConfirm"]">
+                        <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
+                        <span>@Text["Ai.Start"]</span>
+                    </button>
+                </form>
+            }
+        </section>
+    }
+
+    @if (job is null && Model.Readiness is null)
+    {
+        <div class="billing-empty">
+            <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
+            <p>@Text["Ai.NoJob"]</p>
+        </div>
+    }
+
+    @if (job is not null)
+    {
+        <section class="ws-panel" data-ai-progress="@(active ? Url.Page("./Processing", "Progress", new { tenantId = workspace, projectId = project, job = job.Id, culture }) : null)">
+            <div class="ws-heading">
+                <h2 data-ai-state>@Text["Ai.Job." + job.State]</h2>
+                <span class="billing-badge" data-tone="@JobTone(job.State)">@Text["Ai.Job." + job.State]</span>
+            </div>
+            <p data-ai-worker hidden="@job.WorkerAvailable" class="billing-purchase-reason">@Text["Ai.WorkerUnavailable"]</p>
+            <dl class="billing-metrics">
+                @foreach (var (key, count, tone) in new[] { ("pending", job.Pending, "quiet"), ("running", job.Running, "info"), ("succeeded", job.Succeeded, "success"), ("failed", job.Failed, "danger"), ("cancelled", job.Cancelled, "warning") })
+                {
+                    <div class="billing-metric" data-tone="@tone">
+                        <dt>@Text["Ai.Count." + key]</dt>
+                        <dd data-ai-count="@key">@count</dd>
+                    </div>
+                }
+            </dl>
+            <progress data-ai-value value="@(job.Succeeded + job.Failed + job.Cancelled)" max="@(job.Succeeded + job.Failed + job.Cancelled + job.Pending + job.Running)"
+                      aria-label="@Text["Project.UploadProgress"]"></progress>
+            <p data-ai-results hidden class="billing-subtext">@Text["Ai.ResultsUpdated"]</p>
+            <div class="ws-row">
+                <a class="ui-button ws-secondary" asp-route-job="@job.Id" asp-route-culture="@culture">
+                    <partial name="Components/_Icon" model='new IconSpec("refresh-cw")' />
+                    <span>@Text["Ai.Refresh"]</span>
+                </a>
+                @if (active && job.CanManage && job.Pending > 0)
+                {
+                    <form method="post" asp-page-handler="Cancel" asp-route-culture="@culture" data-single-submit>
+                        <input type="hidden" name="job" value="@job.Id" />
+                        <button class="ui-button ws-secondary ws-danger-text" type="submit" data-danger data-confirm="@Text["Ai.CancelConfirm"]">@Text["Ai.CancelPending"]</button>
+                    </form>
+                    @if (job.Operations.Any(item => item.State == AiOperationState.Pending && item.Attempts > 0 && item.Error != AiFailure.Quota))
+                    {
+                        <form method="post" asp-page-handler="Retry" asp-route-culture="@culture" data-single-submit>
+                            <input type="hidden" name="job" value="@job.Id" />
+                            <button class="ui-button ws-secondary" type="submit">@Text["Ai.Retry"]</button>
+                        </form>
+                    }
+                }
+            </div>
+            @if (!active)
+            {
+                <p class="billing-subtext">@Text["Billing.Consumed"]: <strong><bdi>@job.Credits.ToString("N0")</bdi></strong></p>
+            }
+        </section>
+
+        @if (job.Operations.Count > 0)
+        {
+            <section class="ws-panel">
+                <h2>@Text["Ai.Results"]</h2>
+                <div class="billing-card-grid">
+                    @foreach (var row in job.Operations)
+                    {
+                        <article class="billing-purchase-card">
+                            <div class="billing-package-head">
+                                <h3>@Text["Billing.Service." + row.Service]</h3>
+                                <span class="billing-badge" data-tone="@(row.State == AiOperationState.Succeeded ? "success" : row.State == AiOperationState.Failed ? "danger" : row.State == AiOperationState.Running ? "info" : "quiet")">@Text["Ai.Operation." + row.State] @row.Language</span>
+                            </div>
+                            @if (row.Product is { } product)
+                            {
+                                <a class="project-link" asp-page="./Product" asp-route-tenantId="@workspace" asp-route-projectId="@project" asp-route-productId="@product" asp-route-culture="@culture">@Text["Project.Details"]</a>
+                            }
+                            @if (row.Error != AiFailure.None)
+                            {
+                                <p class="billing-purchase-reason">@Text["Ai.Failure." + row.Error]</p>
+                            }
+                            @if (row.Text is { } result)
+                            {
+                                <p class="project-original"><bdi>@result.Text</bdi></p>
+                                @if (result.Keywords.Length > 0) { <p class="billing-subtext"><bdi>@string.Join(" · ", result.Keywords)</bdi></p> }
+                                @foreach (var warning in result.Warnings) { <p class="billing-subtext">@Text[warning]</p> }
+                                @if (result.Missing.Length > 0) { <p class="billing-subtext">@Text["Ai.MissingFacts"] <bdi>@string.Join(", ", result.Missing)</bdi></p> }
+                            }
+                            @if (row.HasImage)
+                            {
+                                var image = Url.Page("./Processing", "Image", new { tenantId = workspace, projectId = project, operation = row.Id });
+                                <a href="@image"><img src="@image" width="240" height="240" loading="lazy" alt="@Text["Ai.ResultImage"]" class="project-result-img" /></a>
+                                @if (row.ImageWarning is { } warning) { <p class="billing-subtext">@Text[warning]</p> }
+                            }
+                        </article>
+                    }
+                </div>
+                @if (job.Pages > 1)
+                {
+                    <nav class="billing-pagination" aria-label="@Text["Billing.Pagination"]">
+                        @if (job.Page > 1)
+                        { <a class="ui-button ws-secondary" asp-route-job="@job.Id" asp-route-p="@(job.Page - 1)" asp-route-culture="@culture">@Text["Billing.Previous"]</a> }
+                        <span>@job.Page / @job.Pages</span>
+                        @if (job.Page < job.Pages)
+                        { <a class="ui-button ws-secondary" asp-route-job="@job.Id" asp-route-p="@(job.Page + 1)" asp-route-culture="@culture">@Text["Billing.Next"]</a> }
+                    </nav>
+                }
+            </section>
+        }
+    }
+</section>
+@section Scripts { <script src="~/js/processing-progress.js" asp-append-version="true" defer></script> }

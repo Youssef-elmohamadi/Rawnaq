@@ -1,0 +1,206 @@
+@page "/Account/Projects/{tenantId:long}/{projectId:long}/quote"
+@using Rawnaq.Domain.Billing
+@model Rawnaq.Web.Pages.Account.Billing.QuoteModel
+@{
+    var culture = Model.Culture;
+    var arabic = culture.StartsWith("ar", StringComparison.Ordinal);
+    ViewData["Title"] = Text["Billing.Quote"];
+}
+<section class="ws-page project-page billing-page">
+    <header class="ws-heading">
+        <div>
+            <a asp-page="/Account/Projects/Details" asp-route-tenantId="@Model.Wallet.Workspace" asp-route-projectId="@Model.Project.Row.Id" asp-route-culture="@culture">
+                <partial name="Components/_Icon" model='new IconSpec("arrow-left", true)' />
+                <bdi>@Model.Project.Row.Name</bdi>
+            </a>
+            <h1>@Text["Billing.Quote"]</h1>
+        </div>
+    </header>
+    <partial name="Components/_ValidationSummary" />
+    @if (Model.Problem is { } problem)
+    {
+        <partial name="Components/_Feedback" model='new FeedbackSpec(Text[problem], FeedbackKind.Error)' />
+    }
+    @if (Model.Missing.Count > 0)
+    {
+        <ul class="ws-panel">
+            @foreach (var service in Model.Missing)
+            {
+                <li>@Text["Billing.Service." + service]</li>
+            }
+        </ul>
+    }
+
+    @if (Model.Quote is { } quote)
+    {
+        <section class="ws-panel">
+            <div class="ws-heading">
+                <h2>@Text[quote.AcceptedUtc.HasValue ? "Billing.QuoteAccepted" : "Billing.Estimate"]</h2>
+                <span class="billing-badge" data-tone="@(quote.AcceptedUtc.HasValue ? "success" : "info")">
+                    @Text[quote.AcceptedUtc.HasValue ? "Billing.QuoteAccepted" : "Billing.Estimate"]
+                </span>
+            </div>
+            <dl class="billing-quote-kpis">
+                <div data-tone="primary">
+                    <dt>@Text["Billing.Required"]</dt>
+                    <dd>@quote.Required.ToString("N0")</dd>
+                </div>
+                @if (quote.Available is { } available)
+                {
+                    <div>
+                        <dt>@Text["Billing.Available"]</dt>
+                        <dd>@available.ToString("N0")</dd>
+                    </div>
+                    <div>
+                        <dt>@Text["Billing.Remaining"]</dt>
+                        <dd>@quote.Remaining!.Value.ToString("N0")</dd>
+                    </div>
+                    @if (quote.Shortage > 0)
+                    {
+                        <div data-tone="danger">
+                            <dt>@Text["Billing.Shortage"]</dt>
+                            <dd>@quote.Shortage!.Value.ToString("N0")</dd>
+                        </div>
+                    }
+                }
+            </dl>
+            <div class="billing-table-wrap records-scroll" role="region" aria-label="@Text["Billing.Quote"]" tabindex="0">
+                <table class="records-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Text["Billing.Service"]</th>
+                            <th scope="col">@Text["Billing.Quantity"]</th>
+                            <th scope="col">@Text["Billing.UnitCredit"]</th>
+                            <th scope="col">@Text["Billing.Subtotal"]</th>
+                            <th scope="col">@Text["Billing.TrialDeduction"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var line in quote.Lines)
+                    {
+                        <tr>
+                            <th scope="row"><bdi>@(arabic ? line.ArabicName : line.EnglishName)</bdi></th>
+                            <td class="billing-num">@line.Quantity.ToString("N0") @Text["Billing.Unit." + line.Unit]</td>
+                            <td class="billing-num">@line.UnitCredits.ToString("N0")</td>
+                            <td class="billing-num">@line.Subtotal.ToString("N0")</td>
+                            <td class="billing-num billing-num--pos">@line.TrialDeduction.ToString("N0")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.CanAccept)
+            {
+                <div class="ws-row">
+                    <form method="post" asp-page-handler="Accept" asp-route-culture="@culture" data-single-submit>
+                        <input type="hidden" name="quote" value="@quote.Reference" />
+                        <button class="ui-button ws-primary" type="submit" data-confirm="@Text["Billing.AcceptConfirm"]">@Text["Billing.Accept"]</button>
+                    </form>
+                    <p>@Text["Billing.ValidThrough", quote.ExpiresUtc.ToString("g") + " UTC"]</p>
+                </div>
+            }
+            @if (quote.AcceptedUtc.HasValue)
+            {
+                <div class="ws-row">
+                    <a class="ui-button ws-primary" asp-page="/Account/Projects/Processing" asp-route-tenantId="@Model.Wallet.Workspace"
+                       asp-route-projectId="@Model.Project.Row.Id" asp-route-quote="@quote.Reference" asp-route-culture="@culture">
+                        <partial name="Components/_Icon" model='new IconSpec("sparkles")' />
+                        <span>@Text["Ai.Processing"]</span>
+                    </a>
+                </div>
+            }
+        </section>
+    }
+
+    <form class="billing-filters" method="get">
+        <input type="hidden" name="culture" value="@culture" />
+        <div class="ui-field ui-field--wide">
+            <label for="product-search">@Text["Project.SearchProducts"]</label>
+            <input id="product-search" type="search" name="search" maxlength="160" value="@Model.Search" />
+        </div>
+        <button class="ui-button ws-secondary" type="submit">@Text["Project.Apply"]</button>
+    </form>
+
+    @if (Model.Products.Pages > 1)
+    {
+        <nav class="billing-pagination" aria-label="@Text["Billing.Pagination"]">
+            @if (Model.Products.Page > 1)
+            {
+                <a class="ui-button ws-secondary" asp-route-p="@(Model.Products.Page - 1)" asp-route-search="@Model.Search" asp-route-culture="@culture">@Text["Billing.Previous"]</a>
+            }
+            <span>@Model.Products.Page / @Model.Products.Pages</span>
+            @if (Model.Products.Page < Model.Products.Pages)
+            {
+                <a class="ui-button ws-secondary" asp-route-p="@(Model.Products.Page + 1)" asp-route-search="@Model.Search" asp-route-culture="@culture">@Text["Billing.Next"]</a>
+            }
+        </nav>
+    }
+
+    <form method="post" asp-page-handler="Estimate" asp-route-culture="@culture" class="ws-panel project-fields"
+          data-quote-products data-project-key="@Model.Wallet.Workspace-@Model.Project.Row.Id"
+          data-reset-selection="@(Model.Quote is not null ? "true" : "false")">
+        <input name="search" value="@Model.Search" type="hidden" />
+        <input name="p" value="@Model.Products.Page" type="hidden" />
+        <div data-quote-other-products>
+            @foreach (var id in Model.Selection.Products.Except(Model.Products.Items.Select(product => product.Id)))
+            {
+                <input type="hidden" name="selected" value="@id" />
+            }
+        </div>
+        <fieldset class="project-fields">
+            <legend>@Text["Project.Products"]</legend>
+            <p class="billing-subtext">@Text["Billing.SelectionHelp", Model.Products.Items.Count, Model.Products.Total]</p>
+            <div class="ws-grid">
+                @foreach (var product in Model.Products.Items)
+                {
+                    <label>
+                        <input type="checkbox" name="selected" value="@product.Id" checked="@Model.Selection.Products.Contains(product.Id)" />
+                        <bdi>@product.Name @product.Sku</bdi>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <div class="ws-row" data-quote-selection-summary hidden>
+            <p role="status">@Text["Billing.SelectedProducts"] <strong data-quote-selection-count></strong></p>
+            <button class="ui-button ws-secondary" type="button" data-quote-clear>@Text["Crud.Clear"]</button>
+        </div>
+        <details class="ws-history project-optional" open="@(Model.Selection.Services.Count > 0)">
+            <summary>@Text["Billing.Services"]</summary>
+            <fieldset class="project-fields">
+                <legend class="sr-only">@Text["Billing.ServiceSelection"]</legend>
+                <div class="ws-grid">
+                    @foreach (var service in Enum.GetValues<BillingService>())
+                    {
+                        <label>
+                            <input type="checkbox" name="services" value="@service" checked="@Model.Selection.Services.Contains(service)" />
+                            @Text["Billing.Service." + service]
+                        </label>
+                    }
+                </div>
+            </fieldset>
+        </details>
+        <div class="billing-form-grid">
+            <fieldset class="project-fields">
+                <legend>@Text["Store.Language"]</legend>
+                <div class="ws-row">
+                    <label><input type="checkbox" name="arabic" value="true" checked="@Model.Selection.Arabic" /> @Text["Store.Language.Arabic"]</label>
+                    <label><input type="checkbox" name="english" value="true" checked="@Model.Selection.English" /> @Text["Store.Language.English"]</label>
+                </div>
+            </fieldset>
+            <div class="ui-field">
+                <label for="variations">@Text["Billing.Variations"]</label>
+                <input id="variations" type="number" name="variations" min="1" max="10" value="@Model.Selection.Variations" required />
+            </div>
+        </div>
+        @if (Model.Wallet.Trial.Eligible)
+        {
+            <label><input type="checkbox" name="useTrial" value="true" checked="@Model.Selection.UseTrial" /> @Text["Billing.UseTrial"]</label>
+        }
+        <div class="ws-row">
+            <button class="ui-button ws-primary" type="submit">@Text["Billing.Estimate"]</button>
+        </div>
+    </form>
+</section>
+@section Scripts {
+    <script src="~/js/billing-quote.js" asp-append-version="true" defer></script>
+}
