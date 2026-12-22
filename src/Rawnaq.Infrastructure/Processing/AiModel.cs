@@ -57,6 +57,8 @@ internal static class AiModel
         model.Entity<AiAttempt>(row =>
         {
             row.ToTable("AiAttempts");
+            row.Property(a => a.Model).HasMaxLength(100);
+            row.Property(a => a.EstimatedCost).HasPrecision(19, 6);
             row.HasOne<AiOperation>().WithMany().HasForeignKey(value => value.OperationId).OnDelete(DeleteBehavior.Restrict);
             row.HasIndex(value => new { value.ProviderId, value.StartedUtc });
             row.HasIndex(value => new { value.ActorId, value.StartedUtc });

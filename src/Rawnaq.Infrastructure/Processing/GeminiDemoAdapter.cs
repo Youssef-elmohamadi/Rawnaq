@@ -32,6 +32,7 @@ internal sealed class GeminiAdapter : IDisposable
     private static AiFailure Failure(Exception error) => error switch
     {
         OperationCanceledException => AiFailure.TimedOut,
+        HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => AiFailure.Unavailable,
         HttpRequestException or IOException => AiFailure.Uncertain,
         JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException => AiFailure.InvalidOutput,
         _ => AiFailure.None
@@ -49,6 +50,7 @@ internal sealed class GeminiAdapter : IDisposable
                 HttpStatusCode.Forbidden => AiFailure.Restricted,
                 HttpStatusCode.NotFound => AiFailure.ModelUnavailable,
                 HttpStatusCode.TooManyRequests => AiFailure.Quota,
+                HttpStatusCode.RequestTimeout => AiFailure.Unavailable,
                 >= HttpStatusCode.InternalServerError => AiFailure.Uncertain,
                 _ => AiFailure.Rejected
             }, default);
@@ -85,12 +87,17 @@ internal sealed class GeminiAdapter : IDisposable
                     var id = name.StartsWith("models/", StringComparison.Ordinal) ? name[7..] : name;
                     if (!Identifier(id) || id.Contains(key, StringComparison.Ordinal)) continue;
                     // Listing alone cannot establish structured text support or free-tier eligibility.
+                    var version = item.TryGetProperty("version", out var v) ? v.GetString() : null;
+                    if (version != null && (version.Length > 100 || version.Contains(key, StringComparison.Ordinal) ||
+                        version.Any(char.IsControl))) return (AiFailure.InvalidOutput, []);
                     var candidate = item.TryGetProperty("supportedGenerationMethods", out var methods) &&
                         methods.EnumerateArray().Any(m => m.GetString() == "generateContent") &&
                         id.StartsWith("gemini-", StringComparison.Ordinal) &&
                         !Regex.IsMatch(id, "image|audio|video|embedding|tts|live|robotics|computer-use|realtime|native", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) &&
-                        (!item.TryGetProperty("outputModalities", out var modes) || modes.EnumerateArray().Any(m => m.GetString() == "TEXT"));
-                    models[id] = new(id, candidate && (!models.TryGetValue(id, out var previous) || previous.Candidate));
+                        TextModality(item, "inputModalities") && TextModality(item, "outputModalities");
+                    if (models.TryGetValue(id, out var previous))
+                        candidate &= previous.Candidate && previous.Version == version;
+                    models[id] = new(id, candidate, version);
                 }
                 if (!root.TryGetProperty("nextPageToken", out var next) || string.IsNullOrEmpty(next.GetString()))
                     return (AiFailure.None, models.Values.OrderBy(m => m.Id, StringComparer.Ordinal).ToArray());
@@ -103,16 +110,19 @@ internal sealed class GeminiAdapter : IDisposable
         catch (Exception e) when (Failure(e) != AiFailure.None) { return (Failure(e), []); }
     }
 
+    private static bool TextModality(JsonElement model, string field) =>
+        !model.TryGetProperty(field, out var modes) || modes.EnumerateArray().Any(m => m.GetString() == "TEXT");
+
     internal async Task<AiExecution> GenerateAsync(string key, string model, BillingService service,
-        ProductFacts facts, string template, bool test, CancellationToken token)
+        ProductFacts facts, string template, bool test, CancellationToken token, int maxOutput = 2048, int timeout = 30)
     {
         var watch = Stopwatch.StartNew();
         int? input = null, output = null;
         AiExecution Result(AiFailure error, string? json = null) => new(json, error, input, output, (int)watch.ElapsedMilliseconds);
-        if (!Identifier(model) || !AiContracts.Supports(AiProviderKind.Gemini, service) ||
+        if (!Identifier(model) || model.Contains(key, StringComparison.Ordinal) || !AiContracts.Supports(AiProviderKind.Gemini, service) ||
             !AiContracts.ValidateTemplate(template) || !PublicInput(facts, template)) return Result(AiFailure.Rejected);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(test ? 15 : 30));
+        deadline.CancelAfter(TimeSpan.FromSeconds(test ? Math.Min(15, timeout) : timeout));
         using var request = new HttpRequestMessage(HttpMethod.Post, Origin + "/" + Uri.EscapeDataString(model) + ":generateContent");
         request.Content = JsonContent.Create(new
         {
@@ -123,7 +133,7 @@ internal sealed class GeminiAdapter : IDisposable
             contents = new[] { new { role = "user", parts = new[] { new { text = JsonSerializer.Serialize(new
                 { FactData = facts, RequestedDraft = AiContracts.ResolveTemplate(template, facts) }) } } } },
             generationConfig = new { responseMimeType = "application/json", responseJsonSchema = JsonSerializer.Deserialize<JsonElement>(AiContracts.Schema),
-                maxOutputTokens = test ? 512 : 2048, candidateCount = 1 }
+                maxOutputTokens = test ? 512 : maxOutput, candidateCount = 1 }
         });
         try
         {
@@ -142,27 +152,34 @@ internal sealed class GeminiAdapter : IDisposable
             var parts = candidates[0].GetProperty("content").GetProperty("parts");
             var json = string.Concat(parts.EnumerateArray().Where(part => !part.TryGetProperty("thought", out var thought) || !thought.GetBoolean())
                 .Select(part => part.GetProperty("text").GetString()));
-            var parsed = AiContracts.ValidateOutput(json, service, facts);
-            if (parsed is null || JsonSerializer.Serialize(parsed).Contains(key, StringComparison.Ordinal) ||
-                (service == BillingService.Keywords ? parsed.Keywords.Length == 0 : string.IsNullOrWhiteSpace(parsed.Text)) ||
-                service == BillingService.ProductAttributes && parsed.Attributes!.Values.Any(value =>
-                    !facts.Attributes.Contains(value, StringComparison.Ordinal) && !facts.OriginalDescription.Contains(value, StringComparison.Ordinal)) ||
-                service is BillingService.Translation or BillingService.BilingualContent && !Translation(parsed.Text, facts))
-                return Result(AiFailure.InvalidOutput);
+            if (!Valid(json, key, service, facts)) return Result(AiFailure.InvalidOutput);
             return Result(AiFailure.None, json);
         }
         catch (Exception e) when (Failure(e) != AiFailure.None) { return Result(Failure(e)); }
     }
 
+    internal static bool Valid(string json, string key, BillingService service, ProductFacts facts)
+    {
+        var parsed = AiContracts.ValidateOutput(json, service, facts);
+        if (parsed is null || parsed.Text.Contains(key, StringComparison.Ordinal) ||
+            parsed.Keywords.Concat(parsed.Missing).Any(k => k.Contains(key, StringComparison.Ordinal)) ||
+            (service == BillingService.Keywords ? parsed.Keywords.Length == 0 : string.IsNullOrWhiteSpace(parsed.Text)) ||
+            service == BillingService.ProductAttributes && parsed.Text.Split('\n').Any(value =>
+                string.IsNullOrWhiteSpace(value) || !facts.Attributes.Contains(value, StringComparison.Ordinal) &&
+                !facts.OriginalDescription.Contains(value, StringComparison.Ordinal)) ||
+            service is BillingService.Translation or BillingService.BilingualContent && !Translation(parsed.Text, facts))
+            return false;
+        return true;
+    }
     internal static ProductFacts PublicFields(ProductFacts facts) => facts with
     {
         Sku = "", BrandInstructions = "", StoreDescription = "", TargetAudience = "", BrandColors = ""
     };
 
     internal static bool PublicInput(ProductFacts facts, string template) =>
-        facts == PublicFields(facts) && !Regex.IsMatch(string.Join("\n", facts.ProductName, facts.OriginalDescription, facts.Attributes,
+        facts.Language is "ar" or "en" && facts == PublicFields(facts) && !Regex.IsMatch(string.Join("\n", facts.ProductName, facts.OriginalDescription, facts.Attributes,
             facts.Brand, facts.Category, facts.BusinessCategory, facts.WritingTone, template),
-            @"@|://|www\.|(?:\p{Nd}[\s().+-]*){7}|(?:password|api[_ -]?key|bearer|secret|token)\s*[:= ]",
+            @"@|://|www\.|(?:\p{Nd}[\s().+-]*){7}|(?:password|api[_ -]?key|bearer|secret|token|كلمة المرور|مفتاح الوصول|رقم الهوية|رقم الهاتف)\s*[:= ]|-----BEGIN|[A-Za-z0-9_-]{32,}",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     private static bool Translation(string text, ProductFacts facts)

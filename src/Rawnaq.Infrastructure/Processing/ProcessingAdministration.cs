@@ -8,7 +8,8 @@ namespace Rawnaq.Infrastructure.Processing;
 
 internal sealed partial class ProcessingService
 {
-    private Task<long?> ManageAsync(CancellationToken token) => staff.AuthorizedActorAsync([PlatformAccess.ManageAi], token, recent: true);
+    private async Task<long?> ManageAsync(CancellationToken token) => await CanReadAsync(token)
+        ? await staff.AuthorizedActorAsync([PlatformAccess.ManageAi], token, recent: true) : null;
     private Task<bool> CanReadAsync(CancellationToken token) => staff.AllowsAsync(PlatformAccess.ReadAi, token);
     private static int Skip(int page) => (Math.Clamp(page, 1, 10000) - 1) * PageSize;
 
@@ -34,7 +35,7 @@ internal sealed partial class ProcessingService
         if (settings.EstimatedCost is < 0 or > 1000 || settings.EstimatedCost.HasValue &&
             (settings.Currency is not { Length: 3 } || !settings.Currency.All(char.IsAsciiLetter)))
             return new("Ai.InvalidSettings", Field: "EstimatedCost");
-        if (settings.Kind == AiProviderKind.Gemini)
+        if (AiContracts.External(settings.Kind))
             return new("Ai.ExternalDisabled", Field: "Model");
 
         var row = id is { } key ? await Providers.FindAsync([key], token) : null;
@@ -42,7 +43,10 @@ internal sealed partial class ProcessingService
         if (row is null && await Providers.CountAsync(token) >= 100) return new("Ai.OperationLimit");
         if (row is null) { row = new(); Providers.Add(row); }
         var document = id.HasValue ? Document(row) : new ProviderDocument(settings);
-        if (document.Public.Kind == AiProviderKind.Gemini) return new("Ai.ExternalDisabled");
+        if (AiContracts.External(document.Public.Kind) || document.Public.Kind != settings.Kind || document.Public.Policy.Archived) return new("Ai.ExternalDisabled");
+        if (!ValidLimits(settings) || settings.Policy.Archived || settings.Policy.BaseUrl != null ||
+            settings.Policy.Organization != null || settings.Policy.Allowed != null ||
+            id.HasValue && CurrencyChanged(document.Public, settings)) return new("Ai.InvalidSettings");
         document.Public = settings with { Name = settings.Name.Trim(), Services = settings.Services.Distinct().ToArray(),
             Currency = settings.Currency?.ToUpperInvariant() };
         Save(row, document);
@@ -147,16 +151,16 @@ internal sealed partial class ProcessingService
         return await ManageAsync(token) == row.ActorId ? await JobViewAsync(row, page, false, token) : null;
     }
 
-    public async Task<IReadOnlyList<ProcessingUsage>?> UsageAsync(CancellationToken token)
+    public async Task<IReadOnlyList<ProcessingUsage>?> UsageAsync(CancellationToken token, long? provider = null)
     {
         if (!await CanReadAsync(token)) return null;
         var since = Now.AddDays(-30);
         var usage = await (from attempt in Attempts
                           join item in Operations on attempt.OperationId equals item.Id
-                          where attempt.StartedUtc >= since
-                          group attempt by new { attempt.ProviderId, item.Model, item.Service, attempt.Currency, attempt.CostKind } into groupRows
+                          where attempt.StartedUtc >= since && (provider == null || attempt.ProviderId == provider)
+                          group attempt by new { attempt.ProviderId, Model = attempt.Model ?? item.Model, item.Service, attempt.Currency, attempt.CostKind } into groupRows
                           orderby groupRows.Count() descending, groupRows.Key.ProviderId
-                          select new { groupRows.Key, Count = groupRows.Count(), Failures = groupRows.Count(row => row.Error != AiFailure.None),
+                          select new { groupRows.Key, Count = groupRows.Count(), Successes = groupRows.Count(a => a.EndedUtc != null && a.Error == AiFailure.None), Failures = groupRows.Count(row => row.Error != AiFailure.None),
                               In = groupRows.Sum(row => (long?)row.InputTokens), InMeasured = groupRows.Count(row => row.InputTokens != null),
                               Out = groupRows.Sum(row => (long?)row.OutputTokens), OutMeasured = groupRows.Count(row => row.OutputTokens != null),
                               Images = groupRows.Sum(row => row.Images), Duration = groupRows.Sum(row => (long?)row.DurationMs),
@@ -167,18 +171,19 @@ internal sealed partial class ProcessingService
         return usage.Select(row => new ProcessingUsage(row.Key.ProviderId, providers[row.Key.ProviderId], row.Key.Model, row.Key.Service,
             row.Count, row.Failures, row.InMeasured == 0 ? null : row.In, row.OutMeasured == 0 ? null : row.Out, row.Images,
             row.DurationMeasured == 0 ? null : row.Duration, row.Credits, row.Key.CostKind == AiCostKind.Unknown ? null : row.Cost,
-            row.Key.Currency, row.Key.CostKind)).ToArray();
+            row.Key.Currency, row.Key.CostKind, row.Successes,
+            row.DurationMeasured == 0 ? null : (double?)row.Duration / row.DurationMeasured)).ToArray();
     }
 
-    public async Task<IReadOnlyList<ProcessingError>?> ErrorsAsync(int page, CancellationToken token)
+    public async Task<IReadOnlyList<ProcessingError>?> ErrorsAsync(int page, CancellationToken token, long? provider = null)
     {
         if (!await CanReadAsync(token)) return null;
         return await (from attempt in Attempts
                       join row in Operations on attempt.OperationId equals row.Id
-                      where attempt.EndedUtc != null && attempt.Error != AiFailure.None
+                      where (provider == null || attempt.ProviderId == provider) && attempt.EndedUtc != null && attempt.Error != AiFailure.None
                       orderby attempt.EndedUtc descending, attempt.Id
-                      select new ProcessingError(row.Id, row.JobId, row.AccountId, row.ProjectId, row.ProductId, row.ProviderId,
-                          row.Model, row.Service, attempt.Error, attempt.EndedUtc!.Value)).Skip(Skip(page)).Take(PageSize).ToListAsync(token);
+                      select new ProcessingError(row.Id, row.JobId, row.AccountId, row.ProjectId, row.ProductId, attempt.ProviderId,
+                          attempt.Model ?? row.Model, row.Service, attempt.Error, attempt.EndedUtc!.Value)).Skip(Skip(page)).Take(PageSize).ToListAsync(token);
     }
 
     public async Task<AiFile?> PlaygroundImageAsync(Guid operation, CancellationToken token)

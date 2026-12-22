@@ -34,7 +34,7 @@
         </div>
     </header>
 
-    <nav class="billing-tabs" aria-label="@Text["Ai.Administration"]">
+    <nav class="billing-tabs billing-tabs--ai" aria-label="@Text["Ai.Administration"]">
         @foreach (var item in Rawnaq.Web.Pages.Admin.AI.IndexModel.Sections.Where(item => item != "playground" || Model.Manage))
         {
             <a asp-route-panel="@item" asp-route-culture="@culture" aria-current="@(area == item ? "page" : null)">
@@ -53,7 +53,7 @@
 
     @if (Model.Manage && !edit && area is "providers" or "models" or "routing" or "prompts" or "workers" or "playground")
     {
-        <form class="dash-verify-card" method="post" asp-page-handler="Verify" asp-route-culture="@culture" data-single-submit>
+        <form class="dash-verify-card" method="post" asp-page-handler="Verify" asp-route-id="@Model.Provider?.Id" asp-route-culture="@culture" data-single-submit>
             <h3>
                 <partial name="Components/_Icon" model='new IconSpec("shield-alert")' />
                 <span>@Text["Platform.Verify"]</span>
@@ -74,98 +74,12 @@
 
     @if (area is "providers" or "models")
     {
-        <partial name="_Gemini" model="Model" />
+        <partial name="@(area == "providers" ? "_Providers" : "_Gemini")" model="Model" />
     }
     @if (area == "routing")
     {
         <partial name="_Routing" model="Model" />
     }
-    @if (area == "providers")
-    {
-        @if (Model.Providers.Count == 0)
-        {
-            <div class="billing-empty">
-                <partial name="Components/_Icon" model='new IconSpec("cpu")' />
-                <p>@Text["Ai.Empty"]</p>
-            </div>
-        }
-        else
-        {
-            <div class="billing-card-grid">
-                @foreach (var row in Model.Providers.Where(r => r.Settings.Kind != AiProviderKind.Gemini))
-                {
-                    <article class="billing-purchase-card">
-                        <div class="billing-package-head">
-                            <h3><bdi>@row.Settings.Name</bdi></h3>
-                            <span class="billing-badge" data-tone="@(row.Settings.Active ? "success" : "quiet")">@Text[row.Settings.Active ? "Billing.Active" : "Billing.Inactive"]</span>
-                        </div>
-                        <dl class="billing-purchase-meta">
-                            <div><dt>@Text["Ai.ProviderType"]</dt><dd>@Text["Ai.Provider." + row.Settings.Kind]</dd></div>
-                            <div><dt>@Text["Ai.Model"]</dt><dd class="billing-mono"><bdi>@row.Settings.Model</bdi></dd></div>
-                            <div><dt>@Text["Ai.Priority"]</dt><dd class="billing-num">@row.Settings.Priority</dd></div>
-                        </dl>
-                        <p class="billing-subtext">@string.Join(" · ", row.Settings.Services.Select(service => Text["Billing.Service." + service]))</p>
-                        @if (edit)
-                        {
-                            <div class="ws-row">
-                                <a class="ui-button ws-secondary" asp-route-id="@row.Id" asp-route-culture="@culture">@Text["Project.Edit"]</a>
-                            </div>
-                        }
-                    </article>
-                }
-            </div>
-        }
-        @if (edit && Model.Provider?.Settings.Kind != AiProviderKind.Gemini)
-        {
-            var provider = Model.Provider?.Settings;
-            @if (provider is not null)
-            {
-                <div><a class="ui-button ws-secondary" asp-route-id="" asp-route-culture="@culture">@Text["Ai.AddProvider"]</a></div>
-            }
-            <form method="post" asp-page-handler="Provider" asp-route-id="@Model.Provider?.Id" asp-route-culture="@culture" class="ws-panel" data-single-submit>
-                <h3>@Text[provider is null ? "Ai.AddProvider" : "Project.Edit"]</h3>
-                <input type="hidden" name="Provider.Version" value="@(provider?.Version ?? Guid.Empty)" />
-                <div class="billing-form-grid">
-                    <partial name="@field" model='new FinanceField("Provider.Name", "Ai.Name", provider?.Name)' />
-                    <div class="ui-field">
-                        <label for="provider-kind">@Text["Ai.ProviderType"]</label>
-                        @Html.DropDownList("Provider.Kind", Enum.GetValues<AiProviderKind>().Where(k => k != AiProviderKind.Gemini).Select(kind =>
-                            new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Provider." + kind], kind.ToString(),
-                                kind == (provider?.Kind ?? AiProviderKind.LocalImage))), new { id = "provider-kind" })
-                    </div>
-                    <partial name="@field" model='new FinanceField("Provider.Model", "Ai.Model", provider?.Model)' />
-                    <div class="ui-field">
-                        <label for="provider-environment">@Text["Ai.Environment"]</label>
-                        @Html.DropDownList("Provider.Environment", new[] { "All", "Development", "Staging", "Production" }.Select(value =>
-                            new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Environment." + value], value, value == (provider?.Environment ?? "Staging"))),
-                            new { id = "provider-environment" })
-                    </div>
-                    <div class="ui-field billing-form-wide">
-                        <label for="provider-services">@Text["Billing.Services"]</label>
-                        @Html.ListBox("Provider.Services", Enum.GetValues<BillingService>().Select(service =>
-                            new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Billing.Service." + service], service.ToString(),
-                                provider?.Services.Contains(service) == true)), new { id = "provider-services" })
-                        <partial name="Components/_FieldIssue" model='@("Provider.Services")' />
-                    </div>
-                    <partial name="@field" model='new FinanceField("Provider.Priority", "Ai.Priority", provider?.Priority ?? 10, "number")' />
-                    <partial name="@field" model='new FinanceField("Provider.TimeoutSeconds", "Ai.Timeout", provider?.TimeoutSeconds ?? 45, "number")' />
-                    <partial name="@field" model='new FinanceField("Provider.Retries", "Ai.Retries", provider?.Retries ?? 1, "number")' />
-                    <partial name="@field" model='new FinanceField("Provider.Concurrency", "Ai.Concurrency", provider?.Concurrency ?? 1, "number")' />
-                    <partial name="@field" model='new FinanceField("Provider.DailyLimit", "Ai.DailyLimit", provider?.DailyLimit, "number")' />
-                    <partial name="@field" model='new FinanceField("Provider.EstimatedCost", "Billing.ProviderCost", provider?.EstimatedCost, "number", "0.000001")' />
-                    <partial name="@field" model='new FinanceField("Provider.Currency", "Billing.Currency", provider?.Currency)' />
-                </div>
-                <div class="ws-row">
-                    <label>@Html.CheckBox("Provider.Active", provider?.Active ?? false) @Text["Billing.Active"]</label>
-                    <label>@Html.CheckBox("Provider.AllowFallback", provider?.AllowFallback ?? false) @Text["Ai.Fallback"]</label>
-                </div>
-                <div class="ws-row">
-                    <button type="submit" class="ui-button ws-primary" data-confirm="@Text["Ai.ConfigConfirm"]">@Text["Project.Save"]</button>
-                </div>
-            </form>
-        }
-    }
-
     @if (area == "workers")
     {
         @if (Model.Workers.Count == 0)
@@ -187,6 +101,10 @@
                         </div>
                         <p class="billing-mono billing-subtext"><bdi>@row.Id</bdi></p>
                         <p class="billing-subtext">@Text["Ai.WorkerSeen"] @(row.SeenUtc is { } seen ? seen.ToString("g") + " UTC" : Text["Ai.WorkerUnavailable"])</p>
+                        @if (row.Models.Contains(AiContracts.SegmentationModel))
+                        {
+                            <p>@Text[row.ImageReady ? "Ai.ScopedWorker" : "Ai.MonitorOnly"]</p>
+                        }
                         @if (row.Models.Length > 0)
                         {
                             <p class="billing-mono billing-subtext"><bdi>@string.Join(" · ", row.Models)</bdi></p>
@@ -234,6 +152,7 @@
 
     @if (area == "prompts")
     {
+        <p class="billing-subtext">@Text["Ai.PublicPrompt"]</p>
         <form method="get" class="billing-filters">
             <input type="hidden" name="culture" value="@culture" />
             <div class="ui-field">
@@ -328,6 +247,7 @@
 
     @if (area == "usage")
     {
+        <partial name="_Requests" model="Model" />
         <p class="billing-subtext">@Text["Ai.UsagePeriod"]</p>
         <div class="billing-table-wrap records-scroll" role="region" aria-label="@Text["Ai.Admin.usage"]" tabindex="0">
             <table class="records-table">
@@ -338,7 +258,7 @@
                         <th scope="col">@Text["Ai.Attempts"]</th>
                         <th scope="col">@Text["Ai.Tokens"]</th>
                         <th scope="col">@Text["Project.Images"]</th>
-                        <th scope="col">@Text["Ai.Duration"]</th>
+                        <th scope="col">@Text["Ai.Average"]</th>
                         <th scope="col">@Text["Billing.Consumed"]</th>
                         <th scope="col">@Text["Billing.ProviderCost"]</th>
                     </tr>
@@ -349,10 +269,10 @@
                     <tr>
                         <th scope="row"><bdi>@row.Name · @row.Model</bdi></th>
                         <td>@Text["Billing.Service." + row.Service]</td>
-                        <td class="billing-num">@row.Attempts · @row.Failures @Text["Ai.Count.failed"]</td>
-                        <td class="billing-mono"><bdi>@(row.InputTokens?.ToString() ?? "—") / @(row.OutputTokens?.ToString() ?? "—")</bdi></td>
+                        <td class="billing-num">@row.Attempts · @row.Successes @Text["Ai.Operation.Succeeded"] · @row.Failures @Text["Ai.Count.failed"]</td>
+                        <td class="billing-mono"><bdi>@(row.InputTokens?.ToString() ?? "—") / @(row.OutputTokens?.ToString() ?? "—") · @((row.InputTokens + row.OutputTokens)?.ToString() ?? "—")</bdi></td>
                         <td class="billing-num">@row.Images</td>
-                        <td class="billing-num">@(row.DurationMs?.ToString() ?? "—")</td>
+                        <td class="billing-num">@(row.AverageMs?.ToString("N0") ?? "—")</td>
                         <td class="billing-num">@row.MerchantCredits</td>
                         <td>@Text["Ai.Cost." + row.CostKind] @if (row.ProviderCost.HasValue) { <bdi>@row.ProviderCost @row.Currency</bdi> }</td>
                     </tr>
@@ -401,9 +321,13 @@
     {
         <nav class="billing-pagination" aria-label="@Text["Billing.Pagination"]">
             @if (Model.PageNumber > 1)
-            { <a class="ui-button ws-secondary" asp-route-p="@(Model.PageNumber - 1)" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Billing.Previous"]</a> }
+            { <a class="ui-button ws-secondary" asp-route-id="@Model.Filter" asp-route-p="@(Model.PageNumber - 1)" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Billing.Previous"]</a> }
             @if (Model.Jobs.Count == 24 || Model.Errors.Count == 24 || Model.Prompts.Count == 24)
-            { <a class="ui-button ws-secondary" asp-route-p="@(Model.PageNumber + 1)" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Billing.Next"]</a> }
+            { <a class="ui-button ws-secondary" asp-route-id="@Model.Filter" asp-route-p="@(Model.PageNumber + 1)" asp-route-service="@Model.Service" asp-route-culture="@culture">@Text["Billing.Next"]</a> }
         </nav>
     }
 </section>
+
+@section Scripts {
+    @if (area == "providers") { <script src="~/js/ai-providers.js" asp-append-version="true" defer></script> }
+}

@@ -1,0 +1,123 @@
+@using System.Globalization
+@using Rawnaq.Application.Processing
+@using Rawnaq.Domain.Processing
+@using Rawnaq.Domain.Billing
+@model Rawnaq.Web.Pages.Admin.AI.IndexModel
+@{
+    var s = Model.Provider?.Settings;
+    var current = Model.Duplicate ? null : Model.Provider;
+    var remote = Model.Dashboard.Providers.FirstOrDefault(r => r.Id == Model.Provider?.Id);
+    var policy = s?.Policy ?? new();
+    var kind = s?.Kind ?? AiProviderKind.Gemini;
+    var selected = policy.Allowed ?? (remote == null ? s?.Services : null);
+    string? Field(string name, object? value) => ViewData.ModelState[name]?.AttemptedValue ?? Convert.ToString(value, CultureInfo.InvariantCulture);
+    var fields = new (string Name, string Label, object? Value, int Min, int Max, int Recommended, bool Optional)[] {
+        ("priority","Ai.Priority",s?.Priority,0,1000,10,false), ("timeout","Ai.Timeout",s?.TimeoutSeconds,5,240,30,false),
+        ("retries","Ai.Retries",s?.Retries,0,4,1,false), ("concurrency","Ai.Concurrency",s?.Concurrency,1,32,1,false),
+        ("rpm","Ai.Rpm",policy.Rpm,1,10000,6,false), ("dailyLimit","Ai.DailyLimit",s?.DailyLimit,1,10000,25,false),
+        ("tpm","Ai.Tpm",policy.Tpm,1,100000000,0,true)
+    };
+}
+<form id="provider-editor" method="post" class="ws-panel ai-panel" asp-page-handler="Configure" asp-route-id="@current?.Id" asp-route-culture="@Model.Culture" data-single-submit>
+    <header class="ai-panel-head"><h3>@Text[current == null ? "Ai.AddProvider" : "Project.Edit"]</h3></header>
+    <p class="billing-subtext">@Text["Ai.SetupHelp"]</p>
+    <input type="hidden" name="version" value="@(current?.Settings.Version ?? Guid.Empty)" />
+    <div class="billing-form-grid">
+        <label class="ui-field">@Text["Ai.ProviderType"] *
+            <select id="provider-kind" name="kind" required>
+                @foreach (var k in Enum.GetValues<AiProviderKind>().Where(k => current == null || k == kind))
+                {
+                    <option value="@k" data-url="@ProviderEndpoints.Default(k)" data-remote="@AiContracts.External(k).ToString().ToLowerInvariant()" selected="@(Field("kind",kind) == k.ToString())">@Text["Ai.Provider." + k]</option>
+                }
+            </select>
+        </label>
+        <label class="ui-field">@Text["Ai.Name"] *
+            <input name="displayName" maxlength="120" value="@Field("displayName", Model.Duplicate ? null : s?.Name)" required />
+            @Html.ValidationMessage("displayName")
+        </label>
+        <label class="ui-field">@Text["Ai.Environment"] *
+            <select name="target" required>
+                @foreach (var env in new[] { Model.Dashboard.Environment, "Development", "Testing", "Staging", "Production", "All" }.Distinct())
+                { <option value="@env" selected="@(Field("target",s?.Environment ?? Model.Dashboard.Environment) == env)">@env</option> }
+            </select>
+        </label>
+        <label class="ui-field" data-for="remote">@Text["Ai.Endpoint"] *
+            <input name="baseUrl" type="url" dir="ltr" maxlength="240" value="@Field("baseUrl",policy.BaseUrl)" readonly="@(current != null)" required />
+            @Html.ValidationMessage("baseUrl")
+        </label>
+        <label class="ui-field" data-for="Gemini OpenAI">@Text["Ai.ProjectId"]
+            <input name="project" dir="ltr" maxlength="100" value="@Field("project",Model.Duplicate ? null : remote?.Project)" readonly="@(current != null && remote?.Project.Length > 0)" />
+            @Html.ValidationMessage("project")
+        </label>
+        <label class="ui-field" data-for="OpenAI">@Text["Ai.Org"]
+            <input name="organization" dir="ltr" maxlength="100" readonly="@(current != null)" value="@Field("organization",policy.Organization)" />
+        </label>
+        <label class="ui-field" data-for="remote">@Text["Ai.WriteKey"] @(current == null ? "*" : "••••")
+            <input id="credential" type="password" name="credential" maxlength="512" required="@(current == null)" autocomplete="new-password" dir="ltr" />
+            @Html.ValidationMessage("credential")
+        </label>
+        <label class="ui-field">@Text["Ai.DefaultModel"]
+            <input name="model" list="provider-models" maxlength="100" dir="ltr" value="@Field("model",s?.Model)" />
+            <datalist id="provider-models">
+                @foreach (var id in Model.Workers.Where(w => w.Settings.Active && w.Settings.Text).SelectMany(w => w.Models).Where(AiContracts.LocalModel).Distinct())
+                { <option data-kind="Ollama" value="@id"></option> }
+                @foreach (var id in new[] { AiContracts.LocalImageModel, AiContracts.SegmentationModel })
+                { <option data-kind="LocalImage" value="@id"></option> }
+                @foreach (var entry in remote?.Catalog.Where(m => m.Candidate) ?? [])
+                {
+                    var check = remote!.Checks.SingleOrDefault(c => c.Model == entry.Id && !c.Expired && c.Outcome == AiFailure.None);
+                    <option data-kind="@kind" data-capability="@(check == null ? "" : check.Image ? "image" : "text")" value="@entry.Id"></option>
+                }
+            </datalist>
+            @Html.ValidationMessage("Model")
+        </label>
+    </div>
+    <fieldset class="project-fields"><legend>@Text["Ai.Services"] *</legend>
+        <div class="ws-row">
+        @foreach (var service in Enum.GetValues<BillingService>().Where(b => Enum.GetValues<AiProviderKind>().Any(k => AiContracts.Supports(k,b))))
+        {
+            <label class="ai-check-pill" data-assigned="@(s?.Services.Contains(service) == true && current != null ? "yes" : "no")" data-service="@service" data-category="@(AiContracts.IsImage(service) ? "image" : "text")" data-for="@string.Join(' ',Enum.GetValues<AiProviderKind>().Where(k => AiContracts.Supports(k,service)))">
+                <input type="checkbox" name="services" value="@service" checked="@(ViewData.ModelState["services"] is { } posted ? posted.AttemptedValue?.Split(',').Contains(service.ToString()) : selected == null || selected.Contains(service))" />
+                @Text["Billing.Service." + service]
+            </label>
+        }
+        </div>
+        @Html.ValidationMessage("services")
+    </fieldset>
+    <div class="billing-form-grid">
+        @foreach (var f in fields)
+        {
+            <label class="ui-field" data-for="@(f.Name == "tpm" ? "text" : "all")">@Text[f.Label] @(f.Optional ? "" : "*")
+                <input name="@f.Name" type="number" dir="ltr" min="@f.Min" max="@f.Max" required="@(!f.Optional)" value="@Field(f.Name,f.Value ?? (f.Optional ? null : f.Recommended))" />
+                <small class="billing-subtext"><bdi>@f.Min–@f.Max</bdi> @if (!f.Optional) { <span>· @Text["Ai.Suggested"] @f.Recommended</span> }</small>
+                @Html.ValidationMessage(f.Name)
+            </label>
+        }
+    </div>
+    <details open="@(s?.Currency != null || !ViewData.ModelState.IsValid)">
+        <summary>@Text["Ai.Internal"]</summary>
+        <p class="billing-subtext">@Text["Ai.BudgetHelp"]</p>
+        <div class="billing-form-grid">
+            <label class="ui-field">@Text["Billing.Currency"]
+                <input name="currency" dir="ltr" maxlength="3" pattern="[A-Za-z]{3}" value="@Field("currency",s?.Currency)" />
+                @Html.ValidationMessage("currency")
+            </label>
+            @foreach (var price in new[] { ("cost","Billing.ProviderCost",s?.EstimatedCost),("daily","Ai.DayCap",policy.DailyBudget),("monthly","Ai.MonthCap",policy.MonthlyBudget) })
+            {
+                <label class="ui-field">@Text[price.Item2]
+                    <input type="number" dir="ltr" name="@price.Item1" min="@(price.Item1 == "cost" ? "0" : "0.000001")" max="@(price.Item1 == "cost" ? 1000 : 1000000)" step="0.000001" value="@Field(price.Item1,price.Item3)" />
+                    @Html.ValidationMessage(price.Item1)
+                </label>
+            }
+            <label class="ui-field billing-form-wide">@Text["Ai.RateHelp"]
+                <textarea name="rates" rows="3" dir="ltr" maxlength="20000">@Field("rates", string.Join("\n",policy.Prices.Select(p => FormattableString.Invariant($"{p.Model},{p.Request},{p.InputMillion},{p.OutputMillion}"))))</textarea>
+                @Html.ValidationMessage("rates")
+            </label>
+        </div>
+    </details>
+    <label class="ui-check"><input name="fallback" type="checkbox" value="true" checked="@(s?.AllowFallback == true)" /> @Text["Ai.Fallback"]</label>
+    <label class="ui-check" data-for="local"><input name="active" type="checkbox" value="true" checked="@(current?.Settings.Active == true)" /> @Text["Billing.Active"]</label>
+    <label class="ui-check" data-for="remote"><input name="confirmed" type="checkbox" value="true" required="@(current == null)" /> @Text["Ai.FreeRequired"]</label>
+    @Html.ValidationMessage("confirmed")
+    <div><button class="ui-button ws-primary" type="submit" data-confirm="@Text["Ai.ConfigConfirm"]">@Text["Project.Save"]</button></div>
+</form>

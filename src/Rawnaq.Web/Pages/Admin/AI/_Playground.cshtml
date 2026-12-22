@@ -35,9 +35,12 @@
                         <dt>@Text["Billing.ProviderCost"]</dt><dd>
                             @if (data.EstimatedCost is { } cost) { <bdi>@cost @data.Currency</bdi> @Text["Ai.Cost.Estimated"] }
                             else { @Text["Ai.Cost.Unknown"] }
+                            @if (data.Measured != null) { <bdi>@data.Measured @data.Currency</bdi> @Text["Ai.Cost.Measured"] }
                         </dd>
                     </dl>
                 }
+                @if (row.Playground?.Response is { } response)
+                { <details><summary>@Text["Ai.SafeJson"]</summary><pre class="project-original" dir="ltr">@response</pre></details> }
                 @if (row.Text is { } text)
                 {
                     <h4>@Text["Ai.Results"]</h4><p class="project-original"><bdi>@text.Text</bdi></p>
@@ -60,7 +63,7 @@
     <input type="hidden" name="culture" value="@culture" />
     <div class="ui-field"><label for="playground-service">@Text["Billing.Service"]</label>
         <select id="playground-service" name="service">
-            @foreach (var service in Enum.GetValues<BillingService>().Where(service => AiContracts.Supports(AiProviderKind.LocalImage, service) || !AiContracts.IsImage(service)))
+            @foreach (var service in Enum.GetValues<BillingService>().Where(service => service != BillingService.ImageVariation))
             { <option value="@service" selected="@(Model.Service == service)">@Text["Billing.Service." + service]</option> }
         </select>
     </div>
@@ -70,17 +73,29 @@
     <input type="hidden" name="service" value="@Model.Service" />
     <fieldset class="project-fields"><legend>@Text["Ai.ProviderAndModel"]</legend>
         <div class="ws-grid">
-        @foreach (var row in Model.Providers.Where(row => row.Settings.Kind != AiProviderKind.Gemini && row.Settings.Active && row.Settings.Services.Contains(Model.Service)))
+        @if (!Model.Dashboard.Routes.Any(r => r.Service == Model.Service && r.Choices.Any(c => c.Active && !c.Replacement)))
+        { <p>@Text["Ai.NoCompatible"]</p> }
+        @foreach (var row in Model.Providers.Where(row => !AiContracts.External(row.Settings.Kind) && row.Settings.Active && row.Settings.Services.Contains(Model.Service)))
         {
             <label><input type="checkbox" name="providers" value="@row.Id" checked="@(Model.Sample?.Providers.Contains(row.Id) == true)" />
                 <bdi>@row.Settings.Name · @row.Settings.Model</bdi></label>
         }
+        @foreach (var option in Model.Dashboard.Routes.Where(r => r.Service == Model.Service).SelectMany(r => r.Choices).Where(c => c.External && c.Active && !c.Replacement))
+        {
+            <label><input type="checkbox" name="pins" value="@option.Value" checked="@(Model.Sample?.Pins?.Contains(option.Value) == true)" /> <bdi>@option.Label</bdi></label>
+        }
         </div>
+        @if (Model.Dashboard.Routes.Any(r => r.Service == Model.Service && r.Choices.Any(c => c.External && c.Active && !c.Replacement)))
+        {
+        <label><input type="checkbox" name="consent" value="true" /> @Text["Ai.SampleConsent"]</label>
+        @Html.ValidationMessage("consent")
+        }
     </fieldset>
     @if (!AiContracts.IsImage(Model.Service))
     {
         <div class="billing-form-grid">
-            <div class="ui-field"><label for="sample-prompt">@Text["Ai.PromptTemplate"]</label>
+            <div class="ui-field"><label>@Text["Ai.OutputLimit"] <input type="number" name="maxOutput" min="128" max="2048" value="@(Model.Sample?.MaxOutput ?? 1024)" /></label>
+                <label for="sample-prompt">@Text["Ai.PromptTemplate"]</label>
                 <select name="prompt" id="sample-prompt"><option value="">@Text["Ai.DefaultPrompt"]</option>
                     @foreach (var row in Model.Prompts)
                     { <option value="@row.Id" selected="@(Model.Sample?.Prompt == row.Id)">@Text["Billing.Version"] @row.Version</option> }
@@ -104,6 +119,8 @@
         <div class="billing-form-grid">
             <div class="ui-field billing-form-wide"><label for="sample-image">@Text["Project.SelectFile"]</label>
                <input type="file" name="image" id="sample-image" accept=".jpg,.jpeg,.png,.webp" required /></div>
+            @if (Model.Service != BillingService.BackgroundGeneration)
+            {
             <partial name="@field" model='new FinanceField("Image.Size", "Ai.ImageSize", Model.Sample?.Image?.Size ?? 1200, "number")' />
             <partial name="@field" model='new FinanceField("Image.Padding", "Ai.Padding", Model.Sample?.Image?.Padding ?? 80, "number")' />
             <partial name="@field" model='new FinanceField("Image.Quality", "Ai.ImageQuality", Model.Sample?.Image?.Quality ?? 88, "number")' />
@@ -116,6 +133,7 @@
                     new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(format.ToString(), format.ToString(),
                         format == (Model.Sample?.Image?.Format ?? AiImageFormat.Webp))), new { id = "image-format" })
             </div>
+            }
         </div>
     }
     <div class="ws-row">

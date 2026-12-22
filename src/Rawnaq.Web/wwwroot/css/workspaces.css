@@ -71,7 +71,7 @@
   background: color-mix(in srgb, var(--danger-bg, #fef2f2) 45%, var(--panel));
 }
 .ws-page :is(.ws-panel, .ws-dialog) form:not(.ws-menu-items) { display: grid; gap: .85rem; }
-.ws-page .ui-field { display: grid; gap: .38rem; color: var(--text); font-size: .85rem; font-weight: 600; }
+.ws-page .ui-field { display: grid; align-content: start; gap: .38rem; color: var(--text); font-size: .85rem; font-weight: 600; }
 .ws-page .ui-field :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
   inline-size: 100%;
   min-block-size: 2.55rem;
@@ -83,6 +83,11 @@
   font-size: .9rem;
   font-weight: 400;
   transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.ws-page .ui-field :is(input, textarea)[readonly] {
+  background: var(--canvas);
+  color: var(--secondary);
+  cursor: default;
 }
 .ws-page .ui-field :is(input, select, textarea):not([type="checkbox"], [type="radio"]):focus {
   border-color: var(--primary);
@@ -96,8 +101,10 @@
   cursor: pointer;
 }
 .ws-page .ui-password-control input { padding-inline-end: 3rem !important; }
+[dir="rtl"] .ws-page .ui-password-control input[dir="ltr"] { padding-inline-start: 3rem !important; padding-inline-end: .85rem !important; }
 .ws-page :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent); }
-.ws-page .field-validation-valid:empty { display: none; }
+.ws-page .field-validation-valid:empty,
+.ws-page .field-validation-error:empty { display: none; }
 .ws-page [data-valmsg-for]:not(:empty) { margin-block-start: -.3rem; }
 .ws-page label:has(> input[type="checkbox"]) {
   display: inline-flex;

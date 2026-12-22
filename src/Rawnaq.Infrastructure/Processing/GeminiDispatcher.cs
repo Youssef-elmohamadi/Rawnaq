@@ -34,7 +34,7 @@ internal sealed class GeminiDispatcher(IServiceScopeFactory scopes, ILogger<Gemi
             catch (Exception error)
             {
                 // Never log transport exceptions, credentials or payloads. An expired lease is terminal.
-                logger.LogWarning("Gemini dispatch paused after {FailureType}", error.GetType().Name);
+                logger.LogWarning("External AI dispatch paused after {FailureType}", error.GetType().Name);
                 delay = 30;
             }
             await Task.Delay(TimeSpan.FromSeconds(delay), stoppingToken);
@@ -46,27 +46,36 @@ internal sealed partial class ProcessingService
 {
     internal bool HasDatabase => !string.IsNullOrWhiteSpace(database.Database.GetConnectionString());
 
+
     private async Task<bool> QuotaAsync(long id, ProviderDocument doc, int limit, CancellationToken token)
     {
         var now = Now;
         return doc.BackoffUntil > now ||
             await Attempts.CountAsync(a => a.ProviderId == id && a.StartedUtc >= now.Date, token) >= Math.Min(limit, doc.Public.DailyLimit) ||
-            await Attempts.CountAsync(a => a.ProviderId == id && a.StartedUtc >= now.AddMinutes(-1), token) >= 6;
+            await Attempts.CountAsync(a => a.ProviderId == id && a.StartedUtc >= now.AddMinutes(-1), token) >= doc.Public.Policy.Rpm;
     }
 
-    private void BeginExternal(AiJob job, AiOperation row)
+    private void BeginExternal(AiJob job, AiOperation row, ProviderDocument doc)
     {
         job.State = AiJobState.Running;
         row.State = AiOperationState.Running;
         row.LeaseId = Guid.NewGuid();
-        row.LeaseUntilUtc = Now.AddSeconds(60);
+        row.LeaseUntilUtc = Now.AddSeconds(Read<AiSnapshot>(row.Snapshot).Provider.TimeoutSeconds + 60);
         row.Attempts++;
         row.Error = AiFailure.None;
-        Attempts.Add(new() { Id = row.LeaseId.Value, OperationId = row.Id, ProviderId = row.ProviderId,
-            ActorId = job.ActorId, StartedUtc = Now, CostKind = AiCostKind.Unknown });
+        var attempt = new AiAttempt { Id = row.LeaseId.Value, OperationId = row.Id, ProviderId = row.ProviderId,
+            ActorId = job.ActorId, StartedUtc = Now, CostKind = AiCostKind.Unknown };
+        ReserveAttempt(attempt, row, doc.Public);
+        Attempts.Add(attempt);
     }
 
-    public async Task<AiResult> TestAsync(long id, Guid version, string? model, bool confirmed, CancellationToken token)
+    public Task<AiResult> TestAsync(long id, Guid version, string? model, bool confirmed, CancellationToken token) =>
+        ProbeAsync(id, version, model, confirmed, false, token);
+
+    public Task<AiResult> TestImageAsync(long id, Guid version, string model, bool confirmed, CancellationToken token) =>
+        ProbeAsync(id, version, model, confirmed, true, token);
+
+    private async Task<AiResult> ProbeAsync(long id, Guid version, string? model, bool confirmed, bool image, CancellationToken token)
     {
         var start = await WriteAsync<AiResult>(async () =>
         {
@@ -77,6 +86,7 @@ internal sealed partial class ProcessingService
             if (provider?.Version != version) return new("Ai.Conflict");
             var doc = Document(provider);
             var slot = doc.Draft ?? doc.Live;
+            if (doc.Public.Policy.Archived || image && doc.Public.Kind != AiProviderKind.OpenAI) return new("Ai.InvalidSettings");
             if (CatalogProblem(id, doc, slot) is { } problem) return new(problem);
             if (model is null || !slot!.Models.Any(m => m.Id == model && m.Candidate))
                 return new("Ai.Failure.ModelUnavailable", Field: "model");
@@ -86,15 +96,19 @@ internal sealed partial class ProcessingService
                 await Jobs.CountAsync(j => j.ActorId == actor && j.AccountId == null && j.CreatedUtc >= Now.Date, token) >= 24)
                 return new("Ai.PlaygroundLimit");
             var job = new AiJob { Id = Guid.NewGuid(), ActorId = actor, CreatedUtc = Now };
-            var route = new AiProviderView(id, doc.Public with { Model = model }, slot.Version);
-            var row = CreateWork(job, route, BillingService.ProductTitle, null, null, null,
+            var route = new AiProviderView(id, doc.Public with { Model = model }, slot.Version,
+                slot.Models.Single(m => m.Id == model).Version);
+            var row = image ? CreateWork(job, route, BillingService.BackgroundGeneration, null, null, null, null, new()) :
+                CreateWork(job, route, BillingService.ProductTitle, null, null, null,
                 GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), null);
+            row.Snapshot = Json(Read<AiSnapshot>(row.Snapshot) with { MaxOutput = 512 });
+            if (await LimitedAsync(row, doc, token)) return new("Ai.Limited");
             Jobs.Add(job);
             Operations.Add(row);
-            BeginExternal(job, row);
+            BeginExternal(job, row, doc);
             slot.Checks[model] = new(model, Now, AiFailure.Uncertain, 0, null, null, null);
             Save(provider, doc);
-            Audit(actor, "AiProvider", id, "GeminiTestRequested");
+            Audit(actor, "AiProvider", id, "AiProbe");
             return new(Job: row.Id, Id: id);
         }, token);
         if (!start.Success) return start;
@@ -104,9 +118,9 @@ internal sealed partial class ProcessingService
     internal async Task<bool> DispatchAsync(CancellationToken token)
     {
         var now = Now;
-        if (!await Operations.AnyAsync(o => o.Kind == AiProviderKind.Gemini &&
+        if (!await Operations.AnyAsync(o => o.Kind >= AiProviderKind.Gemini &&
             (o.State == AiOperationState.Running && o.LeaseUntilUtc <= now ||
-             o.State == AiOperationState.Pending && o.AvailableUtc <= now && o.AccountId != null), token))
+             o.State == AiOperationState.Pending && o.AvailableUtc <= now), token))
         {
             health.Observe();
             return false;
@@ -114,24 +128,29 @@ internal sealed partial class ProcessingService
         var selected = await WriteAsync<Guid?>(async () =>
         {
             await RecoverExpiredAsync(token, externalOnly: true);
-            var row = await Operations.Where(o => o.Kind == AiProviderKind.Gemini && o.State == AiOperationState.Pending &&
-                    o.AvailableUtc <= now && o.AccountId != null &&
-                    !Operations.Any(other => other.ProviderId == o.ProviderId && other.State == AiOperationState.Running))
+            var row = await Operations.Where(o => o.Kind >= AiProviderKind.Gemini && o.State == AiOperationState.Pending &&
+                    o.AvailableUtc <= now)
                 .OrderBy(o => o.AvailableUtc).ThenBy(o => o.Id).FirstOrDefaultAsync(token);
             if (row is null) return null;
             var job = await Jobs.SingleAsync(j => j.Id == row.JobId, token);
             var doc = Document(await Providers.AsNoTracking().SingleAsync(p => p.Id == row.ProviderId, token));
             var snapshot = Read<AiSnapshot>(row.Snapshot);
             AiFailure? failure = null;
-            if (job.State == AiJobState.Cancelling || !await AllowedAsync(job.AccountId!.Value, job.ActorId, token))
+            if (job.State == AiJobState.Cancelling || (job.AccountId is long workspace ?
+                !await AllowedAsync(workspace, job.ActorId, token) : !snapshot.Playground || job.CreatedUtc < now.AddMinutes(-5) ||
+                !await staff.CanRunAiSampleAsync(job.ActorId, token)))
                 failure = AiFailure.AccessRevoked;
-            else if (!doc.Public.Active || snapshot.Credential == null || doc.Live?.Version != snapshot.Credential ||
-                VerifiedModel(row.ProviderId, doc, doc.Live, row.Model) != null) failure = AiFailure.Unavailable;
-            else if (await QuotaAsync(row.ProviderId, doc, snapshot.Provider.DailyLimit, token))
+            else if (!await MayGenerateAsync(row, doc, snapshot, false, token)) failure = AiFailure.Unavailable;
+            else if (await Operations.CountAsync(o => o.ProviderId == row.ProviderId && o.State == AiOperationState.Running, token) >=
+                Math.Min(doc.Public.Concurrency, snapshot.Provider.Concurrency))
             {
-                row.AvailableUtc = now.AddMinutes(1);
-                row.Error = AiFailure.Quota;
+                row.AvailableUtc = now.AddSeconds(2);
                 return null;
+            }
+            else if (await LimitedAsync(row, doc, token))
+            {
+                if (await NextRouteAsync(row, job, AiFailure.Quota, token)) return null;
+                failure = AiFailure.Quota;
             }
             if (failure.HasValue)
             {
@@ -141,8 +160,9 @@ internal sealed partial class ProcessingService
                 await FinishAsync(job, token);
                 return null;
             }
-            BeginExternal(job, row);
-            (await catalog.ProjectAsync(job.AccountId!.Value, job.ProjectId!.Value, token))!.RunProcessing(now);
+            BeginExternal(job, row, doc);
+            if (job.AccountId.HasValue)
+                (await catalog.ProjectAsync(job.AccountId.Value, job.ProjectId!.Value, token))!.RunProcessing(now);
             return row.Id;
         }, token);
         health.Observe();
@@ -151,21 +171,53 @@ internal sealed partial class ProcessingService
         return true;
     }
 
+    private async Task<bool> MayGenerateAsync(AiOperation row, ProviderDocument doc, AiSnapshot snapshot, bool test, CancellationToken token)
+    {
+        var slot = test ? doc.Draft ?? doc.Live : doc.Live;
+        if (slot is null || slot.Version != snapshot.Credential ||
+            !slot.Models.Any(m => m.Id == row.Model && m.Candidate && m.Version == snapshot.ModelVersion)) return false;
+        if (test) return CatalogProblem(row.ProviderId, doc, slot) == null;
+        if (!doc.Public.Active || doc.Public.Policy.Archived || doc.Public.Policy.Allowed?.Contains(row.Service) == false ||
+            VerifiedModel(row.ProviderId, doc, slot, row.Model) != null ||
+            slot.Checks[row.Model].Image != AiContracts.IsImage(row.Service)) return false;
+        if (snapshot.Playground) return true;
+        // Switching to a different model keeps the accepted snapshot. Explicitly stopping
+        // a service blocks outstanding dispatches as well as new reservations.
+        var table = Document(await Providers.AsNoTracking().OrderBy(r => r.Id).FirstAsync(token)).Routing;
+        return table?.Pins.GetValueOrDefault(row.Service) != "off";
+    }
+
     private async Task<AiResult> ExecuteExternalAsync(Guid operation, CancellationToken token)
     {
         database.ChangeTracker.Clear();
         var row = await Operations.AsNoTracking().SingleAsync(o => o.Id == operation, token);
         var snapshot = Read<AiSnapshot>(row.Snapshot);
-        var test = row.AccountId == null;
+        var test = row.AccountId == null && !snapshot.Playground;
         var doc = Document(await Providers.AsNoTracking().SingleAsync(p => p.Id == row.ProviderId, token));
         var slot = test ? doc.Draft ?? doc.Live : doc.Live;
-        var facts = Read<ProductFacts>(row.Facts!);
-        var allowed = row.State == AiOperationState.Running && row.LeaseUntilUtc > Now && slot != null &&
-            slot.Version == snapshot.Credential && (test || doc.Public.Active && VerifiedModel(row.ProviderId, doc, slot, row.Model) == null);
+        var allowed = row.State == AiOperationState.Running && row.LeaseUntilUtc > Now &&
+            await MayGenerateAsync(row, doc, snapshot, test, token) &&
+            (test ? row.Service == BillingService.BackgroundGeneration && row.ImageId == null ||
+                row.Service == BillingService.ProductTitle && Read<ProductFacts>(row.Facts!) == GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")) &&
+                snapshot.PromptTemplate == AiContracts.TemplateFor(BillingService.ProductTitle)
+                : await Jobs.AsNoTracking().AnyAsync(j => j.Id == row.JobId && j.State == AiJobState.Running, token));
         var result = allowed && OpenKey(row.ProviderId, doc, slot) is { } key
-            ? await gemini.GenerateAsync(key, row.Model, row.Service, facts, snapshot.PromptTemplate!, test, token)
-            : new AiExecution(null, AiFailure.Unavailable, null, null, 0);
-
+            ? await RunProviderAsync(row, doc, snapshot, key, test, token)
+            : new AiExecution(null, AiFailure.AccessRevoked, null, null, 0);
+        if (result.Image != null && !test)
+        {
+            try
+            {
+                row.ResultKey = Key();
+                using var stream = new MemoryStream(result.Image);
+                await storage.PutAsync(row.ResultKey, stream, token);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                row.ResultKey = null;
+                result = result with { Failure = AiFailure.InvalidImage };
+            }
+        }
         // The only retry after generation is the fenced DB write. Never re-send uncertain requests.
         using var persist = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         for (var attempt = 0; ; attempt++)
@@ -186,42 +238,65 @@ internal sealed partial class ProcessingService
             var row = await Operations.SingleAsync(o => o.Id == leased.Id, token);
             if (row.LeaseId != leased.LeaseId) return false;
             if (row.State != AiOperationState.Running) return row.State == AiOperationState.Succeeded;
+            if (row.LeaseUntilUtc is null || row.LeaseUntilUtc <= Now) return false;
             var attempt = (await Attempts.FindAsync([row.LeaseId!.Value], token))!;
             var job = (await Jobs.FindAsync([row.JobId], token))!;
             var provider = await Providers.SingleAsync(p => p.Id == row.ProviderId, token);
             var doc = Document(provider);
-            var test = job.AccountId == null;
+            var snapshot = Read<AiSnapshot>(leased.Snapshot);
+            var test = job.AccountId == null && !snapshot.Playground;
             var slot = test ? doc.Draft ?? doc.Live : doc.Live;
-            var credential = Read<AiSnapshot>(leased.Snapshot).Credential;
-            var output = AiContracts.ValidateOutput(execution.Json, row.Service, Read<ProductFacts>(row.Facts!));
-            var failure = execution.Failure == AiFailure.None && output == null ? AiFailure.InvalidOutput : execution.Failure;
+            var current = slot != null && slot.Version == snapshot.Credential &&
+                slot.Models.Any(m => m.Id == row.Model && m.Candidate && m.Version == snapshot.ModelVersion);
+            var output = row.Facts == null ? null : AiContracts.ValidateOutput(execution.Json, row.Service, Read<ProductFacts>(row.Facts!));
+            var failure = execution.Failure == AiFailure.None && output == null && execution.Image == null ? AiFailure.InvalidOutput : execution.Failure;
             attempt.EndedUtc = Now;
             attempt.InputTokens = execution.InputTokens;
             attempt.OutputTokens = execution.OutputTokens;
             attempt.DurationMs = execution.DurationMs;
+            SettleMeter(attempt, snapshot, execution.MeasuredUsd);
             attempt.Error = row.Error = failure;
             row.LeaseUntilUtc = null;
             row.State = failure == AiFailure.None ? AiOperationState.Succeeded : AiOperationState.Failed;
-            if (failure == AiFailure.None) row.ResultJson = Json(output);
-            if (failure == AiFailure.Quota)
+            if (failure == AiFailure.None)
+            {
+                if (output != null) row.ResultJson = Json(output);
+                StoreSampleResponse(row, snapshot, output, attempt);
+                if (leased.ResultKey != null)
+                {
+                    row.ResultKey = leased.ResultKey;
+                    row.ResultType = "image/png";
+                    row.ImageWarning = "Ai.BackgroundReview";
+                }
+            }
+            if (failure is AiFailure.Quota or AiFailure.Unavailable ||
+                snapshot.Provider.AllowFallback && failure is (AiFailure.TimedOut or AiFailure.Uncertain))
             {
                 doc.BackoffUntil = Now.AddMinutes(1);
-                if (!test && row.Attempts <= Read<AiSnapshot>(row.Snapshot).Provider.Retries && job.State != AiJobState.Cancelling)
+                Save(provider, doc);
+                // Ambiguous POST outcomes open the circuit for subsequent jobs but are never replayed.
+                if (!test && job.AccountId != null && failure is (AiFailure.Quota or AiFailure.Unavailable) &&
+                    job.State != AiJobState.Cancelling && !await NextRouteAsync(row, job, failure, token) &&
+                    row.Attempts - snapshot.RouteStart <= snapshot.Provider.Retries)
                 {
                     row.State = AiOperationState.Pending;
                     row.AvailableUtc = doc.BackoffUntil.Value;
                 }
-                Save(provider, doc);
             }
-            if (slot != null && slot.Version == credential && (test || failure is AiFailure.InvalidKey or AiFailure.Restricted or AiFailure.ModelUnavailable))
+            if (current && (test || failure is AiFailure.InvalidKey or AiFailure.Restricted or AiFailure.ModelUnavailable))
             {
-                slot.Checks[row.Model] = new(row.Model, Now, failure, execution.DurationMs, execution.InputTokens,
-                    execution.OutputTokens, test ? output?.Text : null);
+                if (failure is AiFailure.InvalidKey or AiFailure.Restricted)
+                {
+                    slot!.CatalogError = failure;
+                    slot.Checks.Clear();
+                }
+                slot!.Checks[row.Model] = new(row.Model, Now, failure, execution.DurationMs, execution.InputTokens,
+                    execution.OutputTokens, test ? output?.Text : null, Image: AiContracts.IsImage(row.Service));
                 Save(provider, doc);
             }
             await database.SaveChangesAsync(token);
             await FinishAsync(job, token);
-            return slot?.Version == credential;
+            return current;
         }, token);
         if (!stored) return new("Ai.Conflict");
         return new(execution.Failure == AiFailure.None ? null : "Ai.Failure." + execution.Failure, Id: leased.ProviderId);

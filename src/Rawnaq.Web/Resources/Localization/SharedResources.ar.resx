@@ -2146,7 +2146,7 @@
   <data name="Ai.Concurrency" xml:space="preserve"><value>عمليات التنفيذ المتزامنة</value></data>
   <data name="Ai.DailyLimit" xml:space="preserve"><value>الحد اليومي للمحاولات</value></data>
   <data name="Ai.Environment" xml:space="preserve"><value>البيئة المسموح بها</value></data>
-  <data name="Ai.Fallback" xml:space="preserve"><value>السماح بمسار بديل متوافق عند عدم اتصال هذا المسار</value></data>
+  <data name="Ai.Fallback" xml:space="preserve"><value>السماح بالتحويل للمسارات المعتمدة صراحة</value></data>
   <data name="Ai.ConfigConfirm" xml:space="preserve"><value>هل تريد حفظ تغيير الإعدادات؟</value></data>
   <data name="Ai.WorkerSeen" xml:space="preserve"><value>آخر إشارة اتصال</value></data>
   <data name="Ai.AddWorker" xml:space="preserve"><value>تسجيل عامل</value></data>
@@ -2158,11 +2158,11 @@
   <data name="Ai.Preview" xml:space="preserve"><value>معاينة المطالبة بعد إدراج القيم</value></data>
   <data name="Ai.Activate" xml:space="preserve"><value>تفعيل هذا الإصدار</value></data>
   <data name="Ai.JobCounts" xml:space="preserve"><value>المعلّقة {0} · الجارية {1} · الناجحة {2} · الفاشلة {3} · الملغاة {4}</value></data>
-  <data name="Ai.UsagePeriod" xml:space="preserve"><value>الاستخدام المسجل خلال آخر 30 يومًا. تشمل مجاميع الرموز المحاولات التي أبلغت عن عدد الرموز.</value></data>
+  <data name="Ai.UsagePeriod" xml:space="preserve"><value>آخر 30 يومًا، بحد أقصى 100 مجموعة حسب عدد الطلبات. تعتمد المجاميع والمتوسطات على القياسات المتاحة فقط.</value></data>
   <data name="Ai.Attempts" xml:space="preserve"><value>المحاولات والإخفاقات</value></data>
   <data name="Ai.Tokens" xml:space="preserve"><value>رموز الإدخال / الإخراج</value></data>
   <data name="Ai.Duration" xml:space="preserve"><value>مدة التنفيذ (مللي ثانية)</value></data>
-  <data name="Ai.PlaygroundHelp" xml:space="preserve"><value>بيئة الاختبار للمسارات المحلية. اختبر Gemini من النماذج. لن يُستخدم رصيد التاجر أو تجربته.</value></data>
+  <data name="Ai.PlaygroundHelp" xml:space="preserve"><value>قارن حتى ثلاثة مسارات. قد تترتب رسوم على الاختبارات الخارجية. استخدم عينات عامة فقط. لا تُستهلك أرصدة التاجر أو التجربة.</value></data>
   <data name="Ai.Input" xml:space="preserve"><value>مدخل الاختبار الأصلي</value></data>
   <data name="Ai.DefaultPrompt" xml:space="preserve"><value>استخدام الإصدار النشط</value></data>
   <data name="Ai.ApprovedSample" xml:space="preserve"><value>استخدام العينة الاصطناعية المضمنة</value></data>
@@ -2179,7 +2179,7 @@
   <data name="Ai.SampleConfirm" xml:space="preserve"><value>هل تريد تشغيل الاختبار بالمزوّد والنموذج المحددين؟</value></data>
   <data name="Ai.RunTest" xml:space="preserve"><value>تشغيل الاختبار</value></data>
   <data name="Ai.InvalidSettings" xml:space="preserve"><value>تحقّق من الإعدادات واختر قيمًا مدعومة.</value></data>
-  <data name="Ai.ExternalDisabled" xml:space="preserve"><value>استخدم نموذج Google Gemini المخصص وتحقق من مجانية المشروع.</value></data>
+  <data name="Ai.ExternalDisabled" xml:space="preserve"><value>استخدم محرّر المزوّد واختبر المفتاح قبل التفعيل.</value></data>
   <data name="Ai.Conflict" xml:space="preserve"><value>تغيّر السجل. حدّث الصفحة وحاول مجددًا.</value></data>
   <data name="Ai.InvalidPrompt" xml:space="preserve"><value>أدخل مطالبة صالحة تتضمن العناصر النائبة المدعومة.</value></data>
   <data name="Ai.InvalidWorkerHash" xml:space="preserve"><value>أدخل بصمة التسجيل السداسية العشرية المكوّنة من 64 حرفًا.</value></data>
@@ -2234,10 +2234,10 @@
   <data name="Platform.AI.Manage" xml:space="preserve"><value>إدارة إعدادات الذكاء الاصطناعي وتشغيل الاختبارات</value></data>
   <data name="Ai.Job.Cancelling" xml:space="preserve"><value>بانتظار انتهاء العمليات الجارية</value></data>
   <data name="Ai.LiveKey" xml:space="preserve"><value>حُفظ المفتاح المعتمد</value></data>
-  <data name="Ai.DraftKey" xml:space="preserve"><value>مسودة المفتاح</value></data>
-  <data name="Ai.FreeNotice" xml:space="preserve"><value>فئة الفوترة غير معروفة. راجع المشروع والنموذج في AI Studio. الاختبارات والتشغيل يستهلكان الحصة. الحدود لا تمنع الرسوم إذا فُعّلت الفوترة. استخدم بيانات عامة غير حساسة فقط.</value></data>
-  <data name="Ai.FreeRequired" xml:space="preserve"><value>تحققت من تعطيل الفوترة في المشروع وإتاحة النماذج المختارة مجانًا.</value></data>
-  <data name="Ai.PublicRequired" xml:space="preserve"><value>أؤكد أن بيانات المنتجات والعلامة والتصنيف عامة وخالية من البيانات الشخصية والسرية. أوافق على إرسالها إلى خدمة Google Gemini المجانية لإعداد مسودات. قد تستخدم Google البيانات أو تراجعها.</value></data>
+  <data name="Ai.DraftKey" xml:space="preserve"><value>مفتاح بانتظار التفعيل (UTC)</value></data>
+  <data name="Ai.FreeNotice" xml:space="preserve"><value>قد تستهلك الاختبارات والطلبات الفعلية الحصة وتترتب عليها رسوم. راجع الشروط والفوترة واستخدم بيانات عامة غير حساسة فقط.</value></data>
+  <data name="Ai.FreeRequired" xml:space="preserve"><value>أؤكد اعتماد الوجهة والشروط والتكاليف. في حالة Gemini تحققت من مجانية المشروع وتعطيل الفوترة.</value></data>
+  <data name="Ai.PublicRequired" xml:space="preserve"><value>أوافق على معالجة المزوّدين والبدائل المذكورة لبيانات المنتجات العامة أو صورها. قد يراجعون البيانات أو يحتفظون بها. أؤكد خلوها من معلومات شخصية أو خاصة.</value></data>
   <data name="Ai.PrivateInput" xml:space="preserve"><value>راجع المنتجات المختارة بحثًا عن معلومات خاصة أو تواصل مع الدعم للمعالجة المحلية. لم يُحجز رصيد.</value></data>
   <data name="Ai.ExecutorOnline" xml:space="preserve"><value>منفّذ الويب متصل. التوليد يحتاج لاختبار مستقل.</value></data>
   <data name="Ai.ExecutorOffline" xml:space="preserve"><value>منفّذ الويب غير متصل. تحقق من تطبيق الويب واتصال قاعدة البيانات.</value></data>
@@ -2247,13 +2247,20 @@
   <data name="Ai.NewGemini" xml:space="preserve"><value>إضافة Google Gemini</value></data>
   <data name="Ai.EditGemini" xml:space="preserve"><value>تعديل Google Gemini</value></data>
   <data name="Ai.GoogleProject" xml:space="preserve"><value>معرّف مشروع Google Cloud</value></data>
-  <data name="Ai.WriteKey" xml:space="preserve"><value>مفتاح API للكتابة فقط، اتركه فارغًا للاحتفاظ به</value></data>
-  <data name="Ai.Replace" xml:space="preserve"><value>حفظ الإعدادات أو استبدال المفتاح بمسودة</value></data>
+  <data name="Ai.WriteKey" xml:space="preserve"><value>مفتاح API الجديد (لن يُعرض بعد الحفظ)</value></data>
+  <data name="Ai.Replace" xml:space="preserve"><value>حفظ مفتاح بديل كمسودة</value></data>
+  <data name="Ai.SeparateRotation" xml:space="preserve"><value>احفظ تعديل الاسم أو حد الاستخدام بشكل مستقل قبل استبدال المفتاح.</value></data>
+  <data name="Ai.MonitorOnly" xml:space="preserve"><value>آخر اتصال للمراقبة فقط. ابدأ التشغيل لمشروع محدد لتلقي المهام.</value></data>
+  <data name="Ai.ScopedWorker" xml:space="preserve"><value>آخر طلب مهام كان لمشروع محدد فقط.</value></data>
+  <data name="Ai.RouteInvalid" xml:space="preserve"><value>راجع المزوّدين المحددين وصلاحيات التحويل واختبارات النماذج.</value></data>
+  <data name="Ai.PublicPrompt" xml:space="preserve"><value>استخدم قوالب عامة فقط دون أسرار أو بيانات شخصية.</value></data>
+  <data name="Ai.PublicFields" xml:space="preserve"><value>تشمل البيانات اسم المنتج ووصفه وخصائصه وتصنيفه والعلامة أو اسم المتجر ونشاطه ونبرة الكتابة واللغة. استخدم بيانات عامة فقط.</value></data>
+  <data name="Ai.RouteOff" xml:space="preserve"><value>هذه الخدمة متوقفة مؤقتًا. جرّب لاحقًا أو اختر خدمات أخرى. لم يُحجز أي رصيد.</value></data>
   <data name="Ai.pause" xml:space="preserve"><value>إيقاف المزوّد مؤقتًا</value></data>
   <data name="Ai.resume" xml:space="preserve"><value>استئناف المزوّد</value></data>
   <data name="Ai.discard" xml:space="preserve"><value>تجاهل المسودة</value></data>
   <data name="Ai.revoke" xml:space="preserve"><value>إلغاء المفاتيح</value></data>
-  <data name="Ai.RevokeConfirm" xml:space="preserve"><value>منع الطلبات الجديدة وإلغاء المفتاحين من رونق؟ ألغِهما أيضًا لدى Google.</value></data>
+  <data name="Ai.RevokeConfirm" xml:space="preserve"><value>إزالة المفتاحين ومنع الطلبات الجديدة؟ ألغِهما لدى المزوّد أيضًا.</value></data>
   <data name="Ai.LastCatalog" xml:space="preserve"><value>آخر تحديث ناجح للقائمة</value></data>
   <data name="Ai.Stale" xml:space="preserve"><value>القائمة غير متاحة أو قديمة. حدّث النماذج.</value></data>
   <data name="Ai.CatalogOk" xml:space="preserve"><value>تم التحقق من الوصول للقائمة</value></data>
@@ -2261,12 +2268,12 @@
   <data name="Ai.SearchModels" xml:space="preserve"><value>البحث في النماذج</value></data>
   <data name="Ai.Candidates" xml:space="preserve"><value>نماذج نصية مرشحة</value></data>
   <data name="Ai.Unsupported" xml:space="preserve"><value>غير مدعومة</value></data>
-  <data name="Ai.QuotaNotice" xml:space="preserve"><value>إرسال عينة الحقيبة القطنية المدمجة فقط؟ يستهلك الاختبار حصة Google دون رصيد التاجر أو تجربته.</value></data>
+  <data name="Ai.QuotaNotice" xml:space="preserve"><value>إرسال عينة اصطناعية؟ قد تُستهلك الحصة وتترتب رسوم.</value></data>
   <data name="Ai.TestModel" xml:space="preserve"><value>اختبار منتج اصطناعي</value></data>
   <data name="Ai.TestRequired" xml:space="preserve"><value>اختر نموذجًا متاحًا وأعد اختبار التوليد.</value></data>
   <data name="Ai.CheckAge" xml:space="preserve"><value>سجل الاختبارات. حدّث القائمة وأعد اختبار التوليد خلال سبعة أيام لاستمرار الأهلية. التوجيه يعرض النماذج المتحقق منها فقط.</value></data>
   <data name="Ai.Generated" xml:space="preserve"><value>نجح التوليد في الوقت الموضح</value></data>
-  <data name="Ai.NoAdapter" xml:space="preserve"><value>لا يوجد موصّل لتوليد الصور.</value></data>
+  <data name="Ai.NoAdapter" xml:space="preserve"><value>لا يوجد مسار صور متوافق.</value></data>
   <data name="Ai.NoRoute" xml:space="preserve"><value>لا يوجد مسار نشط. عيّن مزوّدًا متوافقًا.</value></data>
   <data name="Ai.NoPrompt" xml:space="preserve"><value>فعّل قالبًا صالحًا لهذه الخدمة.</value></data>
   <data name="Ai.Paused" xml:space="preserve"><value>متوقف</value></data>
@@ -2279,7 +2286,7 @@
   <data name="Ai.To" xml:space="preserve"><value>إلى</value></data>
   <data name="Ai.Apply" xml:space="preserve"><value>تفعيل المسارات</value></data>
   <data name="Ai.PreviewChanges" xml:space="preserve"><value>معاينة التغييرات</value></data>
-  <data name="Ai.RoutingHelp" xml:space="preserve"><value>يتقدم اختيار كل خدمة على التعيين الجماعي. الأولوية المحلية تتبع البديل المصرّح به. تعيين Gemini يستخدم المسودة المختبرة إن وجدت. اضبط الأسعار بشكل مستقل في الفوترة.</value></data>
+  <data name="Ai.RoutingHelp" xml:space="preserve"><value>اختر مزوّدًا أساسيًا لتغيير المسار وأضف حتى أربعة بدائل مختلفة تسمح جميعها بالتحويل. ترتيب الأولوية يبدأ بالرقم الأقل ضمن الخيارات المحددة فقط. حدّث كل المسارات المتأثرة بالمفتاح معًا.</value></data>
   <data name="Ai.AssignAll" xml:space="preserve"><value>تعيين كل خدمات المحتوى المتوافقة</value></data>
   <data name="Ai.Keep" xml:space="preserve"><value>الاحتفاظ بالمسارات الحالية</value></data>
   <data name="Ai.DefaultChoice" xml:space="preserve"><value>الحالي أو الاختيار الجماعي</value></data>
@@ -2293,4 +2300,84 @@
   <data name="Ai.Failure.ModelUnavailable" xml:space="preserve"><value>النموذج غير متاح. حدّث القائمة واختبر نموذجًا آخر.</value></data>
   <data name="Ai.Failure.Blocked" xml:space="preserve"><value>حُجب المحتوى. راجع المصدر قبل إعادة المحاولة.</value></data>
   <data name="Ai.Failure.Uncertain" xml:space="preserve"><value>النتيجة غير مؤكدة. راجع الاستخدام قبل طلب جديد.</value></data>
+  <data name="Platform.Action.GeminiSaved" xml:space="preserve"><value>حفظ إعدادات Gemini</value></data>
+  <data name="Platform.Action.GeminiDraftStored" xml:space="preserve"><value>حفظ مسودة مفتاح Gemini</value></data>
+  <data name="Platform.Action.Gemini_pause" xml:space="preserve"><value>إيقاف مزوّد Gemini مؤقتًا</value></data>
+  <data name="Platform.Action.Gemini_resume" xml:space="preserve"><value>استئناف مزوّد Gemini</value></data>
+  <data name="Platform.Action.Gemini_discard" xml:space="preserve"><value>تجاهل مسودة مفتاح Gemini</value></data>
+  <data name="Platform.Action.Gemini_revoke" xml:space="preserve"><value>إلغاء مفاتيح Gemini في رونق</value></data>
+  <data name="Platform.Action.GeminiCatalogRequested" xml:space="preserve"><value>طلب تحديث قائمة نماذج Gemini</value></data>
+  <data name="Platform.Action.GeminiTestRequested" xml:space="preserve"><value>طلب اختبار توليد عبر Gemini</value></data>
+  <data name="Platform.Action.AiRoutesRolledBack" xml:space="preserve"><value>استعادة مسارات الذكاء الاصطناعي السابقة</value></data>
+  <data name="Platform.Action.AiRoutesActivated" xml:space="preserve"><value>تفعيل مسارات خدمات الذكاء الاصطناعي</value></data>
+  <data name="Ai.Provider.OpenAI" xml:space="preserve"><value>خدمات OpenAI</value></data>
+  <data name="Ai.Provider.Claude" xml:space="preserve"><value>كلود من Anthropic</value></data>
+  <data name="Ai.Provider.DeepSeek" xml:space="preserve"><value>خدمات DeepSeek</value></data>
+  <data name="Ai.Provider.OpenRouter" xml:space="preserve"><value>بوابة OpenRouter</value></data>
+  <data name="Ai.Provider.Groq" xml:space="preserve"><value>خدمات Groq</value></data>
+  <data name="Ai.Provider.Custom" xml:space="preserve"><value>واجهة مخصصة متوافقة مع OpenAI</value></data>
+  <data name="Ai.Services" xml:space="preserve"><value>الخدمات المسموح بها</value></data>
+  <data name="Ai.Endpoint" xml:space="preserve"><value>عنوان الخدمة المعتمد عبر HTTPS</value></data>
+  <data name="Ai.EndpointDenied" xml:space="preserve"><value>استخدم عنوان HTTPS المطابق للقائمة المعتمدة لدى مسؤول الاستضافة.</value></data>
+  <data name="Ai.ProjectId" xml:space="preserve"><value>معرّف المشروع (مطلوب لـ Gemini)</value></data>
+  <data name="Ai.Org" xml:space="preserve"><value>معرّف المؤسسة</value></data>
+  <data name="Ai.DefaultModel" xml:space="preserve"><value>النموذج المفضل (مطلوب محليًا)</value></data>
+  <data name="Ai.Rpm" xml:space="preserve"><value>الطلبات في الدقيقة</value></data>
+  <data name="Ai.Tpm" xml:space="preserve"><value>الرموز في الدقيقة</value></data>
+  <data name="Ai.Suggested" xml:space="preserve"><value>المقترح</value></data>
+  <data name="Ai.Internal" xml:space="preserve"><value>التكلفة الداخلية وحدود الإنفاق</value></data>
+  <data name="Ai.DayCap" xml:space="preserve"><value>حد الإنفاق اليومي</value></data>
+  <data name="Ai.MonthCap" xml:space="preserve"><value>حد الإنفاق الشهري</value></data>
+  <data name="Ai.BudgetHelp" xml:space="preserve"><value>أدخل عملة من ثلاثة أحرف وتكلفة الطلب بين 0 و1000. الحد الأقصى للميزانية مليون بدقة ست خانات عشرية. تحتاج الحدود أسعارًا موجبة. التقدير لا يقيّد فاتورة المزوّد ولا يغيّر رصيد التاجر.</value></data>
+  <data name="Ai.RateHelp" xml:space="preserve"><value>سطر لكل نموذج بفواصل إنجليزية — معرّف النموذج، تكلفة الطلب الثابتة، تكلفة مليون رمز إدخال، تكلفة مليون رمز إخراج.</value></data>
+  <data name="Ai.Limited" xml:space="preserve"><value>الحصة أو الميزانية الداخلية غير متاحة. راجع الأسعار والاستهلاك والحدود.</value></data>
+  <data name="Ai.SetupHelp" xml:space="preserve"><value>النجمة تعني حقلًا مطلوبًا. احفظ المفتاح وحدّث النماذج واختبر نموذجًا ثم فعّله من التوجيه. اترك المفتاح فارغًا للاحتفاظ به. لتغيير الوجهة أنشئ إعدادًا منفصلًا.</value></data>
+  <data name="Ai.Connection" xml:space="preserve"><value>آخر فحص اتصال (UTC)</value></data>
+  <data name="Ai.Reachable" xml:space="preserve"><value>متصل</value></data>
+  <data name="Ai.Untested" xml:space="preserve"><value>لم يُتحقق منه</value></data>
+  <data name="Ai.ImageEdit" xml:space="preserve"><value>توليد خلفية من صورة</value></data>
+  <data name="Ai.TextJson" xml:space="preserve"><value>نص ومخرجات JSON متحقّق منها</value></data>
+  <data name="Ai.Today" xml:space="preserve"><value>طلبات اليوم</value></data>
+  <data name="Ai.Remaining" xml:space="preserve"><value>متبقية</value></data>
+  <data name="Ai.MonthCost" xml:space="preserve"><value>التكلفة المسجلة هذا الشهر</value></data>
+  <data name="Ai.LastOk" xml:space="preserve"><value>آخر نجاح (UTC)</value></data>
+  <data name="Ai.LastBad" xml:space="preserve"><value>آخر فشل (UTC)</value></data>
+  <data name="Ai.Duplicate" xml:space="preserve"><value>نسخ دون المفتاح</value></data>
+  <data name="Ai.Connect" xml:space="preserve"><value>فحص الاتصال والنماذج</value></data>
+  <data name="Ai.ActivateViaRoute" xml:space="preserve"><value>التفعيل من التوجيه</value></data>
+  <data name="Ai.Archived" xml:space="preserve"><value>مؤرشف</value></data>
+  <data name="Ai.archive" xml:space="preserve"><value>أرشفة</value></data>
+  <data name="Ai.restore" xml:space="preserve"><value>استعادة دون تفعيل</value></data>
+  <data name="Ai.delete" xml:space="preserve"><value>حذف الإعداد غير المستخدم</value></data>
+  <data name="Ai.DeleteConfirm" xml:space="preserve"><value>حذف الإعداد غير المستخدم ومفاتيحه نهائيًا؟</value></data>
+  <data name="Ai.InUse" xml:space="preserve"><value>أزل تعيينات التوجيه أولًا. أبقِ المزوّدين ذوي سجل معالجة في الأرشيف.</value></data>
+  <data name="Ai.Manual" xml:space="preserve"><value>معرّف يدوي عند غياب اكتشاف النماذج</value></data>
+  <data name="Ai.PriorityOrder" xml:space="preserve"><value>ترتيب المزوّدين المحددين حسب الأولوية</value></data>
+  <data name="Ai.Chain" xml:space="preserve"><value>البدائل بالترتيب</value></data>
+  <data name="Ai.Order" xml:space="preserve"><value>الخيار</value></data>
+  <data name="Ai.SampleConsent" xml:space="preserve"><value>أوافق على إرسال العينة العامة للخدمات الخارجية المحددة. قد تُستهلك الحصة وتُحتسب رسوم.</value></data>
+  <data name="Ai.OutputLimit" xml:space="preserve"><value>حد رموز النص الخارجي (128–2048)</value></data>
+  <data name="Ai.SafeJson" xml:space="preserve"><value>استجابة JSON بعد تنقيحها</value></data>
+  <data name="Ai.Requests" xml:space="preserve"><value>تفاصيل الطلبات (UTC)</value></data>
+  <data name="Ai.RequestId" xml:space="preserve"><value>مرجع الطلب</value></data>
+  <data name="Ai.AllProviders" xml:space="preserve"><value>جميع المزوّدين</value></data>
+  <data name="Ai.Day" xml:space="preserve"><value>التاريخ (UTC)</value></data>
+  <data name="Ai.Month" xml:space="preserve"><value>الشهر كاملًا</value></data>
+  <data name="Ai.Scope" xml:space="preserve"><value>المساحة / المشروع</value></data>
+  <data name="Ai.Average" xml:space="preserve"><value>متوسط المللي ثانية</value></data>
+  <data name="Platform.Action.AiProviderDeleted" xml:space="preserve"><value>حُذف إعداد ذكاء اصطناعي غير مستخدم</value></data>
+  <data name="Platform.Action.AiConnection" xml:space="preserve"><value>طُلب فحص اتصال مزوّد</value></data>
+  <data name="Platform.Action.AiManualModel" xml:space="preserve"><value>سُجل نموذج يدويًا</value></data>
+  <data name="Platform.Action.AiKeyStored" xml:space="preserve"><value>حُفظ مفتاح مزوّد مشفّر بانتظار التفعيل</value></data>
+  <data name="Platform.Action.AiProbe" xml:space="preserve"><value>طُلب اختبار نموذج بعينة اصطناعية</value></data>
+  <data name="Platform.Action.AiFallbackFrom" xml:space="preserve"><value>تحويل المعالجة من المزوّد</value></data>
+  <data name="Platform.Action.AiFallbackTo" xml:space="preserve"><value>اختير مزوّد بديل</value></data>
+  <data name="Platform.Action.AiProvider_pause" xml:space="preserve"><value>أُوقف المزوّد</value></data>
+  <data name="Platform.Action.AiProvider_resume" xml:space="preserve"><value>استُؤنف المزوّد</value></data>
+  <data name="Platform.Action.AiProvider_revoke" xml:space="preserve"><value>أُزيلت مفاتيح المزوّد</value></data>
+  <data name="Platform.Action.AiProvider_discard" xml:space="preserve"><value>أُلغيت المسودة</value></data>
+  <data name="Platform.Action.AiProvider_archive" xml:space="preserve"><value>أُرشف المزوّد</value></data>
+  <data name="Platform.Action.AiProvider_restore" xml:space="preserve"><value>استُعيد المزوّد دون تفعيل</value></data>
+  <data name="Ai.PublicSample" xml:space="preserve"><value>أكّد السماح بإرسال هذه العينة للمزوّدين الخارجيين.</value></data>
+  <data name="Ai.NoCompatible" xml:space="preserve"><value>لا يوجد نموذج نشط متوافق. اختبر نموذجًا وفعّل المسار أولًا.</value></data>
 </root>

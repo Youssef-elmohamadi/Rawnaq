@@ -12,6 +12,7 @@ namespace Rawnaq.Infrastructure.Processing;
 internal sealed class ProviderDocument(AiProviderSettings @public)
 {
     public AiProviderSettings Public { get; set; } = @public;
+    public AiFailure? Connection { get; set; }
     public string? Project { get; set; }
     public GeminiCredential? Live { get; set; }
     public GeminiCredential? Draft { get; set; }
@@ -23,6 +24,10 @@ internal sealed class ProviderDocument(AiProviderSettings @public)
 
 internal sealed class GeminiCredential
 {
+    public DateTime? UnbilledConfirmedUtc { get; set; }
+    public DateTime? AuthorizedUtc { get; set; }
+    public bool Approved(AiProviderKind kind) =>
+        kind == AiProviderKind.Gemini ? UnbilledConfirmedUtc.HasValue : AuthorizedUtc.HasValue;
     public Guid Version { get; set; } = Guid.NewGuid();
     public string Ciphertext { get; set; } = "";
     public DateTime SavedUtc { get; set; }
@@ -49,12 +54,14 @@ internal sealed partial class ProcessingService
     }
 
     private IDataProtector Protector(long id, ProviderDocument doc, Guid version) =>
-        protection.CreateProtector("Rawnaq.Gemini.Key.v1", environment.EnvironmentName, id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        protection.CreateProtector(doc.Public.Kind == AiProviderKind.Gemini ? "Rawnaq.Gemini.Key.v1" :
+            $"Rawnaq.Provider.v1/{doc.Public.Kind}/{doc.Public.Policy.BaseUrl}/{doc.Public.Policy.Organization}", environment.EnvironmentName, id.ToString(System.Globalization.CultureInfo.InvariantCulture),
             doc.Project!, version.ToString("N"));
 
     private string? OpenKey(long id, ProviderDocument doc, GeminiCredential? slot)
     {
-        if (slot is null || doc.Project is null || doc.Public.Environment != environment.EnvironmentName) return null;
+        if (slot == null || !slot.Approved(doc.Public.Kind) || doc.Project is null || doc.Public.Environment != environment.EnvironmentName ||
+            !AiContracts.External(doc.Public.Kind) || gateway.Origin(doc.Public) == null || string.IsNullOrWhiteSpace(slot.Ciphertext)) return null;
         try { return Protector(id, doc, slot.Version).Unprotect(slot.Ciphertext); }
         catch (CryptographicException) { return null; }
     }
@@ -62,6 +69,8 @@ internal sealed partial class ProcessingService
     private string? CatalogProblem(long id, ProviderDocument doc, GeminiCredential? slot)
     {
         if (slot is null) return "Ai.KeyMissing";
+        if (gateway.Origin(doc.Public) == null) return "Ai.EndpointDenied";
+        if (!slot.Approved(doc.Public.Kind)) return "Ai.FreeRequired";
         if (OpenKey(id, doc, slot) is null) return "Ai.KeyLocked";
         if (slot.CatalogError != AiFailure.None) return "Ai.Failure." + slot.CatalogError;
         if (slot.RefreshedUtc is null || slot.RefreshedUtc < Now.AddDays(-7)) return "Ai.Stale";
@@ -71,90 +80,92 @@ internal sealed partial class ProcessingService
     private string? VerifiedModel(long id, ProviderDocument doc, GeminiCredential? slot, string model)
     {
         if (CatalogProblem(id, doc, slot) is { } error) return error;
-        if (!slot!.Models.Any(m => m.Id == model && m.Candidate)) return "Ai.Failure.ModelUnavailable";
+        return CheckModel(slot!, model);
+    }
+
+    private string? CheckModel(GeminiCredential slot, string model)
+    {
+        if (!slot.Models.Any(m => m.Id == model && m.Candidate)) return "Ai.Failure.ModelUnavailable";
         if (!slot.Checks.TryGetValue(model, out var check) || check.AtUtc < Now.AddDays(-7)) return "Ai.TestRequired";
         return check.Outcome == AiFailure.None ? null : "Ai.Failure." + check.Outcome;
     }
 
     public Task<AiResult> SaveGeminiAsync(long? id, Guid version, string? name, string? project, string? target,
-        int dailyLimit, string? key, bool confirmed, CancellationToken token) => WriteAsync<AiResult>(async () =>
-    {
-        if (await ManageAsync(token) is not { } actor) return new("Ai.Reverify");
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 120 || name.Any(char.IsControl))
-            return new("Ai.InvalidSettings", Field: "displayName");
-        if (target != environment.EnvironmentName) return new("Ai.InvalidSettings", Field: "target");
-        if (project is not { Length: >= 1 and <= 100 } || !project.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
-            return new("Ai.InvalidSettings", Field: "project");
-        if (dailyLimit is < 1 or > 10000) return new("Ai.InvalidSettings", Field: "dailyLimit");
-        var replace = !string.IsNullOrWhiteSpace(key);
-        if (replace && (key!.Length > 512 || key.Any(c => c < '!' || c > '~') ||
-            name.Contains(key, StringComparison.Ordinal) || project.Contains(key, StringComparison.Ordinal)))
-            return new("Ai.Failure.InvalidKey", Field: "credential");
-        if (replace && !confirmed) return new("Ai.FreeRequired", Field: "confirmed");
-
-        project = project.ToLowerInvariant();
-        var rows = await Providers.ToListAsync(token);
-        var row = rows.SingleOrDefault(r => r.Id == id);
-        if (id.HasValue && row?.Version != version) return new("Ai.Conflict");
-        if (rows.Any(r => r.Id != id && Document(r) is { } d &&
-            (d.Project == project || d.Public.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))))
-            return new("Ai.DuplicateProject", Field: "project");
-        if (row is null && rows.Count >= 100) return new("Ai.OperationLimit");
-        var doc = row is null ? null : Document(row);
-        if (doc is not null && (doc.Public.Kind != AiProviderKind.Gemini || doc.Project != null &&
-            (doc.Project != project || doc.Public.Environment != target))) return new("Ai.Conflict");
-        if (row is null)
-        {
-            row = new();
-            Providers.Add(row);
-            await database.SaveChangesAsync(token);
-        }
-        doc ??= new(new(name, AiProviderKind.Gemini, "", false, [], 0, false, 30, 1, 1, dailyLimit, target, null, null, Guid.Empty));
-        if (doc.Project is null)
-            doc.Public = doc.Public with { Active = false, Model = "", Services = [], AllowFallback = false,
-                EstimatedCost = null, Currency = null, Environment = target, Concurrency = 1, TimeoutSeconds = 30, Retries = 1 };
-        doc.Project = project;
-        doc.Public = doc.Public with { Name = name.Trim(), DailyLimit = dailyLimit };
-        if (replace)
-        {
-            var slot = new GeminiCredential { SavedUtc = Now };
-            try { slot.Ciphertext = Protector(row.Id, doc, slot.Version).Protect(key!); }
-            catch (CryptographicException) { return new("Ai.KeyLocked"); }
-            if (OpenKey(row.Id, doc, slot) != key) return new("Ai.KeyLocked");
-            doc.Draft = slot;
-        }
-        Save(row, doc);
-        Audit(actor, "AiProvider", row.Id, replace ? "GeminiDraftStored" : "GeminiSaved");
-        return new(Id: row.Id);
-    }, token);
+        int dailyLimit, string? key, bool confirmed, CancellationToken token) =>
+        ConfigureCore(id, new(name ?? "", AiProviderKind.Gemini, "", false, [], 0, false, 30, 1, 1, dailyLimit,
+            target ?? "", null, null, version), project, key, confirmed, true, token);
 
     public Task<AiResult> CredentialAsync(long id, Guid version, string action, CancellationToken token) => WriteAsync<AiResult>(async () =>
     {
         if (await ManageAsync(token) is not { } actor) return new("Ai.Reverify");
         var row = await Providers.SingleOrDefaultAsync(r => r.Id == id, token);
-        if (row?.Version != version || Document(row) is not { Public.Kind: AiProviderKind.Gemini } doc) return new("Ai.Conflict");
+        if (row?.Version != version) return new("Ai.Conflict");
+        var doc = Document(row);
+        var external = AiContracts.External(doc.Public.Kind);
+        if (doc.Public.Policy.Archived && action is not ("restore" or "delete")) return new("Ai.Conflict");
         switch (action)
         {
-            case "revoke":
+            case "archive":
+            case "restore":
+                doc.Public = doc.Public with { Active = false, Policy = doc.Public.Policy with { Archived = action == "archive" } };
+                break;
+            case "delete":
+                var records = await Providers.OrderBy(p => p.Id).ToListAsync(token);
+                var table = Document(records[0]).Routing;
+                if (!doc.Public.Policy.Archived || await Operations.AnyAsync(o => o.ProviderId == id, token) ||
+                    await Attempts.AnyAsync(a => a.ProviderId == id, token) ||
+                    await Operations.AnyAsync(o => o.State == AiOperationState.Pending || o.State == AiOperationState.Running, token) ||
+                    table != null && table.Pins.Values.Concat(table.Previous?.Values ?? Enumerable.Empty<string>())
+                        .SelectMany(Chain).Any(pin => pin.StartsWith($"{id}/", StringComparison.Ordinal))) return new("Ai.InUse");
+                if (records[0].Id == id && table != null)
+                {
+                    if (records.Count == 1 && table.Pins.Count != 0) return new("Ai.InUse");
+                    if (records.Count > 1)
+                    {
+                        var next = Document(records[1]);
+                        next.Routing = table;
+                        Save(records[1], next);
+                    }
+                }
+                Providers.Remove(row);
+                Audit(actor, "AiProvider", id, "AiProviderDeleted");
+                return new();
+            case "revoke" when external:
                 doc.Live = doc.Draft = null;
+                doc.Connection = null;
                 doc.Public = doc.Public with { Active = false };
                 break;
-            case "discard": doc.Draft = null; break;
+            case "discard" when external: doc.Draft = null; doc.Connection = null; break;
             case "pause": doc.Public = doc.Public with { Active = false }; break;
+            case "resume" when !external:
+                doc.Public = doc.Public with { Active = true };
+                break;
             case "resume":
-                if (VerifiedModel(id, doc, doc.Live, doc.Public.Model) is { } problem) return new(problem);
+                if (!health.Online) return new("Ai.ExecutorOffline");
+                var routing = Document(await Providers.AsNoTracking().OrderBy(p => p.Id).FirstAsync(token)).Routing;
+                var assigned = routing?.Pins.Values.SelectMany(Chain).Where(pin => pin.StartsWith($"{id}/", StringComparison.Ordinal)).Distinct().ToArray();
+                if (assigned is not { Length: > 0 }) return new("Ai.NoRoute");
+                foreach (var pin in assigned)
+                {
+                    if (!pin.StartsWith($"{id}/{doc.Live?.Version:N}/", StringComparison.Ordinal)) return new("Ai.TestRequired");
+                    var model = PinModel(pin);
+                    if (VerifiedModel(id, doc, doc.Live, model) is { } problem) return new(problem);
+                    if (Pin(new(id, doc.Public with { Model = model }, doc.Live!.Version,
+                        doc.Live.Models.Single(m => m.Id == model).Version)) != pin) return new("Ai.RouteInvalid");
+                }
                 doc.Public = doc.Public with { Active = true };
                 break;
             default: return new("Ai.InvalidSettings");
         }
         Save(row, doc);
-        Audit(actor, "AiProvider", id, "Gemini_" + action);
+        Audit(actor, "AiProvider", id, "AiProvider_" + action);
         return new(Id: id);
     }, token);
 
     public async Task<AiResult> RefreshAsync(long id, Guid version, CancellationToken token)
     {
         Guid revision = default;
+        ProviderDocument? request = null;
         string? key = null;
         var start = await WriteAsync<AiResult>(async () =>
         {
@@ -162,33 +173,51 @@ internal sealed partial class ProcessingService
             var row = await Providers.SingleOrDefaultAsync(r => r.Id == id, token);
             if (row?.Version != version) return new("Ai.Conflict");
             var doc = Document(row);
+            request = doc;
+            if (doc.Public.Policy.Archived) return new("Ai.Conflict");
+            if (!AiContracts.External(doc.Public.Kind))
+            {
+                doc.RefreshStarted = Now;
+                doc.Connection = (await WorkersCoreAsync(token)).Any(w => SupportsWorker(w, doc.Public, true, Now))
+                    ? AiFailure.None : AiFailure.Unavailable;
+                Save(row, doc);
+                Audit(actor, "AiProvider", id, "AiConnection");
+                return new(Id: id);
+            }
             var slot = doc.Draft ?? doc.Live;
             if (slot is null) return new("Ai.KeyMissing");
+            if (!slot.Approved(doc.Public.Kind)) return new("Ai.FreeRequired");
             if (doc.RefreshStarted > Now.AddSeconds(-20)) return new("Ai.PlaygroundLimit");
+            doc.Connection = null;
             key = OpenKey(id, doc, slot);
             if (key is null) return new("Ai.KeyLocked");
             doc.RefreshStarted = Now;
             Save(row, doc);
             revision = row.Version;
-            Audit(actor, "AiProvider", id, "GeminiCatalogRequested");
+            Audit(actor, "AiProvider", id, "AiConnection");
             return new();
         }, token);
         if (!start.Success) return start;
-        var (error, models) = await gemini.ListAsync(key!, token);
+        if (start.Id != null) return request!.Connection == AiFailure.None ? start : new("Ai.WorkerUnavailable");
+        var (error, models) = request!.Public.Kind == AiProviderKind.Gemini ? await gemini.ListAsync(key!, token)
+            : await gateway.ListAsync(request, key!, token);
         database.ChangeTracker.Clear();
         var saved = await WriteAsync<AiResult>(async () =>
         {
-            var row = await Providers.SingleAsync(r => r.Id == id, token);
-            if (row.Version != revision) return new("Ai.Conflict");
+            var row = await Providers.SingleOrDefaultAsync(r => r.Id == id, token);
+            if (row?.Version != revision) return new("Ai.Conflict");
             var doc = Document(row);
             var slot = (doc.Draft ?? doc.Live)!;
-            slot.CatalogError = error;
+            doc.Connection = slot.CatalogError = error;
             if (error == AiFailure.None)
             {
+                var prior = slot.Models.ToDictionary(m => m.Id);
+                slot.Checks = slot.Checks.Where(c => models.Any(m => m.Candidate && m.Id == c.Key &&
+                    prior.GetValueOrDefault(m.Id) == m)).ToDictionary();
                 slot.Models = models;
                 slot.RefreshedUtc = Now;
-                slot.Checks = slot.Checks.Where(c => models.Any(m => m.Candidate && m.Id == c.Key)).ToDictionary();
             }
+            else if (error is AiFailure.InvalidKey or AiFailure.Restricted) slot.Checks.Clear();
             Save(row, doc);
             return new(Id: id);
         }, CancellationToken.None);

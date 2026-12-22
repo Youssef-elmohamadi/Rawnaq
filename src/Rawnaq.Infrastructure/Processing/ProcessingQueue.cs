@@ -39,6 +39,9 @@ internal sealed partial class ProcessingService
             hello.ImageModel is not null && (hello.ImageModel != AiContracts.SegmentationModel ||
             !record.Images || record.Text || environment.EnvironmentName is not ("Staging" or "Testing" or "Development"))) return false;
         Observe(record, hello);
+        // The selected-project laptop uses heartbeat only while paused. Only a scoped poll
+        // advertises execution readiness. Keep its model marker separate from legacy Skia.
+        if (hello.ImageModel == AiContracts.SegmentationModel) record.ImageReady = false;
         if (hello.ImageModel is null) await RecoverExpiredAsync(token);
         return true;
     }, token);
@@ -82,7 +85,8 @@ internal sealed partial class ProcessingService
             {
                 var job = await Jobs.SingleAsync(item => item.Id == row.JobId, token);
                 if (job.State == AiJobState.Cancelling) continue;
-                if (job.AccountId is { } workspace && !await AllowedAsync(workspace, job.ActorId, token))
+                if (job.AccountId is { } workspace ? !await AllowedAsync(workspace, job.ActorId, token) :
+                    !await staff.CanRunAiSampleAsync(job.ActorId, token))
                 {
                     await Work(job.Id).Where(item => item.State == AiOperationState.Pending).ExecuteUpdateAsync(set =>
                         set.SetProperty(item => item.State, AiOperationState.Cancelled).SetProperty(item => item.Error, AiFailure.AccessRevoked), token);
@@ -91,7 +95,8 @@ internal sealed partial class ProcessingService
                 }
 
                 var provider = await Providers.AsNoTracking().SingleAsync(value => value.Id == row.ProviderId, token);
-                var settings = Document(provider).Public;
+                var document = Document(provider);
+                var settings = document.Public;
                 if (!LocalAllowed(settings, row.Service) || settings.Kind != row.Kind || settings.Model != row.Model)
                 {
                     row.State = AiOperationState.Failed;
@@ -102,11 +107,11 @@ internal sealed partial class ProcessingService
                 }
                 var snapshot = Read<AiSnapshot>(row.Snapshot).Provider;
                 var today = now.Date;
-                if (await Attempts.CountAsync(value => value.ProviderId == row.ProviderId && value.StartedUtc >= today, token) >=
-                        Math.Min(settings.DailyLimit, snapshot.DailyLimit))
+                if (await LimitedAsync(row, document, token))
                 {
+                    if (await NextRouteAsync(row, job, AiFailure.Quota, token)) continue;
                     row.Error = AiFailure.Quota;
-                    row.AvailableUtc = today.AddDays(1);
+                    row.AvailableUtc = now.AddMinutes(1);
                     continue;
                 }
                 if (await Operations.CountAsync(value => value.ProviderId == row.ProviderId && value.State == AiOperationState.Running, token) >=
@@ -119,10 +124,12 @@ internal sealed partial class ProcessingService
                 row.LeaseUntilUtc = now.AddSeconds(Math.Min(LeaseSeconds, snapshot.TimeoutSeconds));
                 row.Attempts++;
                 row.Error = AiFailure.None;
-                Attempts.Add(new() { Id = row.LeaseId.Value, OperationId = row.Id, WorkerId = worker.Id, ClaimRequest = request.Request,
+                var reservation = new AiAttempt { Id = row.LeaseId.Value, OperationId = row.Id, WorkerId = worker.Id, ClaimRequest = request.Request,
                     ProviderId = row.ProviderId, ActorId = job.ActorId, StartedUtc = now,
                     ProviderCost = snapshot.EstimatedCost, Currency = snapshot.Currency,
-                    CostKind = snapshot.EstimatedCost.HasValue ? AiCostKind.Estimated : AiCostKind.Unknown });
+                    CostKind = snapshot.EstimatedCost.HasValue ? AiCostKind.Estimated : AiCostKind.Unknown };
+                ReserveAttempt(reservation, row, settings);
+                Attempts.Add(reservation);
                 job.State = AiJobState.Running;
                 if (job.AccountId is { } owner && job.ProjectId is { } project)
                     (await catalog.ProjectAsync(owner, project, token))!.RunProcessing(now);
@@ -153,7 +160,8 @@ internal sealed partial class ProcessingService
     {
         if (row.State != AiOperationState.Running || row.LeaseUntilUtc <= Now) return false;
         var job = await Jobs.AsNoTracking().SingleAsync(value => value.Id == row.JobId, token);
-        return job.AccountId is not { } workspace || await AllowedAsync(workspace, job.ActorId, token);
+        return job.AccountId is { } workspace ? await AllowedAsync(workspace, job.ActorId, token) :
+            await staff.CanRunAiSampleAsync(job.ActorId, token);
     }
 
     public Task<bool> RenewAsync(WorkerCredentials worker, Guid operation, Guid lease, CancellationToken token) => WriteAsync(async () =>
@@ -252,6 +260,7 @@ internal sealed partial class ProcessingService
             attempt.DurationMs = result.DurationMs ?? Math.Min(300_000, (int)(Now - attempt.StartedUtc).TotalMilliseconds);
             attempt.InputTokens = result.InputTokens;
             attempt.OutputTokens = result.OutputTokens;
+            SettleMeter(attempt, Read<AiSnapshot>(row.Snapshot));
             attempt.Error = failure;
             if (failure == AiFailure.None)
             {
@@ -259,11 +268,11 @@ internal sealed partial class ProcessingService
                 row.ResultKey = key;
                 row.ResultType = type;
                 row.ResultJson = output is null ? null : Json(output);
+                StoreSampleResponse(row, Read<AiSnapshot>(row.Snapshot), output, attempt);
                 row.ImageWarning = warning;
-                attempt.Images = key is null ? 0 : 1;
                 attached = key is not null;
             }
-            else Fail(row, failure, job.State == AiJobState.Cancelling);
+            else if (!await NextRouteAsync(row, job, failure, token)) Fail(row, failure, job.State == AiJobState.Cancelling);
             row.LeaseUntilUtc = null;
             await database.SaveChangesAsync(token);
             await FinishAsync(job, token);
@@ -277,7 +286,7 @@ internal sealed partial class ProcessingService
     {
         var limit = Read<AiSnapshot>(row.Snapshot).Provider.Retries;
         row.Error = error;
-        row.State = !cancelling && row.Kind != AiProviderKind.Gemini && row.Attempts <= limit &&
+        row.State = !cancelling && !AiContracts.External(row.Kind) && row.Attempts - Read<AiSnapshot>(row.Snapshot).RouteStart <= limit &&
             error is AiFailure.Interrupted or AiFailure.TimedOut or AiFailure.Unavailable or AiFailure.Quota
             ? AiOperationState.Pending : AiOperationState.Failed;
         if (row.State == AiOperationState.Pending)
@@ -288,7 +297,7 @@ internal sealed partial class ProcessingService
     {
         var now = Now;
         var expired = await Operations.Where(row => row.State == AiOperationState.Running &&
-            (!externalOnly || row.Kind == AiProviderKind.Gemini) &&
+            (!externalOnly || row.Kind >= AiProviderKind.Gemini) &&
             (workspace == null || row.AccountId == workspace && row.ProjectId == project && row.Model == AiContracts.SegmentationModel) &&
             (row.LeaseUntilUtc <= now || row.WorkerId != null && !Workers.Any(worker => worker.Id == row.WorkerId && worker.Active)))
             .OrderBy(row => row.LeaseUntilUtc).Take(64).ToListAsync(token);
@@ -297,9 +306,9 @@ internal sealed partial class ProcessingService
         {
             var attempt = await Attempts.FindAsync([row.LeaseId!.Value], token);
             attempt!.EndedUtc = now;
-            attempt.Error = row.Kind == AiProviderKind.Gemini ? AiFailure.Uncertain : AiFailure.Interrupted;
+            attempt.Error = row.Kind >= AiProviderKind.Gemini ? AiFailure.Uncertain : AiFailure.Interrupted;
             var job = (await Jobs.FindAsync([row.JobId], token))!;
-            Fail(row, attempt.Error, job.State == AiJobState.Cancelling);
+            if (!await NextRouteAsync(row, job, attempt.Error, token)) Fail(row, attempt.Error, job.State == AiJobState.Cancelling);
             row.LeaseUntilUtc = null;
         }
         await database.SaveChangesAsync(token);

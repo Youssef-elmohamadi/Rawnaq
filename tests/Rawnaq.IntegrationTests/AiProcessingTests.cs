@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -101,7 +102,12 @@ public sealed class AiProcessingTests
         var clock = new Clock(DateTimeOffset.UtcNow);
         var files = new SyntheticStorage();
         var services = new ServiceCollection();
-        services.AddLogging().AddDataProtection();
+        using var keys = new TestRing();
+        using var rsa = RSA.Create(2048);
+        using var certificate = new CertificateRequest("CN=RawnaqSyntheticGemini", rsa, HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1).CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        services.AddLogging().AddDataProtection().SetApplicationName("RawnaqSyntheticGemini")
+            .PersistKeysToFileSystem(keys.Directory).ProtectKeysWithCertificate(certificate).UnprotectKeysWithAnyCertificate(certificate);
         services.AddSingleton<IHostEnvironment, TestEnvironment>();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddConfiguration(TestDatabase.Configuration)
             .AddInMemoryCollection(new Dictionary<string, string?> { ["AI:Gemini:Enabled"] = "false" }).Build());
@@ -109,9 +115,12 @@ public sealed class AiProcessingTests
         services.AddSingleton<TimeProvider>(clock);
         services.AddSingleton<IEmailService, DummyEmail>();
         services.AddInfrastructure(runtime.ConnectionString);
+        var writeFault = new FailOneResultWrite();
+        services.ConfigureDbContext<RawnaqDbContext>(options => options.AddInterceptors(writeFault));
         var googleKey = Guid.NewGuid().ToString("N");
         var invocations = new List<string>();
         var responseStatus = HttpStatusCode.OK;
+        var modelVersion = "v1";
         services.AddSingleton(new GeminiAdapter(new GeminiHttp(async request =>
         {
             if (request.Headers.GetValues("x-goog-api-key").Single() != googleKey)
@@ -119,17 +128,28 @@ public sealed class AiProcessingTests
             if (request.Method == HttpMethod.Get) return GeminiHttp.Json(new
             {
                 models = new[] { "gemini-fixture-a", "gemini-fixture-b" }.Select(id =>
-                    new { name = "models/" + id, supportedGenerationMethods = new[] { "generateContent" } })
+                    new { name = "models/" + id, version = modelVersion, supportedGenerationMethods = new[] { "generateContent" } })
             });
             invocations.Add(request.RequestUri!.AbsolutePath);
             var body = await request.Content!.ReadAsStringAsync(token);
             if (responseStatus != HttpStatusCode.OK) return new HttpResponseMessage(responseStatus);
             return GeminiHttp.Generation(body.Contains(AiContracts.SyntheticName) ? AiContracts.SyntheticName : "Cotton tote");
         })));
+        var remoteCalls = 0;
+        var rejectPrimary = false;
+        services.AddSingleton(new ProviderGateway(new ConfigurationBuilder().Build(), new ProviderHttp(async request =>
+        {
+            Assert.Contains(request.RequestUri!.Host, new[] { "api.openai.com", "api.groq.com" });
+            if (request.Method == HttpMethod.Get) return GeminiHttp.Json(new { data = new[] { new { id = "catalog/model-a" } } });
+            Interlocked.Increment(ref remoteCalls);
+            if (rejectPrimary && request.RequestUri.Host == "api.openai.com") return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            var content = await request.Content!.ReadAsStringAsync(token);
+            return MultiProviderTests.Response(content.Contains(AiContracts.SyntheticName) ? AiContracts.SyntheticName : "Cotton tote");
+        })));
         services.AddScoped<IAuthenticationService, SyntheticAuthentication>();
         await using var provider = services.BuildServiceProvider();
 
-        async Task<(long Id, ClaimsPrincipal User)> Actor(long? account)
+        async Task<(long Id, ClaimsPrincipal User)> Actor(long? account, string role = PlatformAccess.SuperAdmin)
         {
             await using var scope = provider.CreateAsyncScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<RawnaqUser>>();
@@ -138,7 +158,7 @@ public sealed class AiProcessingTests
             var user = new RawnaqUser { Kind = staff ? UserKind.Staff : UserKind.Merchant, UserName = address, Email = address,
                 EmailConfirmed = true, DisplayName = "Synthetic", TwoFactorEnabled = staff };
             Assert.True((await users.CreateAsync(user)).Succeeded);
-            if (staff) Assert.True((await users.AddToRoleAsync(user, PlatformAccess.SuperAdmin)).Succeeded);
+            if (staff) Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
             else db.MerchantMemberships.Add(new() { AccountId = account!.Value, UserId = user.Id, Role = MerchantRole.Owner, JoinedAtUtc = clock.Utc });
             var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var session = Guid.NewGuid();
@@ -285,6 +305,9 @@ public sealed class AiProcessingTests
             {
                 registration.RemoveAll<IHostedService>();
                 registration.AddSingleton(provider.GetRequiredService<IDataProtectionProvider>());
+                registration.AddSingleton(provider.GetRequiredService<GeminiAdapter>());
+                registration.AddSingleton(provider.GetRequiredService<ProviderGateway>());
+                registration.AddSingleton(provider.GetRequiredService<GeminiHealth>());
                 registration.AddSingleton<IFileStorage>(files);
                 registration.AddSingleton<TimeProvider>(clock);
             });
@@ -522,6 +545,12 @@ public sealed class AiProcessingTests
         Assert.Equal(80, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Available);
 
         var trialBeforeGoogle = (await Billing(port => port.WalletAsync(workspace, token)))!.Trial;
+        var paused = await Worker("Monitor only", true, false);
+        var cpu = new WorkerHello(true, [], AiContracts.SegmentationModel);
+        Assert.True(await Queue(port => port.HeartbeatAsync(paused, cpu, token)));
+        Assert.False((await Setup(port => port.WorkersAsync(token)))!.Single(w => w.Id == paused.Id).ImageReady);
+        Assert.True((await Queue(port => port.ClaimAsync(paused, new(Guid.NewGuid(), clock.GetUtcNow(), cpu, workspace, mainProject), token))).Authorized);
+        Assert.True((await Setup(port => port.WorkersAsync(token)))!.Single(w => w.Id == paused.Id).ImageReady);
         Task<T> Dashboard<T>(Func<IAiDashboard, Task<T>> action) => As(admin.User, action);
         async Task<AiDashboard> State() => (await Dashboard(port => port.DashboardAsync(token)))!;
         async Task<GeminiView> Google() => Assert.Single((await State()).Providers);
@@ -548,9 +577,33 @@ public sealed class AiProcessingTests
             if (!confirmed) Assert.Contains("Test provider", html);
         }
         var draft = await Google();
+        var reader = await Actor(null, PlatformAccess.Operations);
+        var readOnly = await As<IAiDashboard, AiDashboard?>(reader.User, port => port.DashboardAsync(token));
+        Assert.NotNull(readOnly);
+        Assert.DoesNotContain(googleKey, System.Text.Json.JsonSerializer.Serialize(readOnly));
+        Assert.Equal("Ai.Reverify", (await As<IAiDashboard, AiResult>(reader.User,
+            port => port.CredentialAsync(draft.Id, draft.Version, "revoke", token))).Error);
         Assert.False(draft.Active);
         Assert.DoesNotContain(googleKey, System.Text.Json.JsonSerializer.Serialize(draft));
         Assert.DoesNotContain(googleKey, (await db.Set<AiProviderRecord>().AsNoTracking().SingleAsync(r => r.Id == draft.Id, token)).Settings);
+        async Task<string?> ReopenAsync(bool wrongRing)
+        {
+            var restart = new ServiceCollection();
+            foreach (var descriptor in services) ((IServiceCollection)restart).Add(descriptor);
+            if (wrongRing) restart.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            await using var fresh = restart.BuildServiceProvider();
+            await using var scope = fresh.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+            context.HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider, User = admin.User };
+            try
+            {
+                var view = await scope.ServiceProvider.GetRequiredService<IAiDashboard>().DashboardAsync(token);
+                return Assert.Single(view!.Providers).Problem;
+            }
+            finally { context.HttpContext = null; }
+        }
+        Assert.Equal("Ai.KeyLocked", await ReopenAsync(true));
+        Assert.Equal("Ai.Stale", await ReopenAsync(false));
         var edits = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Dashboard(port =>
             port.SaveGeminiAsync(draft.Id, draft.Version, draft.Name, draft.Project, "Testing", 25, "", false, token))));
         Assert.Single(edits, e => e.Success);
@@ -561,6 +614,8 @@ public sealed class AiProcessingTests
         Assert.Equal(2, draft.Catalog.Length);
         Assert.Equal("Ai.ExecutorOffline", (await Dashboard(port => port.TestAsync(draft.Id, draft.Version, draft.Catalog[0].Id, true, token))).Error);
         Assert.False(await Dispatch());
+        Assert.Equal("Ai.FreeRequired", (await Dashboard(port => port.TestAsync(draft.Id, draft.Version, draft.Catalog[0].Id, false, token))).Error);
+        Assert.Empty(invocations);
         foreach (var candidate in draft.Catalog)
         {
             var current = await Google();
@@ -589,14 +644,44 @@ public sealed class AiProcessingTests
             var project = await ProjectWithCatalog(1, 0);
             var quote = await Quote(project, new([], false, true, 1, false, [BillingService.ProductTitle]));
             Assert.Equal("Ai.PublicRequired", (await Merchant(port => port.StartAsync(workspace, project, quote.Reference, token))).Error);
-            var run = await Merchant(port => port.StartPublicAsync(workspace, project, quote.Reference, true, token));
+            var before = await Merchant(port => port.ReadinessAsync(workspace, project, quote.Reference, token));
+            Assert.NotNull(before!.ConsentRevision);
+            Assert.Equal("Ai.PublicRequired", (await Merchant(port => port.StartPublicAsync(workspace, project, quote.Reference, true, token, "obsolete"))).Error);
+            var run = await Merchant(port => port.StartPublicAsync(workspace, project, quote.Reference, true, token, before.ConsentRevision));
             Assert.True(run.Success, run.Error);
             return run.Job!.Value;
         }
-        await Assign("fixture-a");
+        var initial = await State();
+        var targetModel = initial.Routes.First(r => r.Service == BillingService.ProductTitle).Choices.Single(c =>
+            c.External && c.Label.EndsWith("fixture-a", StringComparison.Ordinal)).Value;
+        async Task<HttpResponseMessage> RoutePost(string handler, Dictionary<string, string> input)
+        {
+            input.Add("__RequestVerificationToken", antiToken);
+            return await OpenPage("/Admin/AI/routing?handler=" + handler, admin.User, new FormUrlEncodedContent(input), cookies);
+        }
+        using var preview = await RoutePost("PreviewRoutes", new() { ["revision"] = initial.Revision, ["bulk"] = targetModel,
+            ["route16"] = "keep" });
+        var previewHtml = await preview.Content.ReadAsStringAsync(token);
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.DoesNotContain(googleKey, previewHtml);
+        var proposal = System.Text.RegularExpressions.Regex.Match(previewHtml, "name=\"proposal\" value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(proposal);
+        using var invalid = await RoutePost("ApplyRoutes", new() { ["proposal"] = proposal + "x", ["confirmed"] = "true" });
+        Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
+        Assert.Equal(initial.Revision, (await State()).Revision);
+        using var activated = await RoutePost("ApplyRoutes", new() { ["proposal"] = proposal, ["confirmed"] = "true" });
+        Assert.Equal(HttpStatusCode.Redirect, activated.StatusCode);
+        Assert.Equal(8, (await State()).Routes.Count(r => r.Selection == targetModel));
+        var lastRoute = await State();
+        Assert.True((await Dashboard(port => port.ApplyAsync(lastRoute.Revision,
+            [new(BillingService.ProductAttributes, targetModel)], false, true, token))).Success);
+        Assert.Equal(9, (await State()).Routes.Count(r => r.Selection == targetModel));
+        Assert.Null(await ReopenAsync(false));
         var originalRun = await QueueText();
         await Assign("fixture-b");
+        writeFault.Armed = true;
         Assert.True(await Dispatch());
+        Assert.False(writeFault.Armed);
         Assert.EndsWith("fixture-a:generateContent", invocations.Last());
         var originalOp = await db.Set<AiOperation>().AsNoTracking().SingleAsync(o => o.JobId == originalRun, token);
         Assert.DoesNotContain(googleKey, originalOp.Snapshot);
@@ -622,15 +707,174 @@ public sealed class AiProcessingTests
         Assert.False(await Dispatch());
         await QueueText();
         live = await Google();
+        Assert.True((await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "pause", token))).Success);
+        Assert.False(await Dispatch());
+        live = await Google();
+        Assert.True((await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "resume", token))).Success);
+        await QueueText();
+        live = await Google();
         Assert.True((await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "revoke", token))).Success);
         Assert.False(await Dispatch());
         Assert.Equal(5, invocations.Count);
+        var revoked = await State();
+        Assert.False(revoked.CanRollBack);
+        var restore = revoked.Routes.Where(r => r.Previous != null).Select(r => new RouteEdit(r.Service, r.Previous!)).ToArray();
+        Assert.Equal("Ai.TestRequired", (await Dashboard(port => port.ApplyAsync(revoked.Revision, restore, true, true, token))).Error);
+        clock.AddSeconds(65);
+        Assert.False(await Dispatch());
+        live = await Google();
+        googleKey = Guid.NewGuid().ToString("N");
+        Assert.True((await Dashboard(port => port.SaveGeminiAsync(live.Id, live.Version, live.Name, live.Project, "Testing",
+            25, googleKey, true, token))).Success);
+        var renewed = await Google();
+        Assert.True((await Dashboard(port => port.RefreshAsync(live.Id, renewed.Version, token))).Success);
+        responseStatus = HttpStatusCode.OK;
+        renewed = await Google();
+        Assert.True((await Dashboard(port => port.TestAsync(live.Id, renewed.Version, "gemini-fixture-a", true, token))).Success);
+        await Assign("fixture-a");
+        var limited = await QueueText();
+        responseStatus = HttpStatusCode.TooManyRequests;
+        Assert.True(await Dispatch());
+        Assert.False(await Dispatch());
+        clock.AddSeconds(61);
+        Assert.True(await Dispatch());
+        Assert.False(await Dispatch());
+        var rejected = await db.Set<AiOperation>().AsNoTracking().SingleAsync(o => o.JobId == limited, token);
+        Assert.Equal(AiOperationState.Failed, rejected.State);
+        Assert.Equal(2, rejected.Attempts);
+        Assert.Equal(AiFailure.Quota, rejected.Error);
+        modelVersion = "v2";
+        renewed = await Google();
+        Assert.True((await Dashboard(port => port.RefreshAsync(live.Id, renewed.Version, token))).Success);
+        Assert.Empty((await Google()).Checks);
+        Assert.DoesNotContain((await State()).Routes.SelectMany(r => r.Choices), c => c.External);
         var finalWallet = (await Billing(port => port.WalletAsync(workspace, token)))!;
         Assert.Equal(70, finalWallet.Totals!.Available);
         Assert.Equal(0, finalWallet.Totals.Reserved);
         Assert.Equal(trialBeforeGoogle, finalWallet.Trial);
+        clock.AddSeconds(62);
+        Assert.False(await Dispatch());
+        async Task<long> NewExternal(AiProviderKind kind)
+        {
+            var settings = MultiProviderTests.Settings(kind);
+            var secret = Guid.NewGuid().ToString("N");
+            var created = await Dashboard(d => d.ConfigureAsync(null, settings, null, secret, true, token));
+            Assert.True(created.Success, created.Error);
+            var id = created.Id!.Value;
+            var config = (await State()).Providers.Single(r => r.Id == id);
+            Assert.False(config.Active);
+            Assert.DoesNotContain(secret, (await db.Set<AiProviderRecord>().AsNoTracking().SingleAsync(r => r.Id == id, token)).Settings);
+            Assert.True((await Dashboard(d => d.RefreshAsync(id, config.Version, token))).Success);
+            config = (await State()).Providers.Single(r => r.Id == id);
+            var probes = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Dashboard(d =>
+                d.TestAsync(id, config.Version, settings.Model, true, token))));
+            Assert.Single(probes, p => p.Success);
+            Assert.Single(probes, p => p.Error == "Ai.Conflict");
+            return id;
+        }
+        var primary = await NewExternal(AiProviderKind.OpenAI);
+        var secondary = await NewExternal(AiProviderKind.Groq);
+        var board2 = await State();
+        var choices2 = board2.Routes.Single(r => r.Service == BillingService.ProductTitle).Choices;
+        string Pinned(long id) => choices2.Single(c => c.Value.StartsWith($"{id}/", StringComparison.Ordinal)).Value;
+        var pair = Pinned(primary) + "|" + Pinned(secondary);
+        Assert.Equal("Ai.RouteInvalid", (await Dashboard(d => d.ApplyAsync(board2.Revision,
+            [new(BillingService.ProductTitle, Pinned(primary) + "|" + Pinned(primary))], false, true, token))).Error);
+        Assert.True((await Dashboard(d => d.ApplyAsync(board2.Revision, [new(BillingService.ProductTitle, pair)], false, true, token))).Success);
+        rejectPrimary = true;
+        var chosen = await QueueText();
+        Assert.True(await Dispatch());
+        Assert.True(await Dispatch());
+        var resultRow = await db.Set<AiOperation>().AsNoTracking().SingleAsync(o => o.JobId == chosen, token);
+        Assert.Equal(AiOperationState.Succeeded, resultRow.State);
+        Assert.Equal(secondary, resultRow.ProviderId);
+        var trace = await db.Set<AiAttempt>().AsNoTracking().Where(a => a.OperationId == resultRow.Id).ToArrayAsync(token);
+        Assert.Equal(2, trace.Length);
+        Assert.Equal(0, trace.Single(a => a.ProviderId == primary).MerchantCredits);
+        Assert.Equal(5, trace.Single(a => a.ProviderId == secondary).MerchantCredits);
+        Assert.Equal(4, remoteCalls);
+        var refused = Assert.Single((await Setup(d => d.ErrorsAsync(1, token, primary)))!, e => e.Operation == resultRow.Id);
+        Assert.Equal(primary, refused.Provider);
+        Assert.Equal(AiFailure.Quota, refused.Failure);
+        Assert.True(await db.AuditLog.AnyAsync(l => l.Action == "AiFallbackTo" && l.TargetId == secondary, token));
+        var meter = await Dashboard(d => d.ReportAsync(secondary, 1, null, true, token));
+        Assert.Equal(2, meter!.Requests.Length);
+        Assert.All(meter.Requests, r => Assert.Equal(1m, r.Estimate));
+        var currentSettings = (await Setup(d => d.ProvidersAsync(token)))!.Single(v => v.Id == secondary).Settings;
+        var sampleRequest = new PlaygroundInput([], BillingService.ProductTitle, null, "en", null, null, null, true,
+            null, [Pinned(secondary)]);
+        Assert.Equal("Ai.PublicSample", (await Setup(p => p.PlaygroundAsync(sampleRequest, null, token))).Result.Error);
+        var queued = await Setup(p => p.PlaygroundAsync(sampleRequest with { Consent = true }, null, token));
+        Assert.True(queued.Result.Success, queued.Result.Error);
+        Assert.True(await Dispatch());
+        var comparison = await Setup(p => p.JobAsync(queued.Result.Job!.Value, 1, token));
+        Assert.Equal(AiContracts.SyntheticName, Assert.Single(comparison!.Operations).Text!.Text);
+        Assert.Equal(0, comparison.Credits);
+        Assert.False(await Dispatch());
+        Assert.Equal(5, remoteCalls);
+        var capped = currentSettings with { Policy = currentSettings.Policy with { DailyBudget = 3 } };
+        Assert.True((await Dashboard(d => d.ConfigureAsync(secondary, capped, null, null, false, token))).Success);
+        var limitedSettings = (await State()).Providers.Single(v => v.Id == secondary);
+        Assert.Equal("Ai.PlaygroundLimit", (await Dashboard(d => d.TestAsync(secondary, limitedSettings.Version, capped.Model, true, token))).Error);
+        clock.AddSeconds(61);
+        Assert.False(await Dispatch());
+        Assert.Equal("Ai.Reverify", (await Dashboard(d => d.TestAsync(secondary, limitedSettings.Version, capped.Model, true, token))).Error);
+        var adminSession = await db.AccountSessions.Where(s => s.UserId == admin.Id).Select(s => s.Id).SingleAsync(token);
+        await db.PlatformSessionVerifications.Where(s => s.SessionId == adminSession)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.VerifiedAtUtc, clock.Utc), token);
+        Assert.Equal("Ai.Limited", (await Dashboard(d => d.TestAsync(secondary, limitedSettings.Version, capped.Model, true, token))).Error);
+        Assert.Equal(5, remoteCalls);
+        foreach (var language in new[] { "ar", "en" })
+        foreach (var section in new[] { "providers", "models", "usage", "playground", "routing" })
+        {
+            using var page = await OpenPage($"/Admin/AI/{section}?culture={language}&id={primary}", admin.User);
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        }
+        var dashboardKey = Guid.NewGuid().ToString("N");
+        var formSettings = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = antiToken, ["credential"] = dashboardKey,
+            ["kind"] = "Claude", ["displayName"] = "Private tests", ["target"] = "Testing",
+            ["services"] = "ProductTitle", ["timeout"] = "30", ["dailyLimit"] = "25",
+            ["rpm"] = "6", ["concurrency"] = "1", ["confirmed"] = "true"
+        };
+        using var createdProvider = await OpenPage("/Admin/AI/providers?handler=Configure", admin.User,
+            new FormUrlEncodedContent(formSettings), cookies);
+        Assert.Equal(HttpStatusCode.Redirect, createdProvider.StatusCode);
+        var createdDoc = (await State()).Providers.Single(v => v.Name == "Private tests");
+        Assert.False(createdDoc.Active);
+        Assert.DoesNotContain(dashboardKey, System.Text.Json.JsonSerializer.Serialize(await State()));
+        Assert.Equal("Ai.Reverify", (await As<IAiDashboard, AiResult>(reader.User, port =>
+            port.CredentialAsync(createdDoc.Id, createdDoc.Version, "archive", token))).Error);
+        Assert.True((await Dashboard(d => d.CredentialAsync(createdDoc.Id, createdDoc.Version, "archive", token))).Success);
+        createdDoc = (await State()).Providers.Single(v => v.Name == "Private tests");
+        Assert.True((await Dashboard(d => d.CredentialAsync(createdDoc.Id, createdDoc.Version, "delete", token))).Success);
+        Assert.DoesNotContain((await State()).Providers, v => v.Name == "Private tests");
         clock.AddSeconds(1200);
         Assert.Equal("Ai.Reverify", (await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "resume", token))).Error);
+    }
+
+    private sealed class TestRing : IDisposable
+    {
+        internal DirectoryInfo Directory { get; } = System.IO.Directory.CreateTempSubdirectory("rawnaq-gemini-test-");
+        public void Dispose() => Directory.Delete(recursive: true);
+    }
+
+    private sealed class FailOneResultWrite : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        public bool Armed { get; set; }
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Armed && eventData.Context!.ChangeTracker.Entries<AiOperation>().Any(e =>
+                e.State == EntityState.Modified && e.Entity.State == AiOperationState.Succeeded))
+            {
+                Armed = false;
+                throw new DbUpdateException("Synthetic result write interruption");
+            }
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
     }
 
     private static T JsonRead<T>(string value) => System.Text.Json.JsonSerializer.Deserialize<T>(value)!;

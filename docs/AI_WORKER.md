@@ -58,4 +58,6 @@ $env:RAWNAQ_OLLAMA_MODELS = 'qwen2.5:1.5b'
 dotnet run --project src/Rawnaq.Worker -c Release --no-restore
 ```
 
-Configure the worker machine and firewall so Ollama cannot forward processing content to external hosts. The worker permits only a literal loopback Ollama endpoint and makes outbound HTTPS requests to the configured Rawnaq site. Use separate registrations and secrets for Staging and Production. Gemini's optional synthetic tests use the server settings in [the AI engine runbook](AI_ENGINE.md).
+Configure the worker machine and firewall so Ollama cannot forward processing content to external hosts. The worker permits only a literal loopback Ollama endpoint and makes outbound HTTPS requests to the configured Rawnaq site. Use separate registrations and secrets for Staging and Production.
+
+Web executes external tests, content generation and approved image edits directly. See [provider operations](AI_PROVIDERS.md). No Google key, updated executable, restart or Google API access is needed on a compatible desktop worker. Local workers continue to poll only for their own supported jobs. A selected-project worker's monitor-only heartbeat updates last contact without advertising readiness. Its next scoped poll signals readiness for the selected project only. The routing board indicates recent capability, not authorization for an arbitrary project. See [the AI engine runbook](AI_ENGINE.md#gemini-operator-workflow).

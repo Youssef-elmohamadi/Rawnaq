@@ -33,6 +33,46 @@ internal sealed class GeminiHttp(Func<HttpRequestMessage, Task<HttpResponseMessa
 public sealed class GeminiAdapterTests
 {
     [Fact]
+    public async Task Catalog_rejects_cycles_and_conflicting_versions_and_non_text_models()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var key = Guid.NewGuid().ToString("N");
+        var calls = 0;
+        using var cyclic = new GeminiAdapter(new GeminiHttp(_ =>
+        {
+            calls++;
+            return Task.FromResult(GeminiHttp.Json(new { models = Array.Empty<object>(), nextPageToken = "same" }));
+        }));
+        Assert.Equal(AiFailure.InvalidOutput, (await cyclic.ListAsync(key, token)).Failure);
+        Assert.Equal(2, calls);
+        using var catalog = new GeminiAdapter(new GeminiHttp(_ => Task.FromResult(GeminiHttp.Json(new
+        {
+            models = new[] { ("duplicate", "1", "TEXT"), ("duplicate", "2", "TEXT"), ("vision", "1", "IMAGE") }
+                .Select(m => new { name = "models/gemini-" + m.Item1, version = m.Item2,
+                    supportedGenerationMethods = new[] { "generateContent" }, inputModalities = new[] { m.Item3 } })
+        }))));
+        var result = await catalog.ListAsync(key, token);
+        Assert.Equal(AiFailure.None, result.Failure);
+        Assert.Equal(2, result.Models.Length);
+        Assert.All(result.Models, m => Assert.False(m.Candidate));
+    }
+
+    [Fact]
+    public async Task Private_fields_and_sensitive_templates_fail_before_transport()
+    {
+        using var adapter = new GeminiAdapter(new GeminiHttp(_ => throw new InvalidOperationException("Transport reached")));
+        var facts = GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en"));
+        foreach (var (product, template) in new[] { (facts with { Brand = "private@example.invalid" }, "Title"),
+            (facts, "رقم الهاتف ٠١٢٣٤٥٦٧٨٩"), (facts with { Sku = "private" }, "Title"),
+            (facts, "api-key=private"), (facts with { Language = "untrusted" }, "Title") })
+        {
+            var result = await adapter.GenerateAsync(Guid.NewGuid().ToString("N"), "gemini-fixture", BillingService.ProductTitle,
+                product, template, false, TestContext.Current.CancellationToken);
+            Assert.Equal(AiFailure.Rejected, result.Failure);
+        }
+    }
+
+    [Fact]
     public async Task Catalog_is_bounded_filtered_normalized_and_deduplicated()
     {
         var count = 0;

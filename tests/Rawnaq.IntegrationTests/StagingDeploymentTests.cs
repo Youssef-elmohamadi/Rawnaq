@@ -37,10 +37,11 @@ public sealed class StagingDeploymentTests
         {
             await database.Database.MigrateAsync("20261218172547_WalletAndPricing", token);
             Assert.Equal(14, (await database.Database.GetAppliedMigrationsAsync(token)).Count());
-            Assert.Equal(1, await new StagingDatabaseInitializer(database).InitializeAsync(Fixture, token));
+            Assert.Equal(2, await new StagingDatabaseInitializer(database).InitializeAsync(Fixture, token));
             var migrations = (await database.Database.GetAppliedMigrationsAsync(token)).ToArray();
-            Assert.Equal(15, migrations.Length);
-            Assert.Equal("20261218182237_AiProcessing", migrations[^1]);
+            Assert.Equal(16, migrations.Length);
+            Assert.Equal("20261218182237_AiProcessing", migrations[^2]);
+            Assert.Equal("20261222133345_ProviderAttemptMetering", migrations[^1]);
             Assert.Equal(5, await database.Roles.CountAsync(token));
             Assert.Equal(28, await database.PlatformPermissions.CountAsync(token));
             Assert.Equal(52, await database.PlatformRolePermissions.CountAsync(token));

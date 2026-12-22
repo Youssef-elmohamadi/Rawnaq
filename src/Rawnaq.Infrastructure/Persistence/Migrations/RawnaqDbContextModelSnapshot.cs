@@ -1631,6 +1631,10 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
                     b.Property<int>("Error")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("EstimatedCost")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("decimal(19,6)");
+
                     b.Property<int>("Images")
                         .HasColumnType("int");
 
@@ -1639,6 +1643,10 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("MerchantCredits")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<Guid>("OperationId")
                         .HasColumnType("char(36)");
@@ -1652,6 +1660,9 @@ namespace Rawnaq.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("ProviderId")
                         .HasColumnType("bigint");
+
+                    b.Property<int?>("ReservedTokens")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("StartedUtc")
                         .HasColumnType("datetime(6)");

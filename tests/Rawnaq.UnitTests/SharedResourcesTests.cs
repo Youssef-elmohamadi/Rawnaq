@@ -46,7 +46,9 @@ public sealed class SharedResourcesTests
                 "PurchaseRequested", "PurchaseApproved", "PurchaseRejected", "PurchaseCancelled", "PaymentReceiptAccessed",
                 "PackageSaved", "PaymentChannelSaved", "PriceVersionAdded", "QuoteAccepted", "ProcessingCreditsRefunded",
                 "ProjectProcessingQueued", "ProjectProcessingCancelled", "ProjectProcessingRetryRequested",
-                "AiProviderSaved", "AiPromptSaved", "AiPromptActivated", "AiWorkerSaved", "AiPlaygroundQueued"
+                "AiProviderSaved", "AiPromptSaved", "AiPromptActivated", "AiWorkerSaved", "AiPlaygroundQueued",
+                "GeminiSaved", "GeminiDraftStored", "Gemini_pause", "Gemini_resume", "Gemini_discard", "Gemini_revoke",
+                "GeminiCatalogRequested", "GeminiTestRequested", "AiRoutesRolledBack", "AiRoutesActivated"
             ];
             string[] targets = ["User", "Account", "Store", "Project", "CreditWallet", "CreditPurchase", "CreditPackage",
                 "PaymentChannel", "ServicePrice", "AiProcessing", "AiPrompt", "AiProvider", "AiWorker", "AiPlaygroundJob"];

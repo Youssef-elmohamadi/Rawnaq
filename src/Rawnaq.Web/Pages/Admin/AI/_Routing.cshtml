@@ -5,18 +5,19 @@
     var edit = Model.Verified;
     var culture = Model.Culture;
     string Label(RouteChoice choice) => choice.Replacement ? choice.Label + " · " + Text["Ai.DraftKey"] : choice.Label;
-    string Choice(ServiceRoute row, string value) => value switch
+    string Choice(ServiceRoute row, string value) => string.Join(" → ", value.Split('|').Select(v => v switch
     {
         "off" => Text["Ai.Paused"],
         "auto" => Text["Ai.Auto"] + " · " + (row.Automatic ?? Text["Ai.NoRoute"]),
-        _ => row.Choices.FirstOrDefault(c => c.Value == value) is { } option ? Label(option) : Text["Ai.TestRequired"]
-    };
+        "priority" => Text["Ai.PriorityOrder"],
+        _ => row.Choices.FirstOrDefault(c => c.Value == v) is { } option ? Label(option) : Text["Ai.TestRequired"]
+    }));
     var bulk = board.Routes.Where(r => !AiContracts.IsImage(r.Service)).SelectMany(r => r.Choices)
         .GroupBy(c => c.Value).Where(g => g.Count() == board.Routes.Count(r => !AiContracts.IsImage(r.Service))).Select(g => g.First());
 }
 @if (edit && Model.Proposed != null)
 {
-    var external = Model.Changes.Any(change => board.Routes.Single(r => r.Service == change.Service).Choices.Any(c => c.Value == change.Choice && c.External));
+    var external = Model.Changes.Any(change => board.Routes.Single(r => r.Service == change.Service).Choices.Any(c => change.Choice.Split('|').Contains(c.Value) && c.External));
     <form method="post" asp-page-handler="ApplyRoutes" asp-route-culture="@culture" class="ws-panel project-fields" data-single-submit>
         <h3>@Text[Model.RollingBack ? "Ai.Rollback" : "Ai.Preview"]</h3>
         <input type="hidden" name="proposal" value="@Model.Proposed" />
@@ -24,13 +25,14 @@
             @foreach (var change in Model.Changes)
             {
                 var row = board.Routes.Single(r => r.Service == change.Service);
-                <li>@Text["Billing.Service." + row.Service] · @Text["Ai.From"] <bdi>@(row.Effective ?? Choice(row, row.Selection))</bdi>
+                <li>@Text["Billing.Service." + row.Service] · @Text["Ai.From"] <bdi>@Choice(row, row.Selection)</bdi>
                     @Text["Ai.To"] <bdi>@Choice(row, change.Choice)</bdi></li>
             }
         </ul>
         @if (external)
         {
             <p>@Text["Ai.FreeNotice"]</p>
+            <p>@Text["Ai.PublicPrompt"]</p>
             <label><input name="confirmed" type="checkbox" value="true" required aria-describedby="issue-confirmed" /> @Text["Ai.FreeRequired"]</label>
             <partial name="Components/_FieldIssue" model='@("confirmed")' />
         }
@@ -76,10 +78,28 @@
                         {
                             <td class="ui-field">
                                 <label class="sr-only" for="@key">@name</label>
-                                @Html.DropDownList(key, new[] { new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Auto"], "auto"),
+                                @Html.DropDownList(key, new[] { new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Keep"], "keep"),
+                                    new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Auto"], "auto"),
                                     new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Text["Ai.Paused"], "off") }
                                     .Concat(row.Choices.Select(c => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Label(c), c.Value))),
                                     Text["Ai.DefaultChoice"], new { id = key })
+                                @if (row.Choices.Length > 1)
+                                {
+                                    <details>
+                                        <summary>@Text["Ai.Chain"]</summary>
+                                        <p>@Choice(row,row.Selection)</p>
+                                        <label><input type="checkbox" name="@("priority"+(int)row.Service)" value="true" /> @Text["Ai.PriorityOrder"]</label>
+                                        @for (var position = 2; position <= 5; position++)
+                                        {
+                                            <label>@Text["Ai.Order"] @position
+                                                <select name="@("next"+(int)row.Service)">
+                                                    <option value="">—</option>
+                                                    @foreach (var c in row.Choices) { <option value="@c.Value">@Label(c)</option> }
+                                                </select>
+                                            </label>
+                                        }
+                                    </details>
+                                }
                             </td>
                         }
                     </tr>
@@ -99,4 +119,8 @@
         <input type="hidden" name="rollback" value="true" />
         <button type="submit" class="ui-button ws-secondary">@Text["Ai.RollbackPreview"]</button>
     </form>
+}
+else if (edit && board.Routes.Any(r => r.Previous != null))
+{
+    <p class="billing-subtext">@Text["Ai.RouteInvalid"]</p>
 }

@@ -413,6 +413,10 @@ internal sealed class PlatformStaffAccess(RawnaqDbContext database, UserManager<
         await users.CheckPasswordAsync(user, password) &&
         await proofs.ConsumeAuthenticatorAsync(user, code, cancellationToken);
 
+    internal async Task<bool> CanRunAiSampleAsync(long userId, CancellationToken token) =>
+        await Staff.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive && user.EmailConfirmed && user.TwoFactorEnabled, token) &&
+        await AllowsAsync(userId, PlatformAccess.ReadAi, token) && await AllowsAsync(userId, PlatformAccess.ManageAi, token);
+
     private async Task<bool> AllowsAsync(long userId, string permission, CancellationToken cancellationToken)
     {
         var definition = PlatformAccess.Permissions.FirstOrDefault(value => value.Code == permission);

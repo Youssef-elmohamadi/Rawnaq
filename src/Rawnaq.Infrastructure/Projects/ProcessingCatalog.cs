@@ -14,7 +14,8 @@ internal sealed class ProcessingCatalog(RawnaqDbContext database)
     internal Task<Project?> ProjectAsync(long workspace, long project, CancellationToken token) =>
         database.Set<Project>().SingleOrDefaultAsync(row => row.AccountId == workspace && row.Id == project, token);
 
-    internal async Task<IReadOnlyList<ProcessingProduct>?> ReadAsync(Project project, long[] selection, int limit, CancellationToken token)
+    internal async Task<IReadOnlyList<ProcessingProduct>?> ReadAsync(Project project, long[] selection, int limit,
+        bool includeImages, CancellationToken token)
     {
         var store = await database.Stores.AsNoTracking().SingleAsync(row => row.AccountId == project.AccountId && row.Id == project.StoreId, token);
         var products = database.Set<CatalogProduct>().AsNoTracking().Where(row => row.AccountId == project.AccountId &&
@@ -23,8 +24,10 @@ internal sealed class ProcessingCatalog(RawnaqDbContext database)
         var rows = await products.OrderBy(row => row.Id).Take(limit + 1).ToListAsync(token);
         if (rows.Count == 0 || rows.Count > limit || selection.Length > 0 && selection.Length != rows.Count) return null;
         var ids = rows.Select(row => row.Id).ToArray();
-        var assets = await Images(project.AccountId, project.Id).Where(image => image.ProductId.HasValue && ids.Contains(image.ProductId.Value))
-            .OrderBy(row => row.Order).ThenBy(row => row.Id).Select(row => new { row.Id, row.ProductId }).Take(limit + 1).ToListAsync(token);
+        var assets = includeImages
+            ? await Images(project.AccountId, project.Id).Where(image => image.ProductId.HasValue && ids.Contains(image.ProductId.Value))
+                .OrderBy(row => row.Order).ThenBy(row => row.Id).Select(row => new { row.Id, row.ProductId }).Take(limit + 1).ToListAsync(token)
+            : [];
         if (assets.Count > limit) return null;
         var images = assets.ToLookup(row => row.ProductId!.Value, row => row.Id);
         var result = new List<ProcessingProduct>(rows.Count);

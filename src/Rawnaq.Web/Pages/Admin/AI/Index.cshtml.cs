@@ -19,7 +19,7 @@ namespace Rawnaq.Web.Pages.Admin.AI;
 [EnableRateLimiting(PlatformAccess.AttemptPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [RequestSizeLimit(AiContracts.ImageLimit + 1024 * 1024)]
-public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAccess platform, UiText text, IAiDashboard dashboard, IDataProtectionProvider protection) : PageModel
+public sealed partial class IndexModel(IProcessingAdministration ai, IPlatformStaffAccess platform, UiText text, IAiDashboard dashboard, IDataProtectionProvider protection) : PageModel
 {
     public static string[] Sections { get; } = ["providers", "models", "routing", "prompts", "jobs", "workers", "usage", "playground", "errors"];
     public AiDashboard Dashboard { get; private set; } = null!;
@@ -43,6 +43,11 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
     public BillingService Service { get; private set; } = BillingService.ProductTitle;
     public string? Preview { get; private set; }
     public PlaygroundInput? Sample { get; private set; }
+    public ProviderReport? Report { get; private set; }
+    public long? Filter { get; private set; }
+    public bool Duplicate { get; private set; }
+    public DateTime? Period { get; private set; }
+    public bool Month { get; private set; }
     public bool Manage { get; private set; }
     public bool Verified { get; private set; }
     public int PageNumber { get; private set; } = 1;
@@ -50,27 +55,30 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
     [TempData] public string? AiNotice { get; set; }
 
     public async Task<IActionResult> OnGetAsync([FromRoute(Name = "panel")] string? area, long? id, Guid? worker, Guid? job, BillingService? service,
-        long? preview, int p, string? search, CancellationToken token)
+        long? preview, int p, string? search, bool duplicate, DateTime? period, bool month, CancellationToken token)
     {
         Search = AiContracts.Clean(search, 100);
+        Duplicate = duplicate;
+        Period = period ?? DateTime.UtcNow.Date;
+        Month = month || period == null;
         await LoadAsync(area, id, worker, job, service, p, token);
         if (preview.HasValue && Area == "prompts") Preview = await ai.PreviewPromptAsync(preview, Service,
             Culture.StartsWith("ar", StringComparison.Ordinal) ? "ar" : "en", token);
         return Page();
     }
 
-    public async Task<IActionResult> OnPostVerifyAsync([FromRoute(Name = "panel")] string? area, string? password, string? code, CancellationToken token)
+    public async Task<IActionResult> OnPostVerifyAsync([FromRoute(Name = "panel")] string? area, long? id, string? password, string? code, CancellationToken token)
     {
         if (!await platform.AllowsAsync(PlatformAccess.ManageAi, token)) return Forbid();
         ModelState.CheckProof("verify", password, code, true, text);
         if (ModelState.IsValid)
         {
             var result = await platform.ReauthenticateAiAsync(password ?? "", code ?? "", token);
-            if (result == PlatformAccessResult.Success) return RedirectToPage(new { panel = area, culture = Culture });
+            if (result == PlatformAccessResult.Success) return RedirectToPage(new { panel = area, id, culture = Culture });
             if (result == PlatformAccessResult.Forbidden) return Forbid();
             ModelState.AddModelError("", text[$"Platform.Result.{result}"]);
         }
-        await LoadAsync(area, null, null, null, null, 1, token);
+        await LoadAsync(area, id, null, null, null, 1, token);
         return Page();
     }
 
@@ -88,12 +96,19 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
         {
             var form = await Request.ReadFormAsync(token);
             var key = form["credential"];
-            if (key.Count == 1 && !string.IsNullOrEmpty(key[0]))
+            // A pasted key repeated in an unrelated field must not appear in validation HTML.
+            foreach (var field in ModelState.Keys.ToArray())
             {
-                if (displayName?.Contains(key[0]!, StringComparison.Ordinal) == true) ModelState.Remove("displayName");
-                if (project?.Contains(key[0]!, StringComparison.Ordinal) == true) ModelState.Remove("project");
+                if (key.Any(value => !string.IsNullOrEmpty(value) &&
+                    ModelState[field]?.AttemptedValue?.Contains(value, StringComparison.OrdinalIgnoreCase) == true))
+                {
+                    ModelState.Remove(field);
+                    ModelState.AddModelError("", text["Ai.InvalidSettings"]);
+                }
             }
-            result = ModelState.IsValid && key.Count <= 1
+            result = form.ContainsKey("rotate") && string.IsNullOrWhiteSpace(key.FirstOrDefault())
+                ? new("Ai.KeyMissing", Field: "credential")
+                : ModelState.IsValid && key.Count <= 1
                 ? await dashboard.SaveGeminiAsync(id, version, displayName, project, target, dailyLimit, key.FirstOrDefault(), confirmed, token)
                 : new("Ai.InvalidSettings");
         }
@@ -111,15 +126,17 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
     {
         if (!await MayConfigureAsync(token)) return Forbid();
         var result = ModelState.IsValid ? await dashboard.RefreshAsync(id, version, token) : new("Ai.InvalidSettings");
-        return await CompleteAsync("models", result, "", id, null, null, token);
+        return await CompleteAsync((await ai.ProvidersAsync(token))?.Any(p => p.Id == id && !AiContracts.External(p.Settings.Kind)) == true ? "providers" : "models", result, "", id, null, null, token);
     }
 
     public async Task<IActionResult> OnPostTestModelAsync(long id, Guid version, [FromForm] string? model,
-        [FromForm] bool confirmed, [FromForm] string? search, CancellationToken token)
+        [FromForm] bool confirmed, [FromForm] bool imageTest, [FromForm] string? search, CancellationToken token)
     {
         if (!await MayConfigureAsync(token)) return Forbid();
         Search = AiContracts.Clean(search, 100);
-        var result = ModelState.IsValid ? await dashboard.TestAsync(id, version, model, confirmed, token) : new("Ai.InvalidSettings");
+        var result = !ModelState.IsValid || model == null ? new AiResult("Ai.InvalidSettings") : imageTest
+            ? await dashboard.TestImageAsync(id, version, model, confirmed, token)
+            : await dashboard.TestAsync(id, version, model, confirmed, token);
         return await CompleteAsync("models", result, "", id, null, null, token);
     }
 
@@ -139,9 +156,17 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
         {
             string? choice = form["route" + (int)route.Service].FirstOrDefault();
             if (rollback) choice = route.Previous;
+            else if (choice == "keep") continue;
             else if (string.IsNullOrEmpty(choice) && !AiContracts.IsImage(route.Service)) choice = bulk;
+            if (!rollback && choice is not (null or "" or "off" or "auto"))
+            {
+                var alternatives = form["next" + (int)route.Service].Where(v => !string.IsNullOrWhiteSpace(v)).ToArray();
+                if (alternatives.Length > 4) ModelState.AddModelError("", text["Ai.RouteInvalid"]);
+                if (alternatives.Length > 0) choice = (form.ContainsKey("priority" + (int)route.Service) ? "priority|" : "") +
+                    choice + "|" + string.Join("|", alternatives);
+            }
             if (string.IsNullOrEmpty(choice) || choice == route.Selection) continue;
-            if (choice is not ("off" or "auto") && !route.Choices.Any(c => c.Value == choice))
+            if (choice is not ("off" or "auto") && choice.Split('|').Any(v => v != "priority" && !route.Choices.Any(c => c.Value == v)))
                 ModelState.AddModelError("", text["Ai.TestRequired"]);
             changes.Add(new(route.Service, choice));
         }
@@ -161,7 +186,7 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
         Proposal? draft = null;
         try
         {
-            if (proposal is { Length: > 0 and < 16000 })
+            if (proposal is { Length: > 0 and < 64000 })
                 draft = JsonSerializer.Deserialize<Proposal>(PreviewToken.Unprotect(proposal));
         }
         catch (CryptographicException) { ModelState.AddModelError("", text["Ai.Conflict"]); }
@@ -219,11 +244,11 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
     }
 
     public async Task<IActionResult> OnPostPlaygroundAsync(long[]? providers, BillingService service, long? prompt, string? language,
-        string? name, string? description, string? instructions, bool approvedSample, IFormFile? image,
+        string? name, string? description, string? instructions, bool approvedSample, IFormFile? image, string[]? pins, bool consent, int? maxOutput,
         [Bind(Prefix = "Image")] AiImageOptions? options, CancellationToken token)
     {
-        if (!await platform.AllowsAsync(PlatformAccess.ManageAi, token)) return Forbid();
-        Sample = new(providers ?? [], service, prompt, language ?? "en", name, description, instructions, approvedSample, options);
+        if (!await MayConfigureAsync(token)) return Forbid();
+        Sample = new(providers ?? [], service, prompt, language ?? "en", name, description, instructions, approvedSample, options, pins, consent, maxOutput ?? 1024);
         await using var file = image?.OpenReadStream();
         var outcome = ModelState.IsValid ? (await ai.PlaygroundAsync(Sample, file, token)).Result : new("Ai.InvalidSettings");
         if (outcome.Success) return RedirectToPage(new { panel = "playground", job = outcome.Job, service, culture = Culture });
@@ -263,6 +288,10 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
         PageNumber = Math.Clamp(page, 1, 10000);
         Manage = await platform.AllowsAsync(PlatformAccess.ManageAi, token);
         Verified = Manage && await platform.IsRecentlyVerifiedAsync(token);
+        Filter = id;
+        if (Area == "providers" || Area == "usage")
+            Report = await dashboard.ReportAsync(id, PageNumber, Period, Month, token);
+        if (Area == "providers") Workers = await ai.WorkersAsync(token) ?? [];
         switch (Area)
         {
             case "providers":
@@ -281,9 +310,13 @@ public sealed class IndexModel(IProcessingAdministration ai, IPlatformStaffAcces
                 Jobs = await ai.JobsAsync(PageNumber, token) ?? [];
                 if (job.HasValue) Job = await ai.JobAsync(job.Value, 1, token);
                 break;
-            case "usage": Usage = await ai.UsageAsync(token) ?? []; break;
-            case "errors": Errors = await ai.ErrorsAsync(PageNumber, token) ?? []; break;
+            case "usage":
+                Providers = await ai.ProvidersAsync(token) ?? [];
+                Usage = await ai.UsageAsync(token, id) ?? [];
+                break;
+            case "errors": Errors = await ai.ErrorsAsync(PageNumber, token, id) ?? []; break;
             case "playground" when Manage:
+                Dashboard = (await dashboard.DashboardAsync(token))!;
                 Providers = await ai.ProvidersAsync(token) ?? [];
                 Prompts = await ai.PromptsAsync(Service, 1, token) ?? [];
                 if (job.HasValue) Job = await ai.JobAsync(job.Value, 1, token);

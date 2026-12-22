@@ -25,8 +25,8 @@ public sealed class ProcessingModel(IProjects projects, UiText text, IProcessing
         return Page();
     }
 
-    public async Task<IActionResult> OnPostStartAsync(long tenantId, long projectId, Guid quote, [FromForm] bool confirmed, CancellationToken token) =>
-        await ChangedAsync(tenantId, projectId, quote, null, await processing.StartPublicAsync(tenantId, projectId, quote, confirmed, token), token);
+    public async Task<IActionResult> OnPostStartAsync(long tenantId, long projectId, Guid quote, [FromForm] bool confirmed, [FromForm] string? consentRevision, CancellationToken token) =>
+        await ChangedAsync(tenantId, projectId, quote, null, await processing.StartPublicAsync(tenantId, projectId, quote, confirmed, token, consentRevision ?? ""), token);
 
     public async Task<IActionResult> OnPostCancelAsync(long tenantId, long projectId, Guid job, CancellationToken token) =>
         await ChangedAsync(tenantId, projectId, null, job, await processing.CancelAsync(tenantId, projectId, job, token), token);

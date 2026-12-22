@@ -3,13 +3,13 @@ using Rawnaq.Domain.Processing;
 
 namespace Rawnaq.Application.Processing;
 
-public sealed record CatalogModel(string Id, bool Candidate);
+public sealed record CatalogModel(string Id, bool Candidate, string? Version = null);
 public sealed record ModelCheck(string Model, DateTime AtUtc, AiFailure Outcome, int DurationMs,
-    int? InputTokens, int? OutputTokens, string? Preview, bool Expired = false);
+    int? InputTokens, int? OutputTokens, string? Preview, bool Expired = false, bool Image = false);
 public sealed record GeminiView(long Id, Guid Version, string Name, string Environment, string Project,
     int DailyLimit, bool Active, DateTime? RotatedUtc, DateTime? DraftUtc, DateTime? RefreshedUtc,
     bool Stale, CatalogModel[] Catalog, ModelCheck[] Checks, string? Problem);
-public sealed record RouteChoice(string Value, string Label, bool External, bool Replacement = false);
+public sealed record RouteChoice(string Value, string Label, bool External, bool Replacement = false, bool Active = true);
 public sealed record ServiceRoute(BillingService Service, string? Effective, int? Priority, int? Prompt,
     bool Priced, bool Trial, bool Online, bool Enabled, string? Automatic, string? Problem, RouteChoice[] Choices, string Selection, string? Previous);
 public sealed record AiDashboard(string Environment, bool ExecutorOnline, string Revision, GeminiView[] Providers,
@@ -18,6 +18,10 @@ public sealed record RouteEdit(BillingService Service, string Choice);
 
 public interface IAiDashboard
 {
+    Task<AiResult> ConfigureAsync(long? id, AiProviderSettings settings, string? project, string? key, bool confirmed, CancellationToken token);
+    Task<AiResult> ManualAsync(long id, Guid version, string model, CancellationToken token);
+    Task<AiResult> TestImageAsync(long id, Guid version, string model, bool confirmed, CancellationToken token);
+    Task<ProviderReport?> ReportAsync(long? id, int page, DateTime? day, bool month, CancellationToken token);
     Task<AiDashboard?> DashboardAsync(CancellationToken token);
     Task<AiResult> SaveGeminiAsync(long? id, Guid version, string? name, string? project, string? environment,
         int dailyLimit, string? key, bool confirmed, CancellationToken token);

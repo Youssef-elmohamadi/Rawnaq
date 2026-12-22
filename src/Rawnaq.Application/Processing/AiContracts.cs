@@ -37,10 +37,13 @@ public static partial class AiContracts
         """;
 
     public static bool IsImage(BillingService service) => service is >= BillingService.BackgroundRemoval and <= BillingService.ImageVariation;
+    public static bool External(AiProviderKind kind) => Enum.IsDefined(kind) && kind >= AiProviderKind.Gemini;
     public static bool Supports(AiProviderKind kind, BillingService service) => Enum.IsDefined(service) && kind switch
     {
         AiProviderKind.LocalImage => IsImage(service) && service is not (BillingService.BackgroundGeneration or BillingService.ImageVariation),
-        AiProviderKind.Ollama or AiProviderKind.Gemini => !IsImage(service),
+        AiProviderKind.OpenAI => !IsImage(service) || service == BillingService.BackgroundGeneration,
+        AiProviderKind.Ollama => !IsImage(service),
+        _ when External(kind) => !IsImage(service),
         _ => false
     };
     public static bool ModelIdentifier(string? value) => value is { Length: > 0 and <= 100 } && ModelPattern().IsMatch(value);

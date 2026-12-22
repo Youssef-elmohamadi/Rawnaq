@@ -1,0 +1,96 @@
+@using Rawnaq.Application.Processing
+@using Rawnaq.Domain.Processing
+@model Rawnaq.Web.Pages.Admin.AI.IndexModel
+@{
+    var culture = Model.Culture;
+    var board = Model.Dashboard;
+    string Stamp(DateTime? time) => time?.ToString("u") ?? "—";
+}
+<section class="ws-panel ai-panel">
+    <header class="ai-panel-head">
+        <h3>@Text["Ai.Admin.providers"]</h3>
+        <span class="billing-badge" data-tone="@(board.ExecutorOnline ? "success" : "warning")">@Text[board.ExecutorOnline ? "Ai.ExecutorOnline" : "Ai.ExecutorOffline"]</span>
+        @if (Model.Verified)
+        {
+            <a class="ui-button ws-primary" asp-route-panel="providers" asp-route-culture="@culture" asp-fragment="provider-editor">@Text["Ai.AddProvider"]</a>
+        }
+    </header>
+    <p class="billing-subtext">@Text["Ai.FreeNotice"]</p>
+    @if (Model.Providers.Count == 0) { <p class="records-empty">@Text["Ai.Empty"]</p> }
+    <div class="ai-provider-grid">
+    @foreach (var item in Model.Providers)
+    {
+        var s = item.Settings;
+        var remote = board.Providers.FirstOrDefault(p => p.Id == item.Id);
+        var stats = Model.Report?.Summary.FirstOrDefault(p => p.Id == item.Id);
+        var archived = s.Policy.Archived;
+        var localModels = Model.Workers.Where(w => w.Settings.Active && w.SeenUtc >= DateTime.UtcNow.AddMinutes(-2))
+            .SelectMany(w => s.Kind == AiProviderKind.Ollama && w.Settings.Text ? w.Models.Where(AiContracts.LocalModel) :
+                s.Kind == AiProviderKind.LocalImage && w.ImageReady ? new[] { w.Models.Contains(AiContracts.SegmentationModel) ? AiContracts.SegmentationModel : AiContracts.LocalImageModel } : Array.Empty<string>()).Distinct();
+        <article class="billing-purchase-card ai-provider-card">
+            <header class="billing-package-head ai-provider-head">
+                <span class="ai-panel-icon" aria-hidden="true">
+                    @if (s.Kind is AiProviderKind.LocalImage or AiProviderKind.Custom)
+                    { <partial name="Components/_Icon" model='new IconSpec(remote == null ? "cpu" : "sparkles")' /> }
+                    else { <img src="~/providers/@(s.Kind).svg" width="28" height="28" alt="" asp-append-version="true" /> }
+                </span>
+                <div><strong dir="ltr">@Text["Ai.Provider." + s.Kind]</strong><h3><bdi>@s.Name</bdi></h3></div>
+                <span class="billing-badge" data-tone="@(s.Active ? "success" : "quiet")">@Text[archived ? "Ai.Archived" : s.Active ? "Billing.Active" : "Billing.Inactive"]</span>
+            </header>
+            <dl class="ai-kv-grid">
+                <div><dt>@Text["Ai.Connection"]</dt><dd>@(stats?.Status is not { } status ? Text["Ai.Untested"] : Text[status == AiFailure.None ? "Ai.Reachable" : "Ai.Failure." + status]) · <bdi>@Stamp(stats?.Connection)</bdi></dd></div>
+                <div><dt>@Text["Ai.Environment"]</dt><dd><bdi>@s.Environment · @s.Model</bdi></dd></div>
+                @if (remote != null)
+                {
+                    <div><dt>@Text["Ai.LiveKey"]</dt><dd>@(remote.RotatedUtc != null ? "•••• " + Stamp(remote.RotatedUtc) : "—")</dd></div>
+                    @if (remote.DraftUtc != null) { <div><dt>@Text["Ai.DraftKey"]</dt><dd>•••• @Stamp(remote.DraftUtc)</dd></div> }
+                    <div><dt>@Text["Ai.Admin.models"]</dt><dd>@remote.Catalog.Length · @Text[remote.Problem ?? "Ai.CatalogOk"]</dd></div>
+                    @foreach (var check in remote.Checks.Where(c => !remote.Stale && !c.Expired && c.Outcome == AiFailure.None))
+                    { <div><dt><bdi>@check.Model</bdi></dt><dd>@Text[check.Image ? "Ai.ImageEdit" : "Ai.TextJson"]</dd></div> }
+                }
+                else { <div><dt>@Text["Ai.Admin.models"]</dt><dd><bdi>@string.Join(" · ", localModels)</bdi></dd></div> }
+                <div><dt>@Text["Ai.Services"]</dt><dd>@string.Join(" · ", s.Services.Select(v => Text["Billing.Service." + v]))</dd></div>
+                <div><dt>@Text["Ai.Today"]</dt><dd>@(stats?.Today ?? 0) / @s.DailyLimit · @Math.Max(0, s.DailyLimit - (stats?.Today ?? 0)) @Text["Ai.Remaining"]</dd></div>
+                <div><dt>@Text["Ai.MonthCost"]</dt><dd><bdi>@(stats?.MonthCost?.ToString() ?? "—") @s.Currency</bdi></dd></div>
+                <div><dt>@Text["Ai.LastOk"]</dt><dd><bdi>@Stamp(stats?.Success)</bdi></dd></div>
+                <div><dt>@Text["Ai.LastBad"]</dt><dd><bdi>@Stamp(stats?.Failure)</bdi></dd></div>
+            </dl>
+            <div class="ws-row">
+                @if (!archived && remote != null)
+                { <a class="ui-button ws-secondary" asp-route-panel="models" asp-route-id="@item.Id" asp-route-culture="@culture">@Text["Ai.Admin.models"]</a> }
+                @foreach (var area in new[] { "usage", "errors" })
+                { <a class="ui-button ws-secondary" asp-route-panel="@area" asp-route-id="@item.Id" asp-route-culture="@culture">@Text["Ai.Admin." + area]</a> }
+                @if (Model.Verified && !archived)
+                {
+                    <a class="ui-button ws-secondary" asp-route-panel="providers" asp-route-id="@item.Id" asp-route-culture="@culture" asp-fragment="provider-editor">@Text["Project.Edit"]</a>
+                    <a class="ui-button ws-secondary" asp-route-panel="providers" asp-route-id="@item.Id" asp-route-duplicate="true" asp-route-culture="@culture" asp-fragment="provider-editor">@Text["Ai.Duplicate"]</a>
+                    <form method="post" asp-page-handler="Catalog" asp-route-id="@item.Id" asp-route-culture="@culture" data-single-submit>
+                        <input type="hidden" name="version" value="@s.Version" />
+                        <button class="ui-button ws-secondary" type="submit">@Text["Ai.Connect"]</button>
+                    </form>
+                    @if (remote != null)
+                    {
+                        <a class="ui-button ws-secondary" asp-route-panel="providers" asp-route-id="@item.Id" asp-route-culture="@culture" asp-fragment="credential">@Text["Ai.Replace"]</a>
+                        @if (!s.Active && remote.RotatedUtc == null)
+                        { <a class="ui-button ws-secondary" asp-route-panel="routing" asp-route-culture="@culture">@Text["Ai.ActivateViaRoute"]</a> }
+                    }
+                }
+            </div>
+            @if (Model.Verified)
+            {
+                <form class="ws-row" method="post" asp-page-handler="Credential" asp-route-id="@item.Id" asp-route-culture="@culture" data-single-submit>
+                    <input type="hidden" name="version" value="@s.Version" />
+                    @foreach (var cmd in archived ? new[] { "restore", "delete" } : new[] { s.Active ? "pause" : "resume", "discard", "revoke", "archive" })
+                    {
+                        if (cmd == "discard" && remote?.DraftUtc == null || cmd == "revoke" && remote == null ||
+                            cmd == "resume" && remote != null && remote.RotatedUtc == null) continue;
+                        <button class="ui-button ws-secondary" name="command" value="@cmd" data-confirm="@Text[cmd == "delete" ? "Ai.DeleteConfirm" : cmd == "revoke" ? "Ai.RevokeConfirm" : "Ai.ConfigConfirm"]">@Text["Ai." + cmd]</button>
+                    }
+                </form>
+            }
+        </article>
+    }
+    </div>
+</section>
+@if (Model.Verified && Model.Provider?.Settings.Policy.Archived != true)
+{ <partial name="_ProviderEditor" model="Model" /> }

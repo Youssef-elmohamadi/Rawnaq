@@ -1,0 +1,53 @@
+@model Rawnaq.Web.Pages.Admin.AI.IndexModel
+@if (Model.Report is { } report)
+{
+    <section class="ws-panel ai-panel">
+        <h3>@Text["Ai.Requests"]</h3>
+        <form method="get" class="billing-filters">
+            <input name="culture" type="hidden" value="@Model.Culture" />
+            <label class="ui-field">@Text["Ai.ProviderAndModel"]
+                <select name="id">
+                    <option value="">@Text["Ai.AllProviders"]</option>
+                    @foreach (var item in Model.Providers)
+                    { <option value="@item.Id" selected="@(Model.Filter == item.Id)">@item.Settings.Name</option> }
+                </select>
+            </label>
+            <label class="ui-field">@Text["Ai.Day"]<input type="date" name="period" value="@Model.Period?.ToString("yyyy-MM-dd")" /></label>
+            <label><input name="month" type="checkbox" value="true" checked="@Model.Month" /> @Text["Ai.Month"]</label>
+            <button class="ui-button ws-secondary">@Text["Project.Apply"]</button>
+        </form>
+        <div class="billing-table-wrap records-scroll" role="region" aria-label="@Text["Ai.Requests"]" tabindex="0">
+            <table class="records-table">
+                <thead><tr>
+                    @foreach (var label in new[] { "Ai.Requests", "Ai.Scope", "Ai.Model", "Billing.Service", "Ai.Tokens", "Project.Images", "Ai.Duration", "Ai.Cost.Estimated", "Ai.Cost.Measured" })
+                    { <th scope="col">@Text[label]</th> }
+                </tr></thead>
+                <tbody>
+                    @foreach (var row in report.Requests)
+                    {
+                        <tr>
+                            <th scope="row"><bdi>@row.Started.ToString("u")</bdi><br />
+                                @Text[row.Ended == null ? "Ai.Operation.Running" : row.Error == 0 ? "Ai.Operation.Succeeded" : "Ai.Failure." + row.Error]
+                                <details><summary>@Text["Ai.RequestId"]</summary><bdi>@row.Request</bdi></details>
+                            </th>
+                            <td><bdi>@(row.Merchant?.ToString() ?? "—") / @(row.Project?.ToString() ?? "—")</bdi></td>
+                            <td><bdi>@Model.Providers.FirstOrDefault(p => p.Id == row.Provider)?.Settings.Name · @row.Model</bdi></td>
+                            <td>@Text["Billing.Service." + row.Service]</td>
+                            <td><bdi>@(row.Input?.ToString() ?? "—") + @(row.Output?.ToString() ?? "—") = @((row.Input + row.Output)?.ToString() ?? "—")</bdi></td>
+                            <td>@row.Images</td><td>@(row.Duration?.ToString() ?? "—")</td>
+                            <td><bdi>@(row.Estimate?.ToString() ?? "—") @row.Currency</bdi></td>
+                            <td><bdi>@(row.Measured?.ToString() ?? "—") @row.Currency</bdi></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (report.Requests.Length == 0) { <p>@Text["Ai.Empty"]</p> }
+        </div>
+        <nav class="ws-row">
+            @foreach (var p in new[] { Model.PageNumber - 1, Model.PageNumber + 1 }.Where(p => p > 0 && (p < Model.PageNumber || report.More)))
+            {
+                <a class="ui-button ws-secondary" asp-route-id="@Model.Filter" asp-route-period="@Model.Period?.ToString("yyyy-MM-dd")" asp-route-month="@Model.Month" asp-route-p="@p" asp-route-culture="@Model.Culture">@Text[p < Model.PageNumber ? "Billing.Previous" : "Billing.Next"]</a>
+            }
+        </nav>
+    </section>
+}

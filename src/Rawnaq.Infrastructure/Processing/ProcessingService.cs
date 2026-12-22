@@ -19,7 +19,7 @@ namespace Rawnaq.Infrastructure.Processing;
 
 internal sealed partial class ProcessingService(RawnaqDbContext database, MerchantTeam team, PlatformStaffAccess staff,
     ProcessingCatalog catalog, IMerchantBilling billing, IProcessingCredits credits, IFileStorage storage,
-    IHostEnvironment environment, IConfiguration config, TimeProvider clock, GeminiAdapter gemini, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protection,
+    IHostEnvironment environment, IConfiguration config, TimeProvider clock, GeminiAdapter gemini, ProviderGateway gateway, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protection,
     IPriceReadiness prices, GeminiHealth health, ProcessingRetentionNotices retention) :
     IProcessingOrchestrator, IProcessingQueue, IProcessingAdministration, IProcessingMaintenance, IAiDashboard
 {
@@ -79,13 +79,12 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
     }
 
     private bool LocalAllowed(AiProviderSettings settings, BillingService service) =>
-        settings.Active && settings.Services.Contains(service) && AiContracts.Supports(settings.Kind, service) &&
+        !settings.Policy.Archived && settings.Active && settings.Services.Contains(service) && AiContracts.Supports(settings.Kind, service) &&
         (settings.Environment == "All" || settings.Environment == environment.EnvironmentName) &&
         settings.Kind switch
         {
             AiProviderKind.LocalImage => AiContracts.ImageRoute(settings),
             AiProviderKind.Ollama => AiContracts.LocalModel(settings.Model),
-            AiProviderKind.Gemini => false,
             _ => false
         };
 
@@ -101,18 +100,23 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
             (worker.Models.Contains(AiContracts.SegmentationModel) == (provider.Model == AiContracts.SegmentationModel)) :
             provider.Kind == AiProviderKind.Ollama && worker.Settings.Text && (!online || worker.Models.Contains(provider.Model, StringComparer.Ordinal)));
 
-    private async Task<Dictionary<BillingService, AiProviderView>?> ResolveAsync(IEnumerable<BillingService> services,
+    private async Task<(Dictionary<BillingService, AiProviderView> Routes, string? Error)> ResolveAsync(IEnumerable<BillingService> services,
         IReadOnlyList<WorkerView> workers, CancellationToken token)
     {
         var state = await RouteStateAsync(workers, token);
         var result = new Dictionary<BillingService, AiProviderView>();
+        var metered = new HashSet<long>();
         foreach (var service in services.Distinct())
         {
             var decision = Decide(state, service);
-            if (decision.Route is null || decision.Problem != null) return null;
+            if (decision.Route is null || decision.Problem != null)
+                return (result, decision.Problem == "Ai.Paused" ? "Ai.RouteOff" : "Ai.ProviderUnavailable");
+            if (decision.Route.Alternatives.Length == 0 && decision.Route.Credential.HasValue && metered.Add(decision.Route.Id) &&
+                await QuotaAsync(decision.Route.Id, state.Documents[decision.Route.Id], decision.Route.Settings.DailyLimit, token))
+                return (result, "Ai.ProviderUnavailable");
             result.Add(service, decision.Route);
         }
-        return result;
+        return (result, null);
     }
 
     public async Task<ProcessingReadiness?> ReadinessAsync(long workspace, long project, Guid quote, CancellationToken token)
@@ -124,17 +128,24 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
         if (record?.Status != ProjectStatus.ReadyForProcessing || record.Version != accepted.ProjectVersion)
             return new(false, false, "Ai.ProjectChanged", accepted);
         var workers = await WorkersCoreAsync(token);
-        var routes = await ResolveAsync(accepted.Selection.Services, workers, token);
-        if (routes is null) return new(false, false, "Ai.ProviderUnavailable", accepted);
-        var external = routes.Values.Any(route => route.Settings.Kind == AiProviderKind.Gemini);
-        var online = routes.Values.All(route => route.Settings.Kind == AiProviderKind.Gemini ? health.Online : workers.Any(worker => SupportsWorker(worker, route.Settings, true, Now)));
-        return accepted.Shortage > 0 ? new(false, online, "Billing.Insufficient", accepted) : new(true, online, null, accepted, external);
+        var (routes, error) = await ResolveAsync(accepted.Selection.Services, workers, token);
+        if (error != null) return new(false, false, error, accepted);
+        var recipients = routes.Values.SelectMany(r => r.Alternatives.Prepend(r)).Where(r => r.Credential.HasValue)
+            .Select(r => $"{r.Settings.Kind} ({new Uri(gateway.Origin(r.Settings)!).Host})").Distinct().Order().ToArray();
+        var external = recipients.Length > 0;
+        var revision = ConsentRevision(routes);
+        var online = routes.Values.All(route => route.Credential.HasValue ? health.Online : workers.Any(worker => SupportsWorker(worker, route.Settings, true, Now)));
+        return accepted.Shortage > 0 ? new(false, online, "Billing.Insufficient", accepted) : new(true, online, null, accepted, external, string.Join(", ", recipients), revision);
     }
+
+    private static string ConsentRevision(Dictionary<BillingService, AiProviderView> routes) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+            Json(routes.OrderBy(r => r.Key).Select(r => new { r.Key, Path = r.Value.Alternatives.Prepend(r.Value).Select(Pin) })))));
 
     public Task<AiResult> StartAsync(long workspace, long project, Guid quote, CancellationToken token) =>
         StartPublicAsync(workspace, project, quote, false, token);
 
-    public Task<AiResult> StartPublicAsync(long workspace, long project, Guid quote, bool confirmed, CancellationToken token) => WriteAsync<AiResult>(async () =>
+    public Task<AiResult> StartPublicAsync(long workspace, long project, Guid quote, bool confirmed, CancellationToken token, string? consentRevision = null) => WriteAsync<AiResult>(async () =>
     {
         await database.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Accounts WHERE Id = {workspace} FOR UPDATE", token);
         if (await MerchantAsync(workspace, MerchantPermission.Consume, token) is not { } actor) return new("Ai.Forbidden");
@@ -142,12 +153,14 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
         if (existing is not null) return new(Job: existing.Id);
         var readiness = await ReadinessAsync(workspace, project, quote, token);
         if (readiness?.Quote is not { } accepted || !readiness.Allowed) return new(readiness?.Error ?? "Ai.QuoteRequired");
-        if (readiness.External && !confirmed) return new("Ai.PublicRequired", Field: "confirmed");
+        if (readiness.External && (!confirmed || readiness.ConsentRevision != consentRevision)) return new("Ai.PublicRequired", Field: "confirmed");
         var projectRow = (await catalog.ProjectAsync(workspace, project, token))!;
-        var products = await catalog.ReadAsync(projectRow, accepted.Selection.Products.ToArray(), Limit, token);
+        var includeImages = accepted.Lines.Any(line => AiContracts.IsImage(line.Service) || line.Unit == PriceUnit.Image);
+        var products = await catalog.ReadAsync(projectRow, accepted.Selection.Products.ToArray(), Limit, includeImages, token);
         if (products is null) return new("Ai.OperationLimit");
-        var routes = await ResolveAsync(accepted.Selection.Services, await WorkersCoreAsync(token), token);
-        if (routes is null) return new("Ai.ProviderUnavailable");
+        var (routes, error) = await ResolveAsync(accepted.Selection.Services, await WorkersCoreAsync(token), token);
+        if (error != null) return new(error);
+        if (ConsentRevision(routes) != readiness.ConsentRevision) return new("Ai.ProjectChanged");
         var templates = await Prompts.AsNoTracking().Where(row => row.Active && accepted.Selection.Services.Contains(row.Service))
             .ToDictionaryAsync(row => row.Service, token);
         var job = new AiJob { Id = Guid.NewGuid(), AccountId = workspace, ProjectId = project, Quote = quote, ActorId = actor,
@@ -183,7 +196,7 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
                 foreach (var language in languages)
                 {
                     var facts = product.Facts with { Language = language };
-                    if (route.Credential.HasValue)
+                    if (route.Credential.HasValue || route.Alternatives.Any(r => r.Credential.HasValue))
                     {
                         facts = GeminiAdapter.PublicFields(facts);
                         if (!confirmed || prompt is null || !GeminiAdapter.PublicInput(facts, prompt.Template))
@@ -206,6 +219,12 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
         job.ChargePlan = Json(charges);
         Jobs.Add(job);
         Operations.AddRange(work);
+        foreach (var item in work)
+        {
+            if (routes[item.Service].OfflinePrimary is not long from) continue;
+            Audit(actor, "AiProvider", from, "AiFallbackFrom", item.Id.ToString("N"));
+            Audit(actor, "AiProvider", item.ProviderId, "AiFallbackTo", item.Id.ToString("N"));
+        }
         projectRow.QueueProcessing(Now);
         Audit(actor, "Project", project, "ProjectProcessingQueued");
         return new(Job: job.Id);
@@ -216,7 +235,8 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
     {
         Id = Guid.NewGuid(), JobId = job.Id, AccountId = job.AccountId, ProjectId = job.ProjectId, ProductId = product, ImageId = image,
         ProviderId = route.Id, Kind = route.Settings.Kind, Model = route.Settings.Model, Service = service, PromptId = prompt?.Id,
-        Snapshot = Json(new AiSnapshot(route.Settings, facts is null ? null : prompt?.Template ?? AiContracts.TemplateFor(service), options, route.Credential)),
+        Snapshot = Json(new AiSnapshot(route.Settings, facts is null ? null : prompt?.Template ?? AiContracts.TemplateFor(service),
+            options, route.Credential, route.ModelVersion, route.Alternatives)),
         Facts = facts is null ? null : Json(AiContracts.Normalize(facts)), Language = facts?.Language,
         State = AiOperationState.Pending, AvailableUtc = Now
     };
@@ -328,7 +348,9 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
         var input = row.Facts is null ? null : Read<ProductFacts>(row.Facts);
         var provider = Read<AiSnapshot>(row.Snapshot).Provider;
         return new(provider.Name, row.Model, input is null ? null : input.ProductName + "\n" + input.OriginalDescription,
-            attempt?.DurationMs, attempt?.InputTokens, attempt?.OutputTokens, attempt?.ProviderCost, attempt?.Currency);
+            attempt?.DurationMs, attempt?.InputTokens, attempt?.OutputTokens, attempt?.EstimatedCost ?? (attempt?.CostKind == AiCostKind.Estimated ? attempt.ProviderCost : null),
+            attempt?.Currency, attempt?.CostKind == AiCostKind.Measured ? attempt.ProviderCost : null,
+            Read<AiSnapshot>(row.Snapshot).SafeResponse);
     }
 
     private async Task<bool> OnlineAsync(IQueryable<AiOperation> query, CancellationToken token)
@@ -336,7 +358,7 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
         var pending = await query.Where(row => row.State == AiOperationState.Pending).Select(row => new { row.ProviderId, row.Kind, row.Model })
             .Distinct().Take(100).ToListAsync(token);
         var workers = await WorkersCoreAsync(token);
-        return pending.All(item => item.Kind == AiProviderKind.Gemini ? health.Online : workers.Any(worker => worker.Settings.Active && worker.SeenUtc >= Now.AddMinutes(-2) &&
+        return pending.All(item => AiContracts.External(item.Kind) ? health.Online : workers.Any(worker => worker.Settings.Active && worker.SeenUtc >= Now.AddMinutes(-2) &&
             (item.Kind == AiProviderKind.LocalImage ? worker.Settings.Images && worker.ImageReady &&
                 (worker.Models.Contains(AiContracts.SegmentationModel) == (item.Model == AiContracts.SegmentationModel)) :
                 item.Kind == AiProviderKind.Ollama && worker.Settings.Text && worker.Models.Contains(item.Model))));
@@ -407,9 +429,9 @@ internal sealed partial class ProcessingService(RawnaqDbContext database, Mercha
     }
 
     // Worker and playground IDs are GUIDs. Zero denotes an unavailable numeric target ID.
-    private void Audit(long actor, string entityType, long target, string action) => database.AuditLog.Add(new()
+    private void Audit(long actor, string entityType, long target, string action, string? correlation = null) => database.AuditLog.Add(new()
     {
         ActorId = actor, TargetId = target, EntityType = entityType, Action = action, Reason = "AiProcessing",
-        AtUtc = Now, CorrelationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N")
+        AtUtc = Now, CorrelationId = correlation ?? Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N")
     });
 }

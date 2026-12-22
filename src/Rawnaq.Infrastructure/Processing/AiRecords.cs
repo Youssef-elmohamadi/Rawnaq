@@ -85,6 +85,9 @@ internal sealed class AiOperation
 
 internal sealed class AiAttempt
 {
+    public string? Model { get; set; }
+    public decimal? EstimatedCost { get; set; }
+    public int? ReservedTokens { get; set; }
     public Guid Id { get; set; }
     public Guid OperationId { get; set; }
     public Guid? WorkerId { get; set; }
@@ -110,5 +113,7 @@ internal sealed class AiAssetNotice
     public long RecipientId { get; set; }
     public DateTime? SentUtc { get; set; }
 }
-internal sealed record AiSnapshot(AiProviderSettings Provider, string? PromptTemplate, AiImageOptions? Image, Guid? Credential = null);
+internal sealed record AiSnapshot(AiProviderSettings Provider, string? PromptTemplate, AiImageOptions? Image,
+    Guid? Credential = null, string? ModelVersion = null, AiProviderView[]? Alternatives = null,
+    int MaxOutput = 2048, bool Playground = false, int RouteStart = 0, string? SafeResponse = null);
 internal sealed record AiCharge(long Credits, Guid[] Operations, TrialTarget[] Trial);

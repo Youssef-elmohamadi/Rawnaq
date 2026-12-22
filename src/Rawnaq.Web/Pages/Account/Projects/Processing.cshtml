@@ -73,6 +73,9 @@
                     <input type="hidden" name="quote" value="@accepted.Reference" />
                     @if (ready.External)
                     {
+                        <p class="billing-subtext">@Text["Ai.PublicFields"]</p>
+                        <input type="hidden" name="consentRevision" value="@ready.ConsentRevision" />
+                        <p><bdi>@ready.Recipients</bdi></p>
                         <label><input type="checkbox" name="confirmed" value="true" required aria-describedby="issue-confirmed" /> @Text["Ai.PublicRequired"]</label>
                         <partial name="Components/_FieldIssue" model='@("confirmed")' />
                     }
@@ -157,7 +160,8 @@
                             }
                             @if (row.Error != AiFailure.None)
                             {
-                                <p class="billing-purchase-reason">@Text["Ai.Failure." + row.Error]</p>
+                                <p class="billing-purchase-reason">@Text[row.Error is AiFailure.InvalidKey or AiFailure.Restricted or AiFailure.ModelUnavailable
+                                    ? "Ai.Failure.Unavailable" : "Ai.Failure." + row.Error]</p>
                             }
                             @if (row.Text is { } result)
                             {

@@ -9,8 +9,8 @@ namespace Rawnaq.Infrastructure.Persistence;
 
 public sealed class StagingDatabaseInitializer(RawnaqDbContext database)
 {
-    private const int ApprovedCount = 15;
-    private const string ApprovedTarget = "20261218182237_AiProcessing";
+    private const int ApprovedCount = 16;
+    private const string ApprovedTarget = "20261222133345_ProviderAttemptMetering";
 
     public async Task<int> InitializeAsync(string expectedDatabase, CancellationToken cancellationToken = default)
     {
