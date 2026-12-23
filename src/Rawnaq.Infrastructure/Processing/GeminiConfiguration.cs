@@ -34,6 +34,7 @@ internal sealed class GeminiCredential
     public DateTime? RefreshedUtc { get; set; }
     public AiFailure CatalogError { get; set; }
     public CatalogModel[] Models { get; set; } = [];
+    public Dictionary<string, ModelCheck> BasicChecks { get; set; } = [];
     public Dictionary<string, ModelCheck> Checks { get; set; } = [];
 }
 
@@ -214,10 +215,12 @@ internal sealed partial class ProcessingService
                 var prior = slot.Models.ToDictionary(m => m.Id);
                 slot.Checks = slot.Checks.Where(c => models.Any(m => m.Candidate && m.Id == c.Key &&
                     prior.GetValueOrDefault(m.Id) == m)).ToDictionary();
+                slot.BasicChecks = slot.BasicChecks.Where(c => models.Any(m => m.Candidate && m.Id == c.Key &&
+                    prior.GetValueOrDefault(m.Id) == m)).ToDictionary();
                 slot.Models = models;
                 slot.RefreshedUtc = Now;
             }
-            else if (error is AiFailure.InvalidKey or AiFailure.Restricted) slot.Checks.Clear();
+            else if (error is AiFailure.InvalidKey or AiFailure.Restricted) { slot.Checks.Clear(); slot.BasicChecks.Clear(); }
             Save(row, doc);
             return new(Id: id);
         }, CancellationToken.None);

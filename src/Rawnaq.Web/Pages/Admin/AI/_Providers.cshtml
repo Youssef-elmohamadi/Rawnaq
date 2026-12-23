@@ -45,7 +45,7 @@
                     <div><dt>@Text["Ai.LiveKey"]</dt><dd>@(remote.RotatedUtc != null ? "•••• " + Stamp(remote.RotatedUtc) : "—")</dd></div>
                     @if (remote.DraftUtc != null) { <div><dt>@Text["Ai.DraftKey"]</dt><dd>•••• @Stamp(remote.DraftUtc)</dd></div> }
                     <div><dt>@Text["Ai.Admin.models"]</dt><dd>@remote.Catalog.Length · @Text[remote.Problem ?? "Ai.CatalogOk"]</dd></div>
-                    @foreach (var check in remote.Checks.Where(c => !remote.Stale && !c.Expired && c.Outcome == AiFailure.None))
+                    @foreach (var check in remote.Checks.Where(c => c.Details?.Basic != true && !remote.Stale && !c.Expired && c.Outcome == AiFailure.None))
                     { <div><dt><bdi>@check.Model</bdi></dt><dd>@Text[check.Image ? "Ai.ImageEdit" : "Ai.TextJson"]</dd></div> }
                 }
                 else { <div><dt>@Text["Ai.Admin.models"]</dt><dd><bdi>@string.Join(" · ", localModels)</bdi></dd></div> }

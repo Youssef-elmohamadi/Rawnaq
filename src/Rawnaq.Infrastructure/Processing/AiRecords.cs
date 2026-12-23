@@ -115,5 +115,5 @@ internal sealed class AiAssetNotice
 }
 internal sealed record AiSnapshot(AiProviderSettings Provider, string? PromptTemplate, AiImageOptions? Image,
     Guid? Credential = null, string? ModelVersion = null, AiProviderView[]? Alternatives = null,
-    int MaxOutput = 2048, bool Playground = false, int RouteStart = 0, string? SafeResponse = null);
+    int MaxOutput = 2048, bool Playground = false, int RouteStart = 0, string? SafeResponse = null, bool Basic = false, GenerationDetails? Diagnostics = null);
 internal sealed record AiCharge(long Credits, Guid[] Operations, TrialTarget[] Trial);

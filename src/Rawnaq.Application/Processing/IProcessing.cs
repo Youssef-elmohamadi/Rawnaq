@@ -35,7 +35,7 @@ public sealed record AiResult(string? Error = null, Guid? Job = null, long? Id =
     public bool Success => Error is null;
 }
 public sealed record AiTextOutput(string Text, string[] Keywords, string[] Warnings, string[] Missing, IReadOnlyDictionary<string, string>? Attributes = null);
-public sealed record AiExecution(string? Json, AiFailure Failure, int? InputTokens, int? OutputTokens, int DurationMs, decimal? MeasuredUsd = null, byte[]? Image = null);
+public sealed record AiExecution(string? Json, AiFailure Failure, int? InputTokens, int? OutputTokens, int DurationMs, decimal? MeasuredUsd = null, byte[]? Image = null, GenerationDetails? Details = null);
 public sealed record AiFile(Stream Stream, string MediaType);
 public sealed record ProcessingOperationView(Guid Id, long? Product, BillingService Service, string? Language,
     AiOperationState State, AiFailure Error, bool HasImage, AiTextOutput? Text, int Attempts, string? ImageWarning = null,

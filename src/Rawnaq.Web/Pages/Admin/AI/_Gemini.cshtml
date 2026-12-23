@@ -24,7 +24,7 @@
     }
     @if (models && selected != null)
     {
-        <h3><bdi>@selected.Name</bdi> · @Text[selected.DraftUtc.HasValue ? "Ai.DraftKey" : "Ai.LiveKey"]</h3>
+        <h3><bdi>@selected.Name</bdi> · @Text[selected.DraftUtc.HasValue ? "Ai.DraftKey" : selected.RotatedUtc.HasValue ? "Ai.LiveKey" : "Ai.KeyMissing"]</h3>
         <p>@Text["Ai.LastCatalog"] <bdi>@(selected.RefreshedUtc?.ToString("u") ?? "—")</bdi> · @Text[selected.Stale ? "Ai.Stale" : "Ai.CatalogOk"]</p>
         @if (selected.Problem != null && selected.Problem != "Ai.Stale") { <p role="alert">@Text[selected.Problem]</p> }
         @if (edit)
@@ -67,6 +67,15 @@
                     @Html.DropDownList("model", matches.Where(m => m.Candidate).Select(m => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(m.Id, m.Id, m.Id == setting?.Model)), "—", new { id = "gemini-model", required = "required", dir = "ltr" })
                     <partial name="Components/_FieldIssue" model='@("model")' />
                 </div>
+                @if (setting?.Kind == AiProviderKind.Gemini)
+                {
+                    <fieldset class="project-fields">
+                        <legend>@Text["Ai.ProbeMode"]</legend>
+                        <label><input type="radio" name="basic" value="true" checked /> @Text["Ai.Basic"]</label>
+                        <label><input type="radio" name="basic" value="false" /> @Text["Ai.Structured"]</label>
+                        <small>@Text["Ai.ProbeHelp"]</small>
+                    </fieldset>
+                }
                 @if (setting?.Kind == AiProviderKind.OpenAI)
                 { <label><input type="checkbox" name="imageTest" value="true" /> @Text["Ai.ImageEdit"]</label> }
                 <label><input type="checkbox" name="confirmed" value="true" required aria-describedby="issue-confirmed" /> @Text["Ai.FreeRequired"]</label>
@@ -75,12 +84,38 @@
             </form>
         }
         <p>@Text["Ai.CheckAge"]</p>
+        @if (setting?.Kind == AiProviderKind.Gemini)
+        {
+            var mapped = board.Routes.Where(r => r.EffectiveProvider == selected.Id).ToArray();
+            <p>@Text[selected.DraftUtc != null || selected.RotatedUtc != null ? "Ai.ConfiguredKey" : "Ai.KeyMissing"] · @Text[selected.Active ? "Billing.Active" : "Billing.Inactive"] · @Text[board.ExecutorOnline ? "Ai.ExecutorOnline" : "Ai.ExecutorOffline"]</p>
+            <details>
+                <summary>@Text["Ai.MerchantRoutes"] (@mapped.Length)</summary>
+                <p>@Text["Ai.RouteCheck"]</p>
+                @foreach (var route in mapped)
+                {
+                    <p>@Text["Billing.Service." + route.Service] · <bdi>@route.Effective</bdi> · @Text[route.Problem ?? (route.Enabled && route.Online && route.Priced ? "Ai.RouteEligible" : "Ai.Paused")]</p>
+                }
+            </details>
+        }
         @foreach (var check in selected.Checks)
         {
             <article class="billing-purchase-card">
-                <h3><bdi>@check.Model</bdi> · @Text[check.Image ? "Ai.ImageEdit" : "Ai.TextJson"] · @Text[check.Expired || selected.Stale ? "Ai.TestRequired" : check.Outcome == AiFailure.None ? "Ai.Generated" : "Ai.Failure." + check.Outcome]</h3>
+                <h3><bdi>@check.Model</bdi> · @Text[check.Details?.Basic == true ? "Ai.Basic" : check.Image ? "Ai.ImageEdit" : "Ai.TextJson"] · @Text[check.Outcome != AiFailure.None ? "Ai.Failure." + check.Outcome : check.Expired || selected.Stale ? "Ai.TestRequired" : "Ai.Generated"]</h3>
                 <p><bdi>@check.AtUtc.ToString("u")</bdi> · @Text["Ai.Duration"] @check.DurationMs · @Text["Ai.Tokens"] <bdi>@(check.InputTokens?.ToString() ?? "—") / @(check.OutputTokens?.ToString() ?? "—")</bdi></p>
-                <p><bdi>@check.Preview</bdi></p>
+                @if (check.Details is { } detail)
+                {
+                    <dl class="ai-kv-grid">
+                        <div><dt>HTTP</dt><dd>@(detail.HttpStatus?.ToString() ?? "—")</dd></div>
+                        <div><dt>@Text["Ai.ErrorCode"]</dt><dd><bdi>@(detail.Code ?? "—")</bdi></dd></div>
+                        <div><dt>@Text["Ai.Finish"]</dt><dd><bdi>@(detail.Finish ?? "—")</bdi></dd></div>
+                        <div><dt>@Text["Ai.TokenBreakdown"]</dt><dd><bdi dir="ltr">@(check.InputTokens?.ToString() ?? "—") / @(check.OutputTokens?.ToString() ?? "—") / @(detail.Thinking?.ToString() ?? "—") / @(detail.Total?.ToString() ?? "—")</bdi></dd></div>
+                        <div><dt>@Text["Ai.Retries"]</dt><dd>0</dd></div>
+                        <div><dt>@Text["Ai.RequestId"]</dt><dd><bdi>@detail.Correlation</bdi></dd></div>
+                    </dl>
+                    @if (check.Outcome == AiFailure.None)
+                    { <p>@Text[detail.Basic ? "Ai.ProbeHelp" : "Ai.RouteCheck"]</p> }
+                }
+                @if (check.Preview != null) { <p><bdi>@check.Preview</bdi></p> }
             </article>
         }
         <a class="ui-button ws-secondary" asp-route-panel="routing" asp-route-culture="@culture">@Text["Ai.Admin.routing"]</a>

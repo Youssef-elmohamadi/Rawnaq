@@ -75,7 +75,10 @@ internal sealed partial class ProcessingService
     public Task<AiResult> TestImageAsync(long id, Guid version, string model, bool confirmed, CancellationToken token) =>
         ProbeAsync(id, version, model, confirmed, true, token);
 
-    private async Task<AiResult> ProbeAsync(long id, Guid version, string? model, bool confirmed, bool image, CancellationToken token)
+    public Task<AiResult> TestBasicAsync(long id, Guid version, string model, bool confirmed, CancellationToken token) =>
+        ProbeAsync(id, version, model, confirmed, false, token, basic: true);
+
+    private async Task<AiResult> ProbeAsync(long id, Guid version, string? model, bool confirmed, bool image, CancellationToken token, bool basic = false)
     {
         var start = await WriteAsync<AiResult>(async () =>
         {
@@ -86,7 +89,7 @@ internal sealed partial class ProcessingService
             if (provider?.Version != version) return new("Ai.Conflict");
             var doc = Document(provider);
             var slot = doc.Draft ?? doc.Live;
-            if (doc.Public.Policy.Archived || image && doc.Public.Kind != AiProviderKind.OpenAI) return new("Ai.InvalidSettings");
+            if (doc.Public.Policy.Archived || basic && doc.Public.Kind != AiProviderKind.Gemini || image && doc.Public.Kind != AiProviderKind.OpenAI) return new("Ai.InvalidSettings");
             if (CatalogProblem(id, doc, slot) is { } problem) return new(problem);
             if (model is null || !slot!.Models.Any(m => m.Id == model && m.Candidate))
                 return new("Ai.Failure.ModelUnavailable", Field: "model");
@@ -101,12 +104,16 @@ internal sealed partial class ProcessingService
             var row = image ? CreateWork(job, route, BillingService.BackgroundGeneration, null, null, null, null, new()) :
                 CreateWork(job, route, BillingService.ProductTitle, null, null, null,
                 GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), null);
-            row.Snapshot = Json(Read<AiSnapshot>(row.Snapshot) with { MaxOutput = 512 });
+            var probeLimit = doc.Public.Kind == AiProviderKind.Gemini
+                ? GeminiAdapter.ProbeLimit(model, basic, slot.Models.Single(m => m.Id == model)) : 512;
+            row.Snapshot = Json(Read<AiSnapshot>(row.Snapshot) with { Basic = basic, MaxOutput = probeLimit });
             if (await LimitedAsync(row, doc, token)) return new("Ai.Limited");
             Jobs.Add(job);
             Operations.Add(row);
             BeginExternal(job, row, doc);
-            slot.Checks[model] = new(model, Now, AiFailure.Uncertain, 0, null, null, null);
+            var checks = basic ? slot.BasicChecks : slot.Checks;
+            checks[model] = new(model, Now, AiFailure.ProbePending, 0, null, null, null,
+                Details: new(Basic: basic, Correlation: row.Id));
             Save(provider, doc);
             Audit(actor, "AiProvider", id, "AiProbe");
             return new(Job: row.Id, Id: id);
@@ -249,11 +256,14 @@ internal sealed partial class ProcessingService
             var current = slot != null && slot.Version == snapshot.Credential &&
                 slot.Models.Any(m => m.Id == row.Model && m.Candidate && m.Version == snapshot.ModelVersion);
             var output = row.Facts == null ? null : AiContracts.ValidateOutput(execution.Json, row.Service, Read<ProductFacts>(row.Facts!));
-            var failure = execution.Failure == AiFailure.None && output == null && execution.Image == null ? AiFailure.InvalidOutput : execution.Failure;
+            var failure = !snapshot.Basic && execution.Failure == AiFailure.None && output == null && execution.Image == null ? AiFailure.InvalidOutput : execution.Failure;
             attempt.EndedUtc = Now;
             attempt.InputTokens = execution.InputTokens;
             attempt.OutputTokens = execution.OutputTokens;
             attempt.DurationMs = execution.DurationMs;
+            var diagnostics = execution.Details is { } d ? d with { Correlation = row.Id } : null;
+            snapshot = snapshot with { Diagnostics = diagnostics };
+            if (diagnostics != null) row.Snapshot = Json(snapshot);
             SettleMeter(attempt, snapshot, execution.MeasuredUsd);
             attempt.Error = row.Error = failure;
             row.LeaseUntilUtc = null;
@@ -270,7 +280,7 @@ internal sealed partial class ProcessingService
                 }
             }
             if (failure is AiFailure.Quota or AiFailure.Unavailable ||
-                snapshot.Provider.AllowFallback && failure is (AiFailure.TimedOut or AiFailure.Uncertain))
+                snapshot.Provider.AllowFallback && failure is (AiFailure.TimedOut or AiFailure.Network or AiFailure.ProviderBusy or AiFailure.GatewayTimeout or AiFailure.Uncertain))
             {
                 doc.BackoffUntil = Now.AddMinutes(1);
                 Save(provider, doc);
@@ -289,9 +299,11 @@ internal sealed partial class ProcessingService
                 {
                     slot!.CatalogError = failure;
                     slot.Checks.Clear();
+                    slot.BasicChecks.Clear();
                 }
-                slot!.Checks[row.Model] = new(row.Model, Now, failure, execution.DurationMs, execution.InputTokens,
-                    execution.OutputTokens, test ? output?.Text : null, Image: AiContracts.IsImage(row.Service));
+                var checks = snapshot.Basic ? slot!.BasicChecks : slot!.Checks;
+                checks[row.Model] = new(row.Model, Now, failure, execution.DurationMs, execution.InputTokens,
+                    execution.OutputTokens, test ? output?.Text : null, Image: AiContracts.IsImage(row.Service), Details: test ? diagnostics : null);
                 Save(provider, doc);
             }
             await database.SaveChangesAsync(token);

@@ -133,6 +133,8 @@ public sealed class AiProcessingTests
             invocations.Add(request.RequestUri!.AbsolutePath);
             var body = await request.Content!.ReadAsStringAsync(token);
             if (responseStatus != HttpStatusCode.OK) return new HttpResponseMessage(responseStatus);
+            if (body.Contains("Reply with exactly OK"))
+                return GeminiHttp.Json(new { candidates = new[] { new { finishReason = "STOP", content = new { parts = new[] { new { text = "OK" } } } } } });
             return GeminiHttp.Generation(body.Contains(AiContracts.SyntheticName) ? AiContracts.SyntheticName : "Cotton tote");
         })));
         var remoteCalls = 0;
@@ -616,13 +618,29 @@ public sealed class AiProcessingTests
         Assert.False(await Dispatch());
         Assert.Equal("Ai.FreeRequired", (await Dashboard(port => port.TestAsync(draft.Id, draft.Version, draft.Catalog[0].Id, false, token))).Error);
         Assert.Empty(invocations);
+        async Task<HttpResponseMessage> SubmitBasic() => await OpenPage($"/Admin/AI/models?id={draft.Id}&culture=ar&handler=TestModel", admin.User,
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = antiToken, ["model"] = draft.Catalog[0].Id, ["basic"] = "true",
+                ["confirmed"] = "true", ["version"] = draft.Version.ToString()
+            }), cookies);
+        using var basic = await SubmitBasic();
+        Assert.Equal(HttpStatusCode.Redirect, basic.StatusCode);
+        using var duplicate = await SubmitBasic();
+        Assert.Equal(HttpStatusCode.OK, duplicate.StatusCode);
+        Assert.Single(invocations);
+        var plain = Assert.Single((await Google()).Checks);
+        Assert.True(plain.Details!.Basic);
+        Assert.Equal(200, plain.Details.HttpStatus);
+        Assert.Equal(AiFailure.None, plain.Outcome);
+        Assert.DoesNotContain((await State()).Routes.SelectMany(r => r.Choices), c => c.External);
         foreach (var candidate in draft.Catalog)
         {
             var current = await Google();
             Assert.True((await Dashboard(port => port.TestAsync(current.Id, current.Version, candidate.Id, true, token))).Success);
         }
         Assert.Equal(80, (await Billing(port => port.WalletAsync(workspace, token)))!.Totals!.Available);
-        Assert.Equal(2, (await Google()).Checks.Count(c => c.Outcome == AiFailure.None));
+        Assert.Equal(2, (await Google()).Checks.Count(c => c.Details?.Basic != true && c.Outcome == AiFailure.None));
         foreach (var panel in new[] { "models", "routing", "providers" })
         {
             using var view = await OpenPage($"/Admin/AI/{panel}?id={draft.Id}&culture=ar", admin.User);
@@ -698,7 +716,9 @@ public sealed class AiProcessingTests
             25, Guid.NewGuid().ToString(), true, token))).Success);
         var replacement = await Google();
         Assert.Equal("Ai.PlaygroundLimit", (await Dashboard(port => port.RefreshAsync(live.Id, replacement.Version, token))).Error);
-        clock.AddSeconds(21);
+        // Include the new basic generation in the six-request rolling window.
+        clock.AddSeconds(61);
+        Assert.False(await Dispatch());
         Assert.Equal("Ai.Failure.InvalidKey", (await Dashboard(port => port.RefreshAsync(live.Id, replacement.Version, token))).Error);
         await QueueText();
         responseStatus = HttpStatusCode.ServiceUnavailable;
@@ -715,7 +735,7 @@ public sealed class AiProcessingTests
         live = await Google();
         Assert.True((await Dashboard(port => port.CredentialAsync(live.Id, live.Version, "revoke", token))).Success);
         Assert.False(await Dispatch());
-        Assert.Equal(5, invocations.Count);
+        Assert.Equal(6, invocations.Count);
         var revoked = await State();
         Assert.False(revoked.CanRollBack);
         var restore = revoked.Routes.Where(r => r.Previous != null).Select(r => new RouteEdit(r.Service, r.Previous!)).ToArray();

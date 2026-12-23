@@ -85,7 +85,8 @@ internal sealed partial class ProcessingService
             var facts = Read<ProductFacts>(row.Facts!);
             return row.Kind == AiProviderKind.Gemini
                 ? await gemini.GenerateAsync(key, row.Model, row.Service, facts, snapshot.PromptTemplate!, test,
-                    token, snapshot.MaxOutput, snapshot.Provider.TimeoutSeconds)
+                    token, snapshot.MaxOutput, snapshot.Provider.TimeoutSeconds, snapshot.Basic,
+                    (test ? doc.Draft ?? doc.Live : doc.Live)?.Models.SingleOrDefault(m => m.Id == row.Model))
                 : await gateway.RunAsync(doc, key, snapshot, row.Service, facts, null, token);
         }
         try

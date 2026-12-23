@@ -130,11 +130,12 @@ public sealed partial class IndexModel(IProcessingAdministration ai, IPlatformSt
     }
 
     public async Task<IActionResult> OnPostTestModelAsync(long id, Guid version, [FromForm] string? model,
-        [FromForm] bool confirmed, [FromForm] bool imageTest, [FromForm] string? search, CancellationToken token)
+        [FromForm] bool confirmed, [FromForm] bool imageTest, [FromForm] bool basic, [FromForm] string? search, CancellationToken token)
     {
         if (!await MayConfigureAsync(token)) return Forbid();
         Search = AiContracts.Clean(search, 100);
-        var result = !ModelState.IsValid || model == null ? new AiResult("Ai.InvalidSettings") : imageTest
+        var result = !ModelState.IsValid || model == null ? new AiResult("Ai.InvalidSettings") : basic
+            ? await dashboard.TestBasicAsync(id, version, model, confirmed, token) : imageTest
             ? await dashboard.TestImageAsync(id, version, model, confirmed, token)
             : await dashboard.TestAsync(id, version, model, confirmed, token);
         return await CompleteAsync("models", result, "", id, null, null, token);

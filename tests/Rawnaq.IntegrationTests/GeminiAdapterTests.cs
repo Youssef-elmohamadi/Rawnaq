@@ -108,9 +108,13 @@ public sealed class GeminiAdapterTests
     [InlineData(403, AiFailure.Restricted)]
     [InlineData(404, AiFailure.ModelUnavailable)]
     [InlineData(429, AiFailure.Quota)]
-    [InlineData(503, AiFailure.Uncertain)]
+    [InlineData(408, AiFailure.RequestTimeout)]
+    [InlineData(500, AiFailure.ProviderInternal)]
+    [InlineData(503, AiFailure.ProviderBusy)]
+    [InlineData(504, AiFailure.GatewayTimeout)]
+    [InlineData(4, AiFailure.BadArgument)]
     [InlineData(302, AiFailure.Rejected)]
-    [InlineData(200, AiFailure.InvalidOutput)]
+    [InlineData(200, AiFailure.MalformedResponse)]
     [InlineData(0, AiFailure.TimedOut)]
     [InlineData(1, AiFailure.Blocked)]
     [InlineData(2, AiFailure.InvalidOutput)]
@@ -118,16 +122,25 @@ public sealed class GeminiAdapterTests
     public async Task Generation_fails_closed(int status, AiFailure expected)
     {
         var secret = Guid.NewGuid().ToString("N");
-        using var adapter = new GeminiAdapter(new GeminiHttp(_ => Task.FromResult(status switch
+        var calls = 0;
+        using var adapter = new GeminiAdapter(new GeminiHttp(_ =>
         {
+            calls++;
+            return Task.FromResult(status switch
+            {
+            4 => new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("invalid") },
+            400 => new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(
+                JsonSerializer.Serialize(new { error = new { message = secret, details = new[] { new { reason = "API_KEY_INVALID" } } } })) },
             0 => throw new TaskCanceledException(),
             1 => GeminiHttp.Json(new { promptFeedback = new { blockReason = "SAFETY" } }),
             2 => GeminiHttp.Generation(""),
             3 => GeminiHttp.Generation("Guaranteed waterproof"),
             _ => new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("API_KEY_INVALID " + secret) }
-        })));
+            });
+        }));
         var result = await adapter.GenerateAsync(secret, "gemini-fixture", BillingService.ProductTitle,
             GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), "Select title", true, TestContext.Current.CancellationToken);
+        Assert.Equal(1, calls);
         Assert.Equal(expected, result.Failure);
         Assert.Null(result.Json);
         Assert.DoesNotContain(secret, result.ToString());
@@ -155,5 +168,122 @@ public sealed class GeminiAdapterTests
         }
         Assert.False(GeminiAdapter.PublicInput(facts with { Brand = "personal@example.invalid" }, "Title"));
         Assert.Equal(9, sent);
+    }
+    [Theory]
+    [InlineData("gemini-2.5-pro", true, 640, "thinkingBudget")]
+    [InlineData("gemini-3-flash-preview", true, 2048, "thinkingLevel")]
+    [InlineData("gemini-2.5-flash", false, 1024, "thinkingBudget")]
+    [InlineData("gemini-fixture", false, 512, null)]
+    public async Task Probe_contract_and_visible_parts(string model, bool basic, int limit, string? control)
+    {
+        var key = Guid.NewGuid().ToString("N");
+        var calls = 0;
+        using var adapter = new GeminiAdapter(new GeminiHttp(async request =>
+        {
+            calls++;
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.Equal("/v1beta/models/" + model + ":generateContent", request.RequestUri!.AbsolutePath);
+            Assert.Equal(key, request.Headers.GetValues("x-goog-api-key").Single());
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var root = body.RootElement;
+            var config = root.GetProperty("generationConfig");
+            Assert.Equal(limit, config.GetProperty("maxOutputTokens").GetInt32());
+            Assert.Equal(!basic, root.TryGetProperty("systemInstruction", out _));
+            Assert.Equal(!basic, config.TryGetProperty("responseJsonSchema", out _));
+            Assert.Equal(!basic, config.TryGetProperty("responseMimeType", out _));
+            Assert.False(config.TryGetProperty("temperature", out _));
+            if (control == null) Assert.False(config.TryGetProperty("thinkingConfig", out _));
+            else Assert.Equal(control, Assert.Single(config.GetProperty("thinkingConfig").EnumerateObject()).Name);
+            var content = root.GetProperty("contents")[0];
+            Assert.Equal("user", content.GetProperty("role").GetString());
+            if (basic) Assert.Equal("Reply with exactly OK", content.GetProperty("parts")[0].GetProperty("text").GetString());
+            var reply = basic ? "OK" : JsonSerializer.Serialize(new { text = AiContracts.SyntheticName,
+                keywords = Array.Empty<string>(), missing = Array.Empty<string>() });
+            return GeminiHttp.Json(new
+            {
+                candidates = new[] { new { finishReason = "STOP", finishMessage = key, content = new { parts = new object[]
+                    { new { thought = true, text = key }, new { text = reply[..1] }, new { thoughtSignature = key }, new { text = reply[1..] } } } } },
+                usageMetadata = new { promptTokenCount = 8, candidatesTokenCount = 1, thoughtsTokenCount = 12, totalTokenCount = 21 }
+            });
+        }));
+        var result = await adapter.GenerateAsync(key, "models/" + model, BillingService.ProductTitle,
+            GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), "Select title", true, TestContext.Current.CancellationToken, basic: basic);
+        Assert.Equal(1, calls);
+        Assert.Equal(AiFailure.None, result.Failure);
+        Assert.Equal(12, result.Details!.Thinking);
+        Assert.Equal(21, result.Details.Total);
+        Assert.Equal(1, result.OutputTokens);
+        Assert.DoesNotContain(key, JsonSerializer.Serialize(result));
+        Assert.Equal(basic, result.Json == null);
+    }
+
+    [Theory]
+    [InlineData("MAX_TOKENS", AiFailure.MaxTokens)]
+    [InlineData("SAFETY", AiFailure.Safety)]
+    [InlineData("RECITATION", AiFailure.Recitation)]
+    [InlineData("STOP", AiFailure.EmptyResponse)]
+    [InlineData("empty", AiFailure.EmptyResponse)]
+    [InlineData("ratings", AiFailure.Safety)]
+    [InlineData("lost", AiFailure.Network)]
+    [InlineData("wrong", AiFailure.InvalidOutput)]
+    public async Task Incomplete_generation_never_exposes_reasoning_or_replays(string reason, AiFailure expected)
+    {
+        var calls = 0;
+        using var adapter = new GeminiAdapter(new GeminiHttp(_ =>
+        {
+            calls++;
+            if (reason == "lost") throw new IOException("hidden");
+            var candidate = new { finishReason = reason is "ratings" or "wrong" ? "STOP" : reason,
+                safetyRatings = new[] { new { blocked = reason == "ratings" } },
+                content = new { parts = new[] { new { thought = reason != "wrong", text = "hidden" } } } };
+            return Task.FromResult(GeminiHttp.Json(new { candidates = new[] { candidate }.Take(reason == "empty" ? 0 : 1),
+                usageMetadata = new { candidatesTokenCount = 0, thoughtsTokenCount = 512 } }));
+        }));
+        var result = await adapter.GenerateAsync(Guid.NewGuid().ToString("N"), "gemini-fixture", BillingService.ProductTitle,
+            GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), "Select title", false, TestContext.Current.CancellationToken);
+        Assert.Equal(1, calls);
+        Assert.Equal(expected, result.Failure);
+        Assert.Null(result.Json);
+        Assert.Null(result.InputTokens);
+        if (reason != "lost") Assert.Equal(0, result.OutputTokens);
+        Assert.DoesNotContain("hidden", JsonSerializer.Serialize(result));
+    }
+
+    [Fact]
+    public async Task Catalog_capabilities_bound_probe_without_guessing_new_thinking_parameters()
+    {
+        var calls = 0;
+        using var adapter = new GeminiAdapter(new GeminiHttp(async request =>
+        {
+            calls++;
+            if (request.Method == HttpMethod.Get)
+                return GeminiHttp.Json(new { models = new[] { new { name = "models/gemini-fixture", thinking = true,
+                    outputTokenLimit = 1350, supportedGenerationMethods = new[] { "generateContent" } } } });
+            using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var config = payload.RootElement.GetProperty("generationConfig");
+            Assert.Equal(1350, config.GetProperty("maxOutputTokens").GetInt32());
+            Assert.False(config.TryGetProperty("thinkingConfig", out _));
+            return GeminiHttp.Json(new { candidates = new[] { new { finishReason = "STOP", content = new { parts = new[] { new { text = "OK" } } } } } });
+        }));
+        var key = Guid.NewGuid().ToString("N");
+        var token = TestContext.Current.CancellationToken;
+        var model = Assert.Single((await adapter.ListAsync(key, token)).Models);
+        Assert.Equal(1, calls);
+        var result = await adapter.GenerateAsync(key, model.Id, BillingService.ProductTitle,
+            GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), "Select title", true, token, basic: true, info: model);
+        Assert.Equal(AiFailure.None, result.Failure);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Cancellation_and_double_prefix_never_send()
+    {
+        var calls = 0;
+        using var adapter = new GeminiAdapter(new GeminiHttp(_ => { calls++; throw new IOException(); }));
+        Task<AiExecution> Generate(string id, CancellationToken token) => adapter.GenerateAsync(Guid.NewGuid().ToString("N"), id,
+            BillingService.ProductTitle, GeminiAdapter.PublicFields(GeminiDemoAdapter.Sample("en")), "Select title", true, token);
+        Assert.Equal(AiFailure.Cancelled, (await Generate("gemini-fixture", new CancellationToken(true))).Failure);
+        Assert.Equal(AiFailure.Rejected, (await Generate("models/models/gemini-fixture", TestContext.Current.CancellationToken)).Failure);
+        Assert.Equal(0, calls);
     }
 }

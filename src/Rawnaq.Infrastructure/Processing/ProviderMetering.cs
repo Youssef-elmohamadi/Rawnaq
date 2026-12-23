@@ -68,8 +68,9 @@ internal sealed partial class ProcessingService
     {
         if (attempt.InputTokens is int input && attempt.OutputTokens is int output)
         {
-            attempt.ReservedTokens = input + output;
-            attempt.ProviderCost = attempt.EstimatedCost = Estimate(snapshot.Provider, input, output);
+            var generated = output + (snapshot.Diagnostics?.Thinking ?? 0);
+            attempt.ReservedTokens = Math.Max(input + generated, snapshot.Diagnostics?.Total ?? 0);
+            attempt.ProviderCost = attempt.EstimatedCost = Estimate(snapshot.Provider, input, generated);
         }
         if (usd is { } amount)
         {

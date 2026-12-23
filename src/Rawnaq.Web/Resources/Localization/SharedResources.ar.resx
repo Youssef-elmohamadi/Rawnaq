@@ -2269,7 +2269,7 @@
   <data name="Ai.Candidates" xml:space="preserve"><value>نماذج نصية مرشحة</value></data>
   <data name="Ai.Unsupported" xml:space="preserve"><value>غير مدعومة</value></data>
   <data name="Ai.QuotaNotice" xml:space="preserve"><value>إرسال عينة اصطناعية؟ قد تُستهلك الحصة وتترتب رسوم.</value></data>
-  <data name="Ai.TestModel" xml:space="preserve"><value>اختبار منتج اصطناعي</value></data>
+  <data name="Ai.TestModel" xml:space="preserve"><value>تنفيذ اختبار واحد</value></data>
   <data name="Ai.TestRequired" xml:space="preserve"><value>اختر نموذجًا متاحًا وأعد اختبار التوليد.</value></data>
   <data name="Ai.CheckAge" xml:space="preserve"><value>سجل الاختبارات. حدّث القائمة وأعد اختبار التوليد خلال سبعة أيام لاستمرار الأهلية. التوجيه يعرض النماذج المتحقق منها فقط.</value></data>
   <data name="Ai.Generated" xml:space="preserve"><value>نجح التوليد في الوقت الموضح</value></data>
@@ -2380,4 +2380,29 @@
   <data name="Platform.Action.AiProvider_restore" xml:space="preserve"><value>استُعيد المزوّد دون تفعيل</value></data>
   <data name="Ai.PublicSample" xml:space="preserve"><value>أكّد السماح بإرسال هذه العينة للمزوّدين الخارجيين.</value></data>
   <data name="Ai.NoCompatible" xml:space="preserve"><value>لا يوجد نموذج نشط متوافق. اختبر نموذجًا وفعّل المسار أولًا.</value></data>
+  <data name="Ai.ProbeMode" xml:space="preserve"><value>اختبار التوليد</value></data>
+  <data name="Ai.Basic" xml:space="preserve"><value>رد بسيط (OK)</value></data>
+  <data name="Ai.Structured" xml:space="preserve"><value>توافق مخرجات JSON</value></data>
+  <data name="Ai.ProbeHelp" xml:space="preserve"><value>الرد البسيط يؤكد التوليد فقط. اختبر توافق JSON بشكل منفصل قبل تعيين النموذج. يستهلك كل اختبار طلبًا واحدًا.</value></data>
+  <data name="Ai.RouteCheck" xml:space="preserve"><value>تحقق من توجيه الخدمة والمفتاح الحالي وصلاحية النموذج والتسعير وجاهزية التنفيذ قبل إتاحتها للتجار.</value></data>
+  <data name="Ai.ErrorCode" xml:space="preserve"><value>رمز خطأ المزوّد</value></data>
+  <data name="Ai.Finish" xml:space="preserve"><value>سبب التوقف</value></data>
+  <data name="Ai.TokenBreakdown" xml:space="preserve"><value>التوكنات (الإدخال / الإخراج الظاهر / التفكير / الإجمالي)</value></data>
+  <data name="Ai.Failure.BadArgument" xml:space="preserve"><value>طلب غير صالح. تحقق من إعدادات النموذج ودعم JSON.</value></data>
+  <data name="Ai.Failure.ProviderInternal" xml:space="preserve"><value>خطأ داخلي لدى المزوّد. تحقق من حالة الخدمة قبل المحاولة لاحقًا.</value></data>
+  <data name="Ai.Failure.ProviderBusy" xml:space="preserve"><value>خدمة المزوّد غير متاحة. تحقق من حالتها وانتظر قبل إعادة المحاولة.</value></data>
+  <data name="Ai.Failure.GatewayTimeout" xml:space="preserve"><value>انتهت مهلة البوابة. راجع استهلاك المزوّد قبل إعادة الإرسال.</value></data>
+  <data name="Ai.Failure.RequestTimeout" xml:space="preserve"><value>انتهت مهلة استلام المزوّد للطلب. تحقق من الاتصال.</value></data>
+  <data name="Ai.Failure.MaxTokens" xml:space="preserve"><value>تم بلوغ حد الإخراج. راجع استهلاك التفكير وحد التوكنات للنموذج.</value></data>
+  <data name="Ai.Failure.Recitation" xml:space="preserve"><value>توقف النموذج بسبب تكرار نصوص منشورة. راجع المحتوى الأصلي.</value></data>
+  <data name="Ai.Failure.Safety" xml:space="preserve"><value>أوقف فلتر الأمان التوليد. راجع المدخلات.</value></data>
+  <data name="Ai.Failure.EmptyResponse" xml:space="preserve"><value>لم يصل رد ظاهر. راجع سبب التوقف وتوكنات التفكير.</value></data>
+  <data name="Ai.Failure.MalformedResponse" xml:space="preserve"><value>تعذرت قراءة استجابة المزوّد. راجع صيغة الرد وإصدار النموذج.</value></data>
+  <data name="Ai.Failure.Cancelled" xml:space="preserve"><value>أُلغي الطلب. راجع الاستهلاك قبل إرساله مجددًا.</value></data>
+  <data name="Ai.Failure.Network" xml:space="preserve"><value>تعذر الاتصال أو انقطع. راجع الشبكة والاستهلاك قبل إعادة الإرسال.</value></data>
+  <data name="Ai.Failure.UnexpectedReply" xml:space="preserve"><value>لم يطابق الرد البسيط كلمة OK. راجع توافق النموذج.</value></data>
+  <data name="Ai.Failure.ProbePending" xml:space="preserve"><value>لم تُسجّل نتيجة نهائية بعد. حدّث الصفحة وراجع الاستهلاك قبل التكرار.</value></data>
+  <data name="Ai.ConfiguredKey" xml:space="preserve"><value>تم حفظ مفتاح الوصول</value></data>
+  <data name="Ai.MerchantRoutes" xml:space="preserve"><value>مسارات التجار الحالية</value></data>
+  <data name="Ai.RouteEligible" xml:space="preserve"><value>مؤهل مع مراعاة الحدود والميزانية وموافقة التاجر</value></data>
 </root>

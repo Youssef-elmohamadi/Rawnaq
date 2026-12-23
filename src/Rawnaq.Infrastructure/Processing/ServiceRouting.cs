@@ -131,7 +131,7 @@ internal sealed partial class ProcessingService
             var problem = CatalogProblem(id, doc, slot);
             return new GeminiView(id, doc.Public.Version, doc.Public.Name, doc.Public.Environment, doc.Project ?? "",
                 doc.Public.DailyLimit, doc.Public.Active, doc.Live?.SavedUtc, doc.Draft?.SavedUtc, slot?.RefreshedUtc,
-                problem != null, slot?.Models ?? [], slot?.Checks.Values.OrderByDescending(c => c.AtUtc).Select(c => c with { Expired = c.AtUtc < Now.AddDays(-7) }).ToArray() ?? [], problem);
+                problem != null, slot?.Models ?? [], slot?.Checks.Values.Concat(slot.BasicChecks.Values).OrderByDescending(c => c.AtUtc).Select(c => c with { Expired = c.AtUtc < Now.AddDays(-7) }).ToArray() ?? [], problem);
         }).ToArray();
         var routes = Services.Select(service =>
         {
@@ -146,7 +146,7 @@ internal sealed partial class ProcessingService
             return new ServiceRoute(service, route is null ? null : Label(route), route?.Settings.Priority,
                 state.Templates.GetValueOrDefault(service)?.Version, priced, trial, online, route?.Settings.Active == true, automatic == null ? null : Label(automatic),
                 problem ?? (!online ? "Ai.WorkerUnavailable" : !priced ? "Billing.Unconfigured" : null),
-                choices, state.Table.Pins.GetValueOrDefault(service, "auto"), state.Table.Previous?.GetValueOrDefault(service));
+                choices, state.Table.Pins.GetValueOrDefault(service, "auto"), state.Table.Previous?.GetValueOrDefault(service), route?.Id);
         }).ToArray();
         var validPrevious = state.Table.Previous != null && routes.All(r =>
             r.Previous is null or "off" or "auto" || Chain(r.Previous).All(v => r.Choices.Any(c => c.Value == v)));

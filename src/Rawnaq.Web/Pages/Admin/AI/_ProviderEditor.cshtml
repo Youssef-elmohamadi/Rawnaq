@@ -65,7 +65,7 @@
                 { <option data-kind="LocalImage" value="@id"></option> }
                 @foreach (var entry in remote?.Catalog.Where(m => m.Candidate) ?? [])
                 {
-                    var check = remote!.Checks.SingleOrDefault(c => c.Model == entry.Id && !c.Expired && c.Outcome == AiFailure.None);
+                    var check = remote!.Checks.SingleOrDefault(c => c.Details?.Basic != true && c.Model == entry.Id && !c.Expired && c.Outcome == AiFailure.None);
                     <option data-kind="@kind" data-capability="@(check == null ? "" : check.Image ? "image" : "text")" value="@entry.Id"></option>
                 }
             </datalist>
